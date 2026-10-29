@@ -4,15 +4,17 @@ A thesis project: an agent that carries out Terraria tasks given in plain words,
 
 The plan: [docs/Terraria Agent Architecture and Plan.md](docs/Terraria%20Agent%20Architecture%20and%20Plan.md). The full history of experiments and results: [docs/Navigate Progress.md](docs/Navigate%20Progress.md).
 
-## Where it stands (21 October 2026)
+## Where it stands (29 October 2026)
 
-| | Success on held-out worlds |
-| --- | --- |
-| `navigate_v4`, with Tsunami in a Bottle (1,024 scenarios, mean of 3 runs) | **97.1%** |
-| `navigate_v4`, without an extra jump | 88.4% |
-| Best scripted bot (walk to the target, jump when stuck) | 54% |
+| Success on held-out worlds | `navigate_v5` | `navigate_v4` |
+| --- | --- | --- |
+| With Tsunami in a Bottle (1,024 scenarios, 3 runs) | 96.3% | **97.0%** |
+| Without an extra jump (1,024 scenarios, 2 runs) | **87.0%** | 86.9% |
+| Held-out items on routes that need their height (Blizzard, Bundle of Balloons, ...; 1,233) | **90.7%** | 84.7% |
+| Chasm test: 4-72 wide, 70 deep, spikes (routable cells, 9 loadouts) | **88.9%** | 82.5% |
+| Best scripted bot (walk to the target, jump when stuck) | 54% | |
 
-`navigate_v4` trains from scratch in 2.5 hours on one PC (30M decisions, about 3,400 per second) and is at 95% after 51 minutes. First equipment results: describing gear to the policy by its measured abilities lets it use items it never trained with (Bundle of Balloons: 92% on routes that need its height), provided the training gear covers the range of abilities.
+`navigate_v5` is the best model for any equipment: it trains on 14 loadouts (0-3 extra jumps, Hermes Boots) with a description of each loadout's measured abilities, on routes that need their height and reach and on a chasm gym, and uses items it never trained with (Bundle of Balloons: 93% on routes that need its height, against 73% for `navigate_v4`). `navigate_v4`, which trained with the Tsunami half of the time, stays slightly better with it (−0.7 points on the 1,024 set, −1.4 on bending routes). Both train from scratch in 2.5 hours on one PC (30M decisions). All numbers on the planner with per-loadout reach and safe ground (`-plannergear -plannersafeground`).
 
 ## Repository
 
@@ -29,12 +31,12 @@ The plan: [docs/Terraria Agent Architecture and Plan.md](docs/Terraria%20Agent%2
 | `Training/tests/` | checks of code and data that need neither the game nor torch (run on every push) |
 | `Training/scenarios/` | scenario sets per world (`.jsonl`) |
 | `Training/loadouts.json` | equipment loadouts: items, measured abilities, planner jump height |
-| `worlds/` | the 16 training and test worlds the scenario sets belong to |
+| `worlds/` | the worlds the scenario sets belong to: 12 training, 2 test, 2 chasm gyms, the hand-made tests |
 | `results/training/<run>/` | config, training log and evaluations per run; model files (Git LFS) for the runs listed below |
 | `tools/terraria_mcp/` | MCP server, launcher, bridge client, benchmarks, profiler; `tools/setup_machine.py` |
 | `docs/` | design documents and progress logs |
 
-Models in the repository (Git LFS): `navigate_v4` (the best), `grid_ctrl_10m` (before the line-of-sight waypoint, for the ledge comparison), `gear3_10m` and `nogear2_10m` (equipment, with and without the gear description). The other runs keep their configs, training logs and evaluations; their model files stay on the training PC.
+Models in the repository (Git LFS): `navigate_v5` (the best), `navigate_v4` (the previous best, slightly better with the Tsunami), `grid_ctrl_10m` (before the line-of-sight waypoint, for the ledge comparison), `gear3_10m` and `nogear2_10m` (equipment, with and without the gear description). The other runs keep their configs, training logs and evaluations; their model files stay on the training PC.
 
 **The first version** of the project (December 2025: hand-placed training zones, Stable-Baselines3, a streamlit dashboard) was removed on 21 October 2026; it is kept under the git tag `legacy-zones-pipeline` (`git checkout legacy-zones-pipeline`).
 
@@ -57,20 +59,19 @@ From the `Training` folder. Anything that opens a game window needs Steam runnin
 
 ```bash
 # watch the best model on a world it never saw (keys 1-9: camera on a bot)
-python -m navigate.watch --run navigate_v4
-python -m navigate.watch --run navigate_v4 --mode follow                    # it follows your character
-python -m navigate.watch --run gear3_10m --loadout bundle --set _h59       # unseen gear, routes that need it
+python -m navigate.watch --run navigate_v5
+python -m navigate.watch --run navigate_v5 --mode follow                    # it follows your character
+python -m navigate.watch --run navigate_v5 --loadout bundle --set _h59     # unseen gear, routes that need it
 
 # evaluate on the held-out worlds (headless; sampled actions, as in training)
-python -m navigate.evaluate --run navigate_v4 --per-band 128 --tag big     # the 1,024-scenario set
-python -m navigate.evaluate --run navigate_v4 --set _bend --tag bend       # routes that bend away from the target
-python -m navigate.handmade --run navigate_v4 --repeats 8                  # hand-made ledge and pocket tests
+python -m navigate.evaluate --run navigate_v5 --per-band 128 --tag big     # the 1,024-scenario set
+python -m navigate.evaluate --run navigate_v5 --set _bend --tag bend       # routes that bend away from the target
+python -m navigate.handmade --run navigate_v5 --repeats 8                  # hand-made ledge and pocket tests
+python -m navigate.chasm --run navigate_v5 --loadouts none tsunami bundle  # the chasm test
+# (evaluate, watch and handmade use the planner flags the run was trained with)
 
-# train (navigate_v4's settings: 12 worlds x 16 bots, 30M steps, about 2.5 hours on an RTX 3060)
-python -m navigate.train --run my_run --worlds train_01 train_02 train_03 train_04 train_05 train_06 \
-    train_07 train_08 train_09 train_10 train_11 train_12 --bots 16 --steps 30000000 --bf16 --overlap \
-    --micro-batch 2048 --target-kl 0.03 --recurrent --obs grid=fovea,visibility=exposed,near=1,los=1 \
-    --detour 0.3 --loadouts tsunami,none --categories 0.3
+# train: navigate_v5's settings (13 worlds x 16 bots, 30M steps, about 2.5 hours on an RTX 3060)
+# are in Training/experiments/queue_v5.sh
 ```
 
 Comparing two models: evaluate both on the same fixed scenarios and count the scenarios only one of them solves (McNemar's test); single-run differences under about a point are noise.

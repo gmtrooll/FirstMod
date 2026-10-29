@@ -6,7 +6,7 @@ than any loadout's jump and any safe fall, so the only way over is through the a
 starts 65 tiles before the edge, the target is 6 tiles past the far edge.
 
     python -m navigate.chasm --build                                     # build the chasms and save the world (once)
-    python -m navigate.chasm --run navigate_v4 --loadouts tsunami none hermes --repeats 4
+    python -m navigate.chasm --run navigate_v5 --loadouts tsunami none hermes --repeats 4
     python -m navigate.chasm --run gear3_10m --loadouts tsunami sandstorm bundle --planner-gear --tag pg
 
 With --planner-gear the servers plan with each loadout's measured air gap (-plannergear), so the waypoints lead over
