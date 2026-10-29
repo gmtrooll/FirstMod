@@ -55,6 +55,15 @@ namespace FirstMod_Sp.Common.Env
         /// <summary>Planner jump height per loadout (Loadouts: built in, measured apex 6.13 tiles for one jump, 13.12 with
         /// Tsunami; others from -envloadouts).</summary>
         public static int JumpTilesFor(int loadout) => Loadouts.JumpTiles(loadout);
+        /// <summary>-plannergear: the planner's air gap and safe fall come from the loadout (Loadouts: measured reach of a
+        /// run-up jump and the game's fall damage rule) instead of MaxAirGapTiles and MaxSafeFallTiles for every loadout.
+        /// Off by default, so earlier runs keep their planner.</summary>
+        public static readonly bool PlannerGear = Program.LaunchParameters.ContainsKey("-plannergear");
+        /// <summary>-plannersafeground: the planner jumps only from ground the body may stand on, and a deep drop stops
+        /// falls into it but not routes over it (PathDistanceField safeGround).</summary>
+        public static readonly bool SafeGround = Program.LaunchParameters.ContainsKey("-plannersafeground");
+        public static int AirGapTilesFor(int loadout) => PlannerGear ? Loadouts.Get(loadout).AirGapTiles : MaxAirGapTiles;
+        public static int SafeFallTilesFor(int loadout) => PlannerGear ? Loadouts.Get(loadout).SafeFallTiles : MaxSafeFallTiles;
         public const float GoalRadiusTiles = 1.5f, OffPathPenaltyTiles = 10f;
         /// <summary>The observation's waypoint is this many path tiles ahead of the bot (inside the 41 x 41 grid).</summary>
         public const int WaypointSteps = 12, NearWaypointSteps = 3;
@@ -101,7 +110,7 @@ namespace FirstMod_Sp.Common.Env
         private static Stream stream;
         private static byte[] sendBuffer = Array.Empty<byte>();
         private static byte[] obsScratch = Array.Empty<byte>();
-        private static readonly Dictionary<long, PathDistanceField> fields = new Dictionary<long, PathDistanceField>();
+        private static readonly Dictionary<(int x, int y, int jump, int gap, int fall), PathDistanceField> fields = new();
         private static int tickInDecision;
 
         // Time per decision, in Stopwatch ticks (env_stats bridge command).
@@ -281,7 +290,7 @@ namespace FirstMod_Sp.Common.Env
             WorldIntegrity.Episode[b.Slot]++;  // changes this bot made in its last episode may now be restored
             if (s.TargetX >= 0) {
                 op.Target = new Vector2((s.TargetX + 0.5f) * 16f, (s.TargetY - 0.3f) * 16f);
-                b.Field = GetField(s.TargetX, s.TargetY, JumpTilesFor(s.Loadout));
+                b.Field = GetLoadoutField(s.TargetX, s.TargetY, s.Loadout);
                 b.Physics = GetPhysicsField(s.TargetX, s.TargetY, s.Loadout);
                 b.LastPhysics = b.Physics?.Distance(s.StartX, s.StartY) ?? -1f;
                 if (b.LastPhysics < 0) b.Physics = null;  // start off the graph: grid distance for this episode
@@ -304,7 +313,7 @@ namespace FirstMod_Sp.Common.Env
             if (tx == b.FollowX && ty == b.FollowY && b.Field != null) return;
             b.FollowX = tx;
             b.FollowY = ty;
-            b.Field = GetField(tx, ty, JumpTilesFor(b.Current?.Loadout ?? LoadoutTsunami));
+            b.Field = GetLoadoutField(tx, ty, b.Current?.Loadout ?? LoadoutTsunami);
             Main.player[b.Slot].GetModPlayer<ObservationPlayer>().Target = new Vector2((tx + 0.5f) * 16f, (ty - 0.3f) * 16f);
         }
 
@@ -332,14 +341,22 @@ namespace FirstMod_Sp.Common.Env
                 && p.position.X > 16f * 2 && p.position.X < (Main.maxTilesX - 3) * 16f && p.position.Y > 16f * 2 && p.position.Y < (Main.maxTilesY - 4) * 16f;
         }
 
-        private static PathDistanceField GetField(int tx, int ty, int jumpTiles) {
-            long key = ((long)tx << 34) | ((long)(uint)ty << 6) | (uint)(jumpTiles & 63);
+        /// <summary>The planner field toward a target for a loadout's movement limits.</summary>
+        private static PathDistanceField GetLoadoutField(int tx, int ty, int loadout) =>
+            GetMoveField(tx, ty, JumpTilesFor(loadout), AirGapTilesFor(loadout), SafeFallTilesFor(loadout));
+
+        /// <summary>The planner field for a jump height and the default air gap and safe fall (called by reflection from
+        /// navigate.reach_sets and navigate.height_sets).</summary>
+        private static PathDistanceField GetField(int tx, int ty, int jumpTiles) => GetMoveField(tx, ty, jumpTiles, MaxAirGapTiles, MaxSafeFallTiles);
+
+        private static PathDistanceField GetMoveField(int tx, int ty, int jumpTiles, int airGapTiles, int safeFallTiles) {
+            var key = (tx, ty, jumpTiles, airGapTiles, safeFallTiles);
             if (fields.TryGetValue(key, out PathDistanceField field)) return field;
             if (fields.Count > 512) fields.Clear();
             long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
             fieldBuilds++;
-            field = PathDistanceField.Build(GridSensors.ClassifyPathTile, tx + 0.5f, ty - 0.3f, FieldRadius, jumpTiles, GoalRadiusTiles, MaxAirGapTiles,
-                GridSensors.PathInfo, MaxSafeFallTiles, ConsistentBody);
+            field = PathDistanceField.Build(GridSensors.ClassifyPathTile, tx + 0.5f, ty - 0.3f, FieldRadius, jumpTiles, GoalRadiusTiles, airGapTiles,
+                GridSensors.PathInfo, safeFallTiles, ConsistentBody, SafeGround);
             fields[key] = field;
             timeFields += System.Diagnostics.Stopwatch.GetTimestamp() - t0;
             return field;

@@ -14,12 +14,13 @@ import argparse
 import collections
 import json
 import random
+import sys
 from pathlib import Path
 
 import numpy as np
 import torch
 
-from navigate.env import BANDS, Curriculum, NavigateVecEnv, detour_ratio, loadout_code, loadout_names, loadout_scenarios
+from navigate.env import BANDS, Curriculum, NavigateVecEnv, detour_ratio, loadout_code, loadout_names, loadout_scenarios, planner_args
 from navigate.model import ActorCritic, RecurrentActorCritic, make_encoder
 from terraria_mcp import scenarios as scenario_files
 
@@ -36,6 +37,8 @@ def fixed_lists(worlds, per_band: int, seed: int = 12345, loadout: str = "tsunam
     out = {}
     for w in worlds:
         if scenario_set:
+            if not (scenario_files.SCENARIO_DIR / f"{w}{scenario_set}.jsonl").exists():
+                continue
             rows = scenario_files.load(w, scenario_set)
             for i, s in enumerate(rows):
                 s["id"] = f"{w}{scenario_set}:{i}"
@@ -131,6 +134,10 @@ def main():
     p.add_argument("--obs-extra", default="", help="observation settings added to the run's, e.g. los=1")
     p.add_argument("--set", default="", help="evaluate all scenarios of Training/scenarios/<world><set>.jsonl, e.g. _bend")
     p.add_argument("--min-detour", type=float, default=0.0, help="evaluate all scenarios with route/straight >= this instead")
+    p.add_argument("--planner-gear", action="store_true", help="planner air gap and safe fall per loadout (-plannergear), "
+                   "also for runs trained without it (runs trained with it always get it)")
+    p.add_argument("--planner-safe-ground", action="store_true", help="planner jumps only from safe ground (-plannersafeground), "
+                   "also for runs trained without it")
     p.add_argument("--record", action="store_true", help="servers write failed episodes (path + planned route) to failures_<world>.jsonl")
     args = p.parse_args()
 
@@ -140,6 +147,11 @@ def main():
     if args.loadout != "tsunami" and not args.tag:
         args.tag = args.loadout
     lists = fixed_lists(args.worlds, args.per_band, loadout=args.loadout, min_detour=args.min_detour, scenario_set=args.set)
+    # a world without scenarios for the set (a missing or empty gap set) would hang its server: leave it out
+    lists = {w: rows for w, rows in lists.items() if rows}
+    args.worlds = [w for w in args.worlds if w in lists]
+    if not lists:
+        sys.exit(f"no scenarios for loadout {args.loadout}, set '{args.set}' in any world")
     total = sum(len(v) for v in lists.values())
     extra = []
     if args.record:
@@ -147,6 +159,7 @@ def main():
         for old in run_dir.glob("failures_*.jsonl"):
             old.unlink()
         extra = ["-envrecord", str(run_dir / "failures")]
+    extra += planner_args(args.planner_gear or config.get("planner_gear", False), args.planner_safe_ground or config.get("planner_safe_ground", False))
     env = NavigateVecEnv(args.worlds, bots_per_server=args.bots, port=args.port, obs=obs_spec,
                          curriculum=Curriculum(fixed=True), fixed_scenarios=lists, extra_args=extra,
                          frame_skip=config.get("frame_skip", 4), loadouts=[args.loadout])

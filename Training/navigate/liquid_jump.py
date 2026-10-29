@@ -81,7 +81,7 @@ def main():
     items = cases(args.sweep, args.floor)
     games = GameManager()
     name = "liquid_jump"
-    games.launch("server", world="handmade", name=name, bridge_port=args.port)
+    games.launch("server", world="handmade", name=name, bridge_port=args.port, extra_args=["-fidelity", "npc_spawns=0"])  # no enemy hits
     try:
         games.call(name, "pause")
         print(games.call(name, "execute", code=build_code(items), timeout=120)["result"])

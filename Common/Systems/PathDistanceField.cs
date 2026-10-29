@@ -134,9 +134,15 @@ namespace FirstMod_Sp.Common.Systems
         /// <param name="infoAt">Optional cell info flags of world tile (x, y) (Info* constants); null = none.</param>
         /// <param name="maxSafeFallTiles">Longest allowed hard fall; int.MaxValue = no limit.</param>
         /// <param name="consistentBody">Vertical steps need a common clear side column (see the class notes).</param>
+        /// <param name="safeGround">Only a cell the body may be in (not blocked: no spikes, lava or trap) counts as ground
+        /// to jump from. Without it the cells above a spike pit or a lava pool are "within jump height" of the hazard's
+        /// floor, so the planner crosses such pits of any width through the air (Oct 27). And a cell high above its
+        /// landing blocks only the step down out of it, not the cell: routes may pass over a deep gap (within the air
+        /// gap) but not fall into it.</param>
         public static PathDistanceField Build(Func<int, int, PathTile> tileAt, float targetTileX, float targetTileY,
             int radius, int maxJumpTiles, float goalRadiusTiles, int maxAirGapTiles = int.MaxValue,
-            Func<int, int, ushort> infoAt = null, int maxSafeFallTiles = int.MaxValue, bool consistentBody = false)
+            Func<int, int, ushort> infoAt = null, int maxSafeFallTiles = int.MaxValue, bool consistentBody = false,
+            bool safeGround = false)
         {
             int size = radius * 2 + 1;
             int originX = (int)Math.Floor(targetTileX) - radius;
@@ -193,7 +199,11 @@ namespace FirstMod_Sp.Common.Systems
                 }
             }
 
-            // Unsafe falls: distance down to where a fall ends (a supporting tile below, or liquid in the cell).
+            // Unsafe falls: distance down to where a fall ends (a supporting tile below, or liquid in the cell). Without
+            // safeGround such a cell is blocked; with it, only the step down out of it is (unsafeFall): blocking the cell
+            // also blocked every route over a deep gap, even a 1-tile hole over a shaft (Oct 27: no width of a 40-deep
+            // chasm was crossable).
+            var unsafeFall = new bool[n];
             if (maxSafeFallTiles != int.MaxValue)
             {
                 for (int x = 0; x < size; x++)
@@ -206,7 +216,11 @@ namespace FirstMod_Sp.Common.Systems
                         if ((I(x, y) & (InfoWater | InfoHoney)) != 0) { h = 0; soft = true; }
                         else if (y + 1 < size && (below == PathTile.Solid || below == PathTile.Platform)) { h = 0; soft = (I(x, y + 1) & InfoSoftLanding) != 0; }
                         else if (h != int.MaxValue) h++;
-                        if (h != int.MaxValue && h > maxSafeFallTiles && !soft) blocked[y * size + x] = true;
+                        if (h != int.MaxValue && h > maxSafeFallTiles && !soft)
+                        {
+                            if (safeGround) unsafeFall[y * size + x] = true;
+                            else blocked[y * size + x] = true;
+                        }
                     }
                 }
             }
@@ -223,7 +237,11 @@ namespace FirstMod_Sp.Common.Systems
                 for (int y = size - 1; y >= 0; y--)
                 {
                     PathTile below = T(x, y + 1);
-                    if (y + 1 < size && (below == PathTile.Solid || below == PathTile.Platform))
+                    if (y + 1 < size && (below == PathTile.Solid || below == PathTile.Platform) && safeGround && blocked[y * size + x])
+                    {
+                        h = int.MaxValue;  // a hazard floor: nothing to jump from
+                    }
+                    else if (y + 1 < size && (below == PathTile.Solid || below == PathTile.Platform))
                     {
                         h = 0;
                         jump = maxJumpTiles;
@@ -328,6 +346,7 @@ namespace FirstMod_Sp.Common.Systems
                         if (px < 0 || py < 0 || px >= size || py >= size) return;
                         int p = py * size + px;
                         if (!Passable(px, py)) return;
+                        if (px == dx && py < dy && unsafeFall[p]) return;  // falling from p would not end safely
                         if (consistentBody && px == dx && py < dy) {  // p above d: falling from p into d
                             int top = Math.Min(py, dy), bottom = Math.Max(py, dy);
                             if (!(ClearOfFull(px - 1, top) && ClearOfFull(px - 1, bottom)) && !(ClearOfFull(px + 1, top) && ClearOfFull(px + 1, bottom))) return;

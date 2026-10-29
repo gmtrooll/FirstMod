@@ -21,7 +21,7 @@ namespace FirstMod_Sp.Common.Scenarios
     ///   shape:    switchback (the route turns back horizontally 2+ times: away, back, away again).
     /// Each attempt picks an anchor tile of the category, a target near it, and starts at the requested route distance
     /// whose planned route has the category. Bridge command:
-    ///   generate_category_scenarios {category, count, min_distance, max_distance, seed, max_jump, max_air_gap}
+    ///   generate_category_scenarios {category, count, min_distance, max_distance, seed, max_jump, max_air_gap, max_safe_fall}
     /// Rows carry the route's feature counts.
     /// </summary>
     public class CategoryScenarios : ModSystem
@@ -47,7 +47,8 @@ namespace FirstMod_Sp.Common.Scenarios
             string category = a.Value<string>("category") ?? "honey";
             if (Array.IndexOf(Categories, category) < 0) throw new ArgumentException("category must be one of " + string.Join(", ", Categories));
             var rows = Generate(category, a.Value<int?>("count") ?? 50, a.Value<int?>("min_distance") ?? 8, a.Value<int?>("max_distance") ?? 40,
-                a.Value<int?>("seed") ?? 1, a.Value<int?>("max_jump") ?? 13, a.Value<int?>("max_air_gap") ?? 5, out int tries, out int anchors);
+                a.Value<int?>("seed") ?? 1, a.Value<int?>("max_jump") ?? 13, a.Value<int?>("max_air_gap") ?? 5,
+                a.Value<int?>("max_safe_fall") ?? Env.NavigateEnv.MaxSafeFallTiles, out int tries, out int anchors);
             r.Reply(new { world = Main.worldName, category, anchors, tries, count = rows.Count, rows });
         }
 
@@ -124,7 +125,7 @@ namespace FirstMod_Sp.Common.Scenarios
         private static string LayerOf(int y) => y < Main.worldSurface ? "surface" : y < Main.rockLayer ? "underground" : "cavern";
 
         public static List<Row> Generate(string c, int count, int minDistance, int maxDistance, int seed, int maxJump, int maxAirGap,
-            out int tries, out int anchorCount) {
+            int maxSafeFall, out int tries, out int anchorCount) {
             var rng = new Random(seed);
             int top = 60, bottom = Main.UnderworldLayer - 20;
             var anchors = new List<(int x, int y)>();
@@ -155,7 +156,7 @@ namespace FirstMod_Sp.Common.Scenarios
                 }
                 if (tx < 0) continue;
                 var field = PathDistanceField.Build(GridSensors.ClassifyPathTile, tx + 0.5f, ty - 0.3f, radius, maxJump, 1.5f, maxAirGap,
-                    GridSensors.PathInfo, Env.NavigateEnv.MaxSafeFallTiles, Env.NavigateEnv.ConsistentBody);
+                    GridSensors.PathInfo, maxSafeFall, Env.NavigateEnv.ConsistentBody, Env.NavigateEnv.SafeGround);
                 // starts: for liquids, inside the anchor's pool; otherwise standable cells on the far side of the anchor
                 for (int k = 0; k < 60 && rows.Count < count; k++) {
                     int sx, sy;

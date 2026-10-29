@@ -111,7 +111,8 @@ def build():
     print(f"saved {WORLD} with {len(tests())} structures")
 
 
-def evaluate(run: str, repeats: int, port: int, checkpoint: str, only: list = None, record: bool = False, obs_extra: str = "", tag: str = ""):
+def evaluate(run: str, repeats: int, port: int, checkpoint: str, only: list = None, record: bool = False, obs_extra: str = "", tag: str = "",
+             planner: list = ()):
     from navigate.env import Curriculum, NavigateVecEnv
     from navigate.evaluate import RESULTS, load_policy
 
@@ -130,7 +131,7 @@ def evaluate(run: str, repeats: int, port: int, checkpoint: str, only: list = No
         for i in range(repeats):
             rows.append({"start_x": start[0], "start_y": start[1], "target_x": target[0], "target_y": target[1],
                          "path_distance": route, "band": name, "layer": variant, "id": f"{name}|{variant}|{i}", "loadout": 1})
-    extra = ["-envrecord", str(run_dir / "handmade_failures")] if record else []
+    extra = (["-envrecord", str(run_dir / "handmade_failures")] if record else []) + list(planner)
     env = NavigateVecEnv([WORLD], bots_per_server=min(32, len(rows)), port=port, obs=obs_spec, curriculum=Curriculum(fixed=True),
                          fixed_scenarios={WORLD: rows}, frame_skip=config.get("frame_skip", 4), extra_args=extra)
     try:
@@ -174,11 +175,17 @@ def main():
     p.add_argument("--obs-extra", default="", help='observation settings added to the run\'s, e.g. "los=1"')
     p.add_argument("--tag", default="", help="written to handmade_<tag>.json")
     p.add_argument("--record", action="store_true", help="write failed episodes to <run>/handmade_failures_handmade.jsonl")
+    p.add_argument("--planner-gear", action="store_true", help="planner air gap and safe fall per loadout (-plannergear)")
+    p.add_argument("--planner-safe-ground", action="store_true", help="planner jumps only from safe ground (-plannersafeground)")
     args = p.parse_args()
     if args.build:
         build()
     if args.run:
-        evaluate(args.run, args.repeats, args.port, args.checkpoint, args.only, args.record, args.obs_extra, args.tag)
+        from navigate.env import planner_args
+        config = json.loads((Path(__file__).resolve().parents[2] / "results" / "training" / args.run / "config.json").read_text())
+        evaluate(args.run, args.repeats, args.port, args.checkpoint, args.only, args.record, args.obs_extra, args.tag,
+                 planner_args(args.planner_gear or config.get("planner_gear", False),  # the run's planner unless told
+                              args.planner_safe_ground or config.get("planner_safe_ground", False)))
 
 
 if __name__ == "__main__":

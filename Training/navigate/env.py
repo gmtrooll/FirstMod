@@ -42,6 +42,11 @@ LOADOUT_TABLE = Path(__file__).resolve().parents[1] / "loadouts.json"
 LOADOUT_ROWS = {r["name"]: r for r in json.loads(LOADOUT_TABLE.read_text())} if LOADOUT_TABLE.exists() else {}
 
 
+def planner_args(gear: bool = False, safe_ground: bool = False) -> list:
+    """Server flags for the planner options (NavigateEnv: -plannergear, -plannersafeground)."""
+    return (["-plannergear"] if gear else []) + (["-plannersafeground"] if safe_ground else [])
+
+
 def loadout_code(name: str) -> int:
     return LOADOUT_ROWS[name]["code"] if name in LOADOUT_ROWS else LOADOUTS[name][1]
 
@@ -54,9 +59,11 @@ def band_of(d: float) -> str:
     return "5-15" if d < 15 else "15-30" if d < 30 else "30-60" if d < 60 else "60-120"
 
 
-def loadout_scenarios(world: str, name: str, height: bool = False) -> list:
+def loadout_scenarios(world: str, name: str, height: bool = False, gap: bool = False) -> list:
     """The scenarios of one world for a loadout, with ids, loadout codes and route lengths for its jump height. With
-    height, also <world>_h<J>.jsonl when it exists (navigate.height_sets: routes that need more than 13 tiles)."""
+    height, also <world>_h<J>.jsonl when it exists (navigate.height_sets: routes that need more than 13 tiles); with
+    gap, also <world>_j<J>g<G>.jsonl (navigate.gap_sets: routes that need more than a 5-tile air gap; train with
+    -plannergear)."""
     jump = LOADOUT_ROWS[name]["jump_tiles"] if name in LOADOUT_ROWS else (13 if name == "tsunami" else 6)
     code = loadout_code(name)
     suffix = "_j6" if jump == 6 else ""
@@ -65,17 +72,25 @@ def loadout_scenarios(world: str, name: str, height: bool = False) -> list:
         s["id"] = f"{world}{suffix}:{i}"
         s["loadout"] = code
     if jump in (6, 13):
-        return rows
-    reach = json.loads((scenario_files.SCENARIO_DIR / f"{world}_reach.json").read_text())[str(jump)]
-    out = []
-    for s, d in zip(rows, reach):
-        if d >= 5:
-            s["path_distance"] = int(d)
-            s["band"] = band_of(d)
-            out.append(s)
+        out = rows
+    else:
+        reach = json.loads((scenario_files.SCENARIO_DIR / f"{world}_reach.json").read_text())[str(jump)]
+        out = []
+        for s, d in zip(rows, reach):
+            if d >= 5:
+                s["path_distance"] = int(d)
+                s["band"] = band_of(d)
+                out.append(s)
     if height and (scenario_files.SCENARIO_DIR / f"{world}_h{jump}.jsonl").exists():
         for i, s in enumerate(scenario_files.load(world, f"_h{jump}")):
             s["id"] = f"{world}_h{jump}:{i}"
+            s["loadout"] = code
+            out.append(s)
+    gap_tiles = LOADOUT_ROWS.get(name, {}).get("air_gap_tiles", 5)
+    suffix = f"_j{jump}g{gap_tiles}"
+    if gap and gap_tiles > 5 and (scenario_files.SCENARIO_DIR / f"{world}{suffix}.jsonl").exists():
+        for i, s in enumerate(scenario_files.load(world, suffix)):
+            s["id"] = f"{world}{suffix}:{i}"
             s["loadout"] = code
             out.append(s)
     return out
@@ -160,19 +175,24 @@ class ScenarioSource:
 
     def __init__(self, world: str, curriculum: Curriculum, rng: random.Random, fixed_list: list = None,
                  replay: float = 0.0, stats: dict = None, loadouts: list = None, physics: bool = False, detour: float = 0.0,
-                 categories: float = 0.0, height: bool = False):
+                 categories: float = 0.0, height: bool = False, gap: bool = False, category_gear: bool = False):
         self.world = world
         self.detour = detour
         self.categories = categories
         self.by_category = {}  # band -> category -> scenarios
         if categories > 0 and fixed_list is None:
             for suffix in ("_cat", "_tmpl"):  # _tmpl: obstacle templates (navigate.templates), categories of their own
-                if suffix == "_tmpl" and not (scenario_files.SCENARIO_DIR / f"{world}_tmpl.jsonl").exists():
+                if not (scenario_files.SCENARIO_DIR / f"{world}{suffix}.jsonl").exists():  # e.g. the gyms have neither
                     continue
                 for i, s in enumerate(scenario_files.load(world, suffix)):
                     s["id"] = f"{world}{suffix}:{i}"
                     s["loadout"] = LOADOUTS["tsunami"][1]
                     self.by_category.setdefault(s["band"], {}).setdefault(s["category"], []).append(s)
+        # category_gear: a category episode wears a random training loadout that jumps at least as high as the Tsunami
+        # (the sets are planned with 13 tiles), instead of always the Tsunami: with 14 loadouts and --categories 0.3 the
+        # Tsunami alone would get about a third of all episodes.
+        tall = [n for n in (loadouts or []) if LOADOUT_ROWS.get(n, {}).get("jump_tiles", 13 if n == "tsunami" else 6) >= 13]
+        self.category_loadouts = [loadout_code(n) for n in tall] if category_gear and tall else None
         self.curriculum = curriculum
         self.rng = rng
         self.replay = replay
@@ -180,7 +200,7 @@ class ScenarioSource:
         # One scenario set per equipment variant; an episode first picks a variant uniformly, then a band.
         self.sets = []
         for name in loadouts or ["tsunami"]:
-            rows = loadout_scenarios(world, name, height=height) if fixed_list is None else []
+            rows = loadout_scenarios(world, name, height=height, gap=gap) if fixed_list is None else []
             # Scenarios the movement graph cannot reach are kept: the graph still misses some moves (95.9% of the
             # scenarios bots solve are reachable in it, train_01, Oct 19), and the mod falls back to the grid distance
             # for an episode whose start is off the graph.
@@ -200,7 +220,8 @@ class ScenarioSource:
         pool = by_band[band]
         if self.categories > 0 and self.by_category.get(band) and self.rng.random() < self.categories:
             cats = self.by_category[band]
-            return self.rng.choice(cats[self.rng.choice(sorted(cats))])
+            s = self.rng.choice(cats[self.rng.choice(sorted(cats))])
+            return dict(s, loadout=self.rng.choice(self.category_loadouts)) if self.category_loadouts else s
         if self.detour > 0 and by_band["detours"][band] and self.rng.random() < self.detour:
             return self.rng.choice(by_band["detours"][band])
         if self.replay > 0 and self.rng.random() < self.replay:
@@ -243,7 +264,7 @@ class NavigateVecEnv(VecEnv):
                  reward: RewardConfig = None, curriculum: Curriculum = None, seed: int = 0, fixed_scenarios: dict = None,
                  games: GameManager = None, launch_timeout: float = 300, mode: str = "server", extra_args: list = None,
                  replay: float = 0.0, loadouts: list = None, graph_dir: str = None, detour: float = 0.0, categories: float = 0.0,
-                 height: bool = False):
+                 height: bool = False, gap: bool = False, category_gear: bool = False):
         """graph_dir: physics movement graphs (navigate.movegraph); the progress reward then uses physics route
         distances (option C), only physically reachable scenarios are used, and time limits follow physics times."""
         """mode "client" launches game windows instead of headless servers (for watching; see navigate.watch)."""
@@ -252,6 +273,8 @@ class NavigateVecEnv(VecEnv):
         self.detour = detour
         self.categories = categories
         self.height = height
+        self.gap = gap
+        self.category_gear = category_gear
         self.loadouts = loadouts or ["tsunami"]
         self.physics = graph_dir is not None
         self.reward_cfg = reward or RewardConfig()
@@ -323,12 +346,23 @@ class NavigateVecEnv(VecEnv):
                 conn.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 1 << 22)
                 conn.settimeout(None)
                 self.servers.append(self._handshake(conn, fixed_scenarios))
-        finally:
-            listener.close()
             for t in threads:
                 t.join()
-        if errors:
-            raise RuntimeError("launch failed: " + " | ".join(errors))
+            if errors:
+                raise RuntimeError("launch failed: " + " | ".join(errors))
+        except BaseException:
+            # Stop the servers already launched: left running, one held its game port and every later evaluation
+            # that drew the same port failed (Oct 27, 69 failures in a row).
+            for t in threads:
+                t.join()
+            for name in self.instance_names:
+                try:
+                    self.games.stop(name)
+                except Exception:  # noqa: BLE001
+                    pass
+            raise
+        finally:
+            listener.close()
         self.servers.sort(key=lambda s: worlds.index(s.world))
 
         spec = self.servers[0].spec["observation"]
@@ -375,7 +409,7 @@ class NavigateVecEnv(VecEnv):
         fixed = fixed_scenarios.get(world) if fixed_scenarios else None
         source = ScenarioSource(world, self.curriculum, self.rng, fixed, replay=self.replay, stats=self.scenario_stats,
                                 loadouts=self.loadouts, physics=self.physics, detour=self.detour, categories=self.categories,
-                                height=self.height)
+                                height=self.height, gap=self.gap, category_gear=self.category_gear)
         server = Server(world, conn, bots, obs_bytes, spec, source)
         server.version = version
         if version < 2 and any(loadout_code(n) != 1 for n in self.loadouts):

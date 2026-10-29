@@ -302,9 +302,11 @@ class GameManager:
 
 
 def _port_free(port: int) -> bool:
+    # All addresses: on Windows a bind to 127.0.0.1 succeeds while another process listens on 0.0.0.0 (as the game
+    # servers do), which let an orphaned server's port look free (Oct 27).
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
         try:
-            s.bind(("127.0.0.1", port))
+            s.bind(("0.0.0.0", port))
             return True
         except OSError:
             return False

@@ -12,17 +12,19 @@ namespace FirstMod_Sp.Common.Env
     /// -envloadouts FILE (Training/loadouts.json, written by navigate.gear_measure) the table is read from the file:
     ///   [{ "code": 2, "name": "cloud", "items": ["CloudinaBottle"], "jump_tiles": 9, "features": [ ... ] }, ...]
     /// Items are ItemID names (ItemID.Search), worn in accessory slots 3-7. jump_tiles is the planner's jump height for
-    /// the loadout (measured total apex, rounded down). features are the measured abilities the observation shows with
-    /// -obs gear=1 (ObservationBuilder.GearNames): describing gear by what it does, not by item id, so an item never
-    /// seen in training is a new combination of known numbers.
+    /// the loadout (measured total apex, rounded down); air_gap_tiles and safe_fall_tiles (optional: 5 and 25, the
+    /// planner's old constants) are its sideways reach through air and longest safe fall, used with -plannergear.
+    /// features are the measured abilities the observation shows with -obs gear=1 (the first 4) or gear=2 (all 6,
+    /// ObservationBuilder.GearNames): describing gear by what it does, not by item id, so an item never seen in
+    /// training is a new combination of known numbers.
     /// </summary>
     public static class Loadouts
     {
-        public const int FirstSlot = 3, Slots = 5, FeatureCount = 4;
+        public const int FirstSlot = 3, Slots = 5, FeatureCount = 6;
 
         public sealed class Entry
         {
-            public int Code, JumpTiles;
+            public int Code, JumpTiles, AirGapTiles = NavigateEnv.MaxAirGapTiles, SafeFallTiles = NavigateEnv.MaxSafeFallTiles;
             public string Name;
             public int[] Items = Array.Empty<int>();
             public float[] Features = new float[FeatureCount];
@@ -35,13 +37,15 @@ namespace FirstMod_Sp.Common.Env
             get {
                 if (table != null) return table;
                 var t = new Dictionary<int, Entry> {
-                    [NavigateEnv.LoadoutNone] = new Entry { Code = 0, Name = "none", JumpTiles = 6, Features = new[] { 6.13f, 6.13f, 0f, 3f } },
+                    [NavigateEnv.LoadoutNone] = new Entry { Code = 0, Name = "none", JumpTiles = 6, Features = new[] { 6.13f, 6.13f, 0f, 3f, 0f, 25f } },
                     [NavigateEnv.LoadoutTsunami] = new Entry { Code = 1, Name = "tsunami", JumpTiles = NavigateEnv.MaxJumpTiles, Items = new int[] { ItemID.TsunamiInABottle },
-                        Features = new[] { 6.13f, 13.12f, 1f, 3f } },
+                        Features = new[] { 6.13f, 13.12f, 1f, 3f, 0f, 25f } },
                 };
                 if (FilePath != null && File.Exists(FilePath)) {
                     foreach (JObject o in JArray.Parse(File.ReadAllText(FilePath))) {
                         var e = new Entry { Code = (int)o["code"], Name = (string)o["name"], JumpTiles = (int)o["jump_tiles"] };
+                        if (o["air_gap_tiles"] != null) e.AirGapTiles = (int)o["air_gap_tiles"];
+                        if (o["safe_fall_tiles"] != null) e.SafeFallTiles = (int)o["safe_fall_tiles"];
                         var items = new List<int>();
                         foreach (var n in o["items"] ?? new JArray()) {
                             if (!ItemID.Search.TryGetId((string)n, out int id)) throw new ArgumentException($"loadout {e.Name}: unknown item {n}");

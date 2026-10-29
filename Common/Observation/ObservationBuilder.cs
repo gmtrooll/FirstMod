@@ -46,9 +46,10 @@ namespace FirstMod_Sp.Common.Observation
             "slow_fall", "life_max", "defense", "no_knockback", "height", "gravity_control", "ice_skates",
         };
         /// <summary>Measured abilities of the loadout (ObservationConfig.Gear; Env.Loadouts features).</summary>
-        public static readonly string[] GearNames = { "gear_jump_apex", "gear_total_apex", "gear_extra_jumps", "gear_run_speed" };
-        private static readonly string[] GearCapabilityNames = BaseCapabilityNames.Concat(GearNames).ToArray();
-        public static string[] CapabilityNames => ObservationConfig.Gear ? GearCapabilityNames : BaseCapabilityNames;
+        public static readonly string[] GearNames = { "gear_jump_apex", "gear_total_apex", "gear_extra_jumps", "gear_run_speed", "gear_reach", "gear_safe_fall" };
+        private static readonly string[] Gear1CapabilityNames = BaseCapabilityNames.Concat(GearNames.Take(4)).ToArray();
+        private static readonly string[] Gear2CapabilityNames = BaseCapabilityNames.Concat(GearNames).ToArray();
+        public static string[] CapabilityNames => ObservationConfig.Gear switch { 1 => Gear1CapabilityNames, 2 => Gear2CapabilityNames, _ => BaseCapabilityNames };
 
         private static readonly string[] BaseGoalNames = { "has_target", "dx", "dy", "dir_x", "dir_y", "log_distance",
             "has_waypoint", "wp_dx", "wp_dy", "wp_dir_x", "wp_dir_y" };
@@ -463,12 +464,17 @@ namespace FirstMod_Sp.Common.Observation
             o[f++] = p.height / 42f;
             o[f++] = B(p.gravControl || p.gravControl2);
             o[f++] = B(p.iceSkate);
-            if (ObservationConfig.Gear) {
+            if (ObservationConfig.Gear >= 1) {
                 float[] g = op.GearFeatures;
                 o[f++] = g != null ? g[0] / 20f : 0;  // tiles
                 o[f++] = g != null ? g[1] / 30f : 0;  // tiles
                 o[f++] = g != null ? g[2] / 4f : 0;
                 o[f++] = g != null ? g[3] / 10f : 0;  // px per tick
+            }
+            if (ObservationConfig.Gear >= 2) {
+                float[] g = op.GearFeatures;
+                o[f++] = g != null ? g[4] / 40f : 0;  // tiles
+                o[f++] = g != null ? Math.Min(g[5], 100f) / 100f : 0;  // tiles; 999 = no fall damage -> 1
             }
             return f;
         }

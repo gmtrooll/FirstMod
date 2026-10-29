@@ -49,6 +49,13 @@ namespace FirstMod_Sp.Common.Env
                 if (Enabled) return;  // never write a training world back to disk
                 orig(useCloudSaving, resetTime);
             };
+            // A server autosaves every 10 minutes of wall-clock time whatever Main.autoSave says (Main.cs:19594, netMode
+            // 2). On automation instances only an explicit save counts (quit with save, which calls WorldFile.SaveWorld
+            // directly): on Oct 27 an autosave wrote gear_measure's temporary structures over the hand-made tests.
+            On_WorldGen.saveAndPlay += orig => {
+                if (AutomationArgs.Enabled) return;
+                orig();
+            };
         }
 
         public override void OnWorldUnload() {

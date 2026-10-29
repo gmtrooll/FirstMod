@@ -6,12 +6,22 @@ by item ids, so an item never seen in training is a new combination of known num
   total_apex   feet rise when every extra jump is started at the top of the previous one (tiles);
   extra_jumps  number of extra jumps the gear gives (enabled ExtraJump states);
   run_speed    top horizontal speed: the game's max(maxRunSpeed, accRunSpeed) with the gear on (px per tick); the speed
-               measured holding right on a long floor is kept as measured_run_speed.
+               measured holding right on a long floor is kept as measured_run_speed;
+  reach        sideways travel of a jump after a full run-up, from take-off to landing on the same floor (tiles), with
+               every extra jump started at the top of the previous one (one held jump in measured_reach[0]); after a
+               short run-up (RUNUP_SHORT ticks: the normal top speed, no Hermes sprint) in measured_reach[2];
+  safe_fall    longest fall without damage (tiles): 25 + extraFall, unlimited (999) with noFallDmg or any wings
+               (Player.cs:24328-24378).
 
-The planner's jump height for the loadout is total_apex rounded down. Built in the `handmade` world below its test
-structures (the world is not saved): one dry shaft per jump bot, one long corridor per run bot.
+The planner's jump height for the loadout is total_apex rounded down; its air gap (how far it may move sideways through
+air from a cell it could jump from) is half the widest gap the short run-up's reach crosses, (reach + body width) / 2
+rounded down (a sprint needs about 66 tiles of floor, which the planner cannot check, so its extra reach is left for
+the bot to find), and its safe fall is safe_fall. Built in the `handmade` world below its test structures (the world is not saved): one dry
+shaft per jump bot, one long corridor per run bot, one tall open hall with a cloud floor (no fall damage) for the
+reach bots.
 
     python -m navigate.gear_measure
+    python -m navigate.gear_measure --out ../results/training/gear_measure2.json   # leave the table alone
 """
 
 import argparse
@@ -52,9 +62,18 @@ LOADOUTS = [
     (24, "blizzard_balloon", ["BlizzardinaBalloon"], "test"),
 ]
 
-FLOOR, TOP, X0, WIDTH = 340, 270, 300, 6   # jump shafts: floor row, open up to TOP
-LANE_Y0, LANE_GAP, LANE_X0, LANE_X1 = 420, 6, 300, 900
+# Everything is built below the chasm test (navigate.chasm, rows 330-471) and the hand-made tests (rows 150-264). The
+# world is not meant to be saved, but a server saves it every 10 minutes of wall-clock time (Main.cs:19594) unless the
+# mod blocks it: on Oct 27 an autosave wrote these structures over both tests.
+FLOOR, TOP, X0, WIDTH = 620, 545, 300, 6   # jump shafts: floor row, open up to TOP
+LANE_Y0, LANE_GAP, LANE_X0, LANE_X1 = 660, 6, 300, 900
 TICKS = 300
+REACH_FLOOR, REACH_TOP, REACH_X0, REACH_X1 = 620, 530, 1000, 1700   # reach hall: cloud floor row, open up to REACH_TOP
+RUNUP, REACH_TICKS = 240, 360   # Hermes Boots need about 190 ticks of run-up to sprint (docs/Movement Equipment.md 2.4)
+RUNUP_SHORT = 40                # 0.08 px/tick per tick: the normal 3 px/tick top speed after 37 ticks, about 4 tiles
+REACH_GROUPS = [(RUNUP, False), (RUNUP, True), (RUNUP_SHORT, True)]   # (run-up ticks, chain the extra jumps)
+BODY_TILES = 20 / 16            # Player.width
+NO_FALL_LIMIT = 999
 
 
 def build_code(n_jump, n_run):
@@ -68,7 +87,11 @@ def build_code(n_jump, n_run):
         y = LANE_Y0 + i * LANE_GAP
         lines.append(f"Solid({LANE_X0}, {y - 5}, {LANE_X1}, {y - 5}); Air({LANE_X0}, {y - 4}, {LANE_X1}, {y - 1}); Solid({LANE_X0}, {y}, {LANE_X1}, {y + 1});")
         lines.append(f"Solid({LANE_X0}, {y - 4}, {LANE_X0}, {y - 1}); Solid({LANE_X1}, {y - 4}, {LANE_X1}, {y - 1});")
+    lines.append(f"Air({REACH_X0}, {REACH_TOP}, {REACH_X1}, {REACH_FLOOR - 1}); Solid({REACH_X0}, {REACH_FLOOR}, {REACH_X1}, {REACH_FLOOR + 2});")
+    lines.append(f"for (int x = {REACH_X0}; x <= {REACH_X1}; x++) Main.tile[x, {REACH_FLOOR}].ResetToType(TileID.Cloud);  // TileID.Sets.NegatesFallDamage")
+    lines.append(f"Solid({REACH_X0}, {REACH_TOP}, {REACH_X0}, {REACH_FLOOR - 1}); Solid({REACH_X1}, {REACH_TOP}, {REACH_X1}, {REACH_FLOOR - 1});")
     lines.append(f"WorldGen.RangeFrame({X0}, {TOP}, {max(x_end, LANE_X1)}, {LANE_Y0 + n_run * LANE_GAP + 2});")
+    lines.append(f"WorldGen.RangeFrame({REACH_X0}, {REACH_TOP}, {REACH_X1}, {REACH_FLOOR + 2});")
     lines.append("return \"built\";")
     return "\n".join(lines)
 
@@ -76,19 +99,24 @@ def build_code(n_jump, n_run):
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--port", type=int, default=7895)
+    p.add_argument("--out", type=Path, default=None, help="write the table here instead of Training/loadouts.json")
     args = p.parse_args()
     n = len(LOADOUTS)
-    # bots: [hold jump x n][chain jumps x n][run x n]
+    # bots: [hold jump x n][chain jumps x n][run x n][reach bots: one group of n per REACH_GROUPS entry]
+    nb = (3 + len(REACH_GROUPS)) * n
     games = GameManager()
     name = "gear_measure"
-    games.launch("server", world="handmade", name=name, bridge_port=args.port)
+    # No enemies: one hit's knockback stopped a run-up and made the reach random (Oct 27, the first reach measurement).
+    # liquids off: cavern water or lava next to the cleared areas must not flow in
+    games.launch("server", world="handmade", name=name, bridge_port=args.port, extra_args=["-fidelity", "npc_spawns=0,liquids=0"])
     try:
         games.call(name, "pause")
         print(games.call(name, "execute", code=build_code(2 * n, n), timeout=120)["result"])
-        games.call(name, "spawn_bots", count=3 * n, x=X0 + 3, y=FLOOR - 2, spread=0)
-        bots = games.call(name, "state", all=True)["bots"][:3 * n]
-        assert len(bots) == 3 * n, f"{len(bots)} bots for {3 * n}"
-        for k in range(3 * n):
+        print(games.call(name, "execute", code="int k = 0; foreach (var npc in Main.npc) if (npc.active && !npc.townNPC) { npc.active = false; k++; } return k + \" npcs removed\";")["result"])
+        games.call(name, "spawn_bots", count=nb, x=X0 + 3, y=FLOOR - 2, spread=0)
+        bots = games.call(name, "state", all=True)["bots"][:nb]
+        assert len(bots) == nb, f"{len(bots)} bots for {nb}"
+        for k in range(nb):
             items = LOADOUTS[k % n][2]
             ids = ", ".join(f"\"{it}\"" for it in items)
             code = (f"var p = Main.player[{bots[k]['player']}]; var names = new string[] {{ {ids} }};\n"
@@ -97,57 +125,93 @@ def main():
             games.call(name, "execute", code=code)
 
         def place():
-            for k in range(3 * n):
+            for k in range(nb):
                 if k < 2 * n:
                     games.call(name, "teleport", bot=k, x=X0 + k * WIDTH + 2.5, y=FLOOR - 2.5)
-                else:
+                elif k < 3 * n:
                     games.call(name, "teleport", bot=k, x=LANE_X0 + 4, y=LANE_Y0 + (k - 2 * n) * LANE_GAP - 2.5)
+                else:  # players pass through each other: all reach bots share the hall
+                    games.call(name, "teleport", bot=k, x=REACH_X0 + 4, y=REACH_FLOOR - 2.5)
         place()
         games.call(name, "step", ticks=30, timeout=60)
         place()
         games.call(name, "step", ticks=20, timeout=60)
-        extra = games.call(name, "execute", code=(
-            "var ids = new int[] { " + ", ".join(str(b["player"]) for b in bots[:n]) + " };\n"
-            "return ids.Select(i => Main.player[i].ExtraJumps.ToArray().Count(s => s.Enabled)).ToArray();"))["result"]
-        stat_speed = games.call(name, "execute", code=(
-            "var ids = new int[] { " + ", ".join(str(b["player"]) for b in bots[:n]) + " };\n"
-            "return ids.Select(i => System.Math.Max(Main.player[i].maxRunSpeed, Main.player[i].accRunSpeed)).ToArray();"))["result"]
-        state = games.call(name, "state", all=True)["bots"][:3 * n]
+        ids = "var ids = new int[] { " + ", ".join(str(b["player"]) for b in bots[:n]) + " };\n"
+        extra = games.call(name, "execute", code=ids + "return ids.Select(i => Main.player[i].ExtraJumps.ToArray().Count(s => s.Enabled)).ToArray();")["result"]
+        stat_speed = games.call(name, "execute", code=ids + "return ids.Select(i => System.Math.Max(Main.player[i].maxRunSpeed, Main.player[i].accRunSpeed)).ToArray();")["result"]
+        safe_fall = games.call(name, "execute", code=ids + (
+            f"return ids.Select(i => {{ var p = Main.player[i]; return p.noFallDmg || p.equippedWings != null ? {NO_FALL_LIMIT} : 25 + p.extraFall; }}).ToArray();"))["result"]
+        state = games.call(name, "state", all=True)["bots"][:nb]
         start_y = [s["y"] for s in state]
         best_rise = [0.0] * (2 * n)
         top_speed = [0.0] * n
-        last_press = [0] * n
-        for t in range(TICKS):
-            state = games.call(name, "state", all=True)["bots"][:3 * n]
+        last_press = [0] * n                # chain bots in the jump shafts
+        nr = len(REACH_GROUPS) * n
+        last_reach = [0] * nr               # chain bots in the reach hall
+        takeoff = [None] * nr               # reach bots: (x, y, vx) when the jump is pressed
+        reach = [None] * nr
+        for t in range(RUNUP + REACH_TICKS):
+            state = games.call(name, "state", all=True)["bots"][:nb]
             for k, s in enumerate(state):
+                if k < 3 * n and t >= TICKS:
+                    continue
                 if k < 2 * n:
                     best_rise[k] = max(best_rise[k], start_y[k] - s["y"])
                 if k < n:
                     games.call(name, "input", bot=k, jump=True, ticks=1, wait=False)
                 elif k < 2 * n:
-                    i = k - n
-                    jump = True
-                    if t > 3 and s["vy"] >= 0 and t - last_press[i] > 4:
-                        jump = False          # release for one tick at the apex, press again next tick
-                        last_press[i] = t + 1
-                    games.call(name, "input", bot=k, jump=jump, ticks=1, wait=False)
-                else:
+                    games.call(name, "input", bot=k, jump=chain_jump(s, t, k - n, last_press), ticks=1, wait=False)
+                elif k < 3 * n:
                     if t >= TICKS - 100:  # steady state: the mean speed over the last 100 ticks
                         top_speed[k - 2 * n] += abs(s["vx"]) / 100
                     games.call(name, "input", bot=k, right=True, ticks=1, wait=False)
+                else:
+                    j = k - 3 * n
+                    runup, chain = REACH_GROUPS[j // n]
+                    if t < runup:
+                        games.call(name, "input", bot=k, right=True, ticks=1, wait=False)
+                        continue
+                    if t == runup:
+                        takeoff[j] = (s["x"], s["y"], s["vx"])
+                    elif reach[j] is None and t > runup + 2 and s["on_ground"] and abs(s["y"] - takeoff[j][1]) < 0.5:
+                        reach[j] = s["x"] - takeoff[j][0]
+                    if reach[j] is not None or t >= runup + REACH_TICKS:
+                        games.call(name, "input", bot=k, ticks=1, wait=False)
+                    else:
+                        jump = chain_jump(s, t - runup, j, last_reach) if chain else True
+                        games.call(name, "input", bot=k, right=True, jump=jump, ticks=1, wait=False)
             games.call(name, "step", ticks=1, timeout=30)
     finally:
         games.stop(name)
     table = []
     for i, (code, lname, items, split) in enumerate(LOADOUTS):
         single, total = round(best_rise[i], 2), round(max(best_rise[i], best_rise[n + i]), 2)
+        reach_one, reach_all, reach_short = (round(r, 2) if r is not None else -1 for r in (reach[i], reach[n + i], reach[2 * n + i]))
+        reach_best = max(reach_one, reach_all)
         row = {"code": code, "name": lname, "items": items, "split": split, "jump_tiles": max(6, int(math.floor(total))),
-               "features": [single, total, int(extra[i]), round(float(stat_speed[i]), 2)], "measured_run_speed": round(top_speed[i], 2)}
+               "air_gap_tiles": int(math.floor((reach_short + BODY_TILES) / 2)) if reach_short > 0 else 5,
+               "safe_fall_tiles": int(safe_fall[i]),
+               "features": [single, total, int(extra[i]), round(float(stat_speed[i]), 2), reach_best, int(safe_fall[i])],
+               "measured_run_speed": round(top_speed[i], 2), "measured_reach": [reach_one, reach_all, reach_short],
+               "takeoff_speed": round(abs(takeoff[n + i][2]), 2) if takeoff[n + i] else None}
         table.append(row)
-        print(f"{lname:26s} {split:5s} jump {single:6.2f}  total {total:6.2f}  extra {extra[i]}  top speed {float(stat_speed[i]):.2f} (measured {top_speed[i]:.2f}) px/tick  -> planner {row['jump_tiles']}")
-    TABLE.write_text(json.dumps(table, indent=1))
-    (OUT / "gear_measure.json").write_text(json.dumps(table, indent=1))
-    print(f"wrote {TABLE}")
+        print(f"{lname:32s} {split:5s} jump {single:6.2f}  total {total:6.2f}  extra {extra[i]}  top speed {float(stat_speed[i]):.2f} "
+              f"(measured {top_speed[i]:.2f}) px/tick  reach {reach_one:6.2f} / {reach_all:6.2f} tiles at {row['takeoff_speed']} px/tick, short run-up {reach_short:6.2f}  "
+              f"safe fall {safe_fall[i]}  -> planner jump {row['jump_tiles']}, gap {row['air_gap_tiles']}")
+    out = args.out or TABLE
+    out.write_text(json.dumps(table, indent=1))
+    if args.out is None:
+        (OUT / "gear_measure.json").write_text(json.dumps(table, indent=1))
+    print(f"wrote {out}")
+
+
+def chain_jump(s, t, i, last_press):
+    """Jump input of a bot that starts every extra jump at the top of the previous one: release for one tick at the
+    apex, press again next tick."""
+    if t > 3 and s["vy"] >= 0 and t - last_press[i] > 4:
+        last_press[i] = t + 1
+        return False
+    return True
 
 
 if __name__ == "__main__":

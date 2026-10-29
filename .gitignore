@@ -25,6 +25,9 @@ results/bench/physics_*.json
 # Training runs (configs, progress.csv and evaluations are small and kept; checkpoints are not, except the shipped
 # model.pt files, added with git add -f)
 results/training/**/*.pt
+# Console logs of training and evaluation runs (the results are in the run folders); the queue log is kept
+results/training/*.log
+!results/training/queue.log
 results/training/**/sb3_model*
 
 # Physics movement graphs (1.2 GB; regenerated from the worlds with navigate.movegraph)

@@ -32,8 +32,10 @@ def test_loadout_table():
     assert {0, 1} <= set(codes), "codes 0 (nothing) and 1 (Tsunami) keep their meaning"
     for r in rows:
         assert r["split"] in ("train", "test")
-        assert r["jump_tiles"] >= 6 and len(r["features"]) == 4
+        assert r["jump_tiles"] >= 6 and len(r["features"]) in (4, 6)  # 6 from Oct 27: + reach, safe fall (-obs gear=2)
         assert abs(r["features"][1] - r["jump_tiles"]) < 1.01 or r["jump_tiles"] == 6, r["name"]
+        if len(r["features"]) == 6:
+            assert r["air_gap_tiles"] >= 1 and r["safe_fall_tiles"] >= 25, r["name"]
 
 
 MAIN_SETS = sorted(p for p in SCENARIOS.glob("*.jsonl") if "_" not in p.stem[p.stem.index("_") + 1:])
@@ -44,7 +46,10 @@ def test_main_scenario_set(path):
     world = path.stem
     assert (REPO / "worlds" / f"{world}.wld").exists(), f"{world}: the scenario set needs its world file in worlds/"
     rows = jsonl(path)
-    assert len(rows) == 1200
+    if world.startswith("gym_"):  # navigate.gym: the generated set (up to 1200) plus its chasm crossings
+        assert len(rows) >= 1000
+    else:
+        assert len(rows) == 1200
     for key in ("start_x", "start_y", "target_x", "target_y", "path_distance", "band", "layer"):
         assert all(key in r for r in rows), key
     reach = SCENARIOS / f"{world}_reach.json"

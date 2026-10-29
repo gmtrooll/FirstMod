@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 from terraria_mcp.game import GameManager  # noqa: E402
 from terraria_mcp.scenarios import SCENARIO_DIR, load  # noqa: E402
 
-from navigate.env import LOADOUT_ROWS  # noqa: E402
+from navigate.env import LOADOUT_ROWS, planner_args  # noqa: E402
 
 CODE = """var m = typeof(FirstMod_Sp.Common.Env.NavigateEnv).GetMethod("GetField", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
 var pairs = new[] {{ {pairs} }};
@@ -28,6 +28,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--worlds", nargs="+", required=True)
     p.add_argument("--port", type=int, default=7896)
+    p.add_argument("--planner-safe-ground", action="store_true", help="plan as training with --planner-safe-ground does")
     args = p.parse_args()
     jumps = sorted({r["jump_tiles"] for r in LOADOUT_ROWS.values()} - {6, 13})
     games = GameManager()
@@ -35,7 +36,7 @@ def main():
         rows = load(world, "")
         pairs = ", ".join(f"new[] {{ {s['start_x']}, {s['start_y']}, {s['target_x']}, {s['target_y']} }}" for s in rows)
         name = f"reach_{world}"
-        games.launch("server", world=world, name=name, bridge_port=args.port)
+        games.launch("server", world=world, name=name, bridge_port=args.port, extra_args=planner_args(safe_ground=args.planner_safe_ground))
         try:
             out = games.call(name, "execute", timeout=3600, code=CODE.format(pairs=pairs, jumps=", ".join(map(str, jumps))))["result"]
         finally:
