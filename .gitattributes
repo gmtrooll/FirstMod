@@ -1,1 +1,3 @@
 results/training/*/model.pt filter=lfs diff=lfs merge=lfs -text
+# Shell scripts keep LF line endings on Windows checkouts (bash fails on CR)
+*.sh text eol=lf

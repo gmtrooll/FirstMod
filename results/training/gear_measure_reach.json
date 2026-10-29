@@ -1,0 +1,504 @@
+[
+ {
+  "code": 0,
+  "name": "none",
+  "items": [],
+  "split": "train",
+  "jump_tiles": 6,
+  "air_gap_tiles": 5,
+  "safe_fall_tiles": 25,
+  "features": [
+   6.13,
+   6.13,
+   0,
+   3.0,
+   9.56,
+   25
+  ],
+  "measured_run_speed": 2.96,
+  "measured_reach": [
+   9.56,
+   9.56,
+   9.57
+  ],
+  "takeoff_speed": 2.96
+ },
+ {
+  "code": 1,
+  "name": "tsunami",
+  "items": [
+   "TsunamiInABottle"
+  ],
+  "split": "train",
+  "jump_tiles": 13,
+  "air_gap_tiles": 9,
+  "safe_fall_tiles": 25,
+  "features": [
+   6.13,
+   13.08,
+   1,
+   3.0,
+   18.57,
+   25
+  ],
+  "measured_run_speed": 2.96,
+  "measured_reach": [
+   9.56,
+   18.57,
+   18.53
+  ],
+  "takeoff_speed": 2.96
+ },
+ {
+  "code": 2,
+  "name": "cloud",
+  "items": [
+   "CloudinaBottle"
+  ],
+  "split": "train",
+  "jump_tiles": 11,
+  "air_gap_tiles": 8,
+  "safe_fall_tiles": 25,
+  "features": [
+   6.13,
+   11.06,
+   1,
+   3.0,
+   15.75,
+   25
+  ],
+  "measured_run_speed": 2.96,
+  "measured_reach": [
+   9.56,
+   15.75,
+   15.75
+  ],
+  "takeoff_speed": 2.96
+ },
+ {
+  "code": 3,
+  "name": "sandstorm",
+  "items": [
+   "SandstorminaBottle"
+  ],
+  "split": "train",
+  "jump_tiles": 20,
+  "air_gap_tiles": 17,
+  "safe_fall_tiles": 25,
+  "features": [
+   6.13,
+   20.86,
+   1,
+   3.0,
+   33.9,
+   25
+  ],
+  "measured_run_speed": 2.96,
+  "measured_reach": [
+   9.56,
+   33.9,
+   33.76
+  ],
+  "takeoff_speed": 2.96
+ },
+ {
+  "code": 4,
+  "name": "fart",
+  "items": [
+   "FartinaJar"
+  ],
+  "split": "train",
+  "jump_tiles": 16,
+  "air_gap_tiles": 13,
+  "safe_fall_tiles": 25,
+  "features": [
+   6.13,
+   16.53,
+   1,
+   3.0,
+   26.37,
+   25
+  ],
+  "measured_run_speed": 2.96,
+  "measured_reach": [
+   9.56,
+   26.37,
+   26.24
+  ],
+  "takeoff_speed": 2.96
+ },
+ {
+  "code": 5,
+  "name": "balloon",
+  "items": [
+   "ShinyRedBalloon"
+  ],
+  "split": "train",
+  "jump_tiles": 10,
+  "air_gap_tiles": 6,
+  "safe_fall_tiles": 25,
+  "features": [
+   10.75,
+   10.75,
+   0,
+   3.0,
+   12.56,
+   25
+  ],
+  "measured_run_speed": 2.96,
+  "measured_reach": [
+   12.56,
+   12.56,
+   12.57
+  ],
+  "takeoff_speed": 2.96
+ },
+ {
+  "code": 6,
+  "name": "cloud_balloon",
+  "items": [
+   "CloudinaBalloon"
+  ],
+  "split": "train",
+  "jump_tiles": 19,
+  "air_gap_tiles": 11,
+  "safe_fall_tiles": 25,
+  "features": [
+   10.75,
+   19.53,
+   1,
+   3.0,
+   21.38,
+   25
+  ],
+  "measured_run_speed": 2.96,
+  "measured_reach": [
+   12.56,
+   21.38,
+   21.38
+  ],
+  "takeoff_speed": 2.96
+ },
+ {
+  "code": 7,
+  "name": "hermes",
+  "items": [
+   "HermesBoots"
+  ],
+  "split": "train",
+  "jump_tiles": 6,
+  "air_gap_tiles": 5,
+  "safe_fall_tiles": 25,
+  "features": [
+   6.13,
+   6.13,
+   0,
+   6.0,
+   18.67,
+   25
+  ],
+  "measured_run_speed": 5.89,
+  "measured_reach": [
+   18.67,
+   18.67,
+   9.84
+  ],
+  "takeoff_speed": 5.84
+ },
+ {
+  "code": 8,
+  "name": "tsunami_hermes",
+  "items": [
+   "TsunamiInABottle",
+   "HermesBoots"
+  ],
+  "split": "train",
+  "jump_tiles": 13,
+  "air_gap_tiles": 11,
+  "safe_fall_tiles": 25,
+  "features": [
+   6.13,
+   13.08,
+   1,
+   6.0,
+   34.4,
+   25
+  ],
+  "measured_run_speed": 5.89,
+  "measured_reach": [
+   18.67,
+   34.4,
+   20.91
+  ],
+  "takeoff_speed": 5.84
+ },
+ {
+  "code": 9,
+  "name": "balloon_hermes",
+  "items": [
+   "ShinyRedBalloon",
+   "HermesBoots"
+  ],
+  "split": "train",
+  "jump_tiles": 10,
+  "air_gap_tiles": 7,
+  "safe_fall_tiles": 25,
+  "features": [
+   10.75,
+   10.75,
+   0,
+   6.0,
+   24.52,
+   25
+  ],
+  "measured_run_speed": 5.89,
+  "measured_reach": [
+   24.52,
+   24.52,
+   12.93
+  ],
+  "takeoff_speed": 5.84
+ },
+ {
+  "code": 10,
+  "name": "cloud_fart",
+  "items": [
+   "CloudinaBottle",
+   "FartinaJar"
+  ],
+  "split": "train",
+  "jump_tiles": 21,
+  "air_gap_tiles": 16,
+  "safe_fall_tiles": 25,
+  "features": [
+   6.13,
+   21.46,
+   2,
+   3.0,
+   32.55,
+   25
+  ],
+  "measured_run_speed": 2.96,
+  "measured_reach": [
+   9.56,
+   32.55,
+   32.38
+  ],
+  "takeoff_speed": 2.96
+ },
+ {
+  "code": 11,
+  "name": "sandstorm_cloud",
+  "items": [
+   "SandstorminaBottle",
+   "CloudinaBottle"
+  ],
+  "split": "train",
+  "jump_tiles": 25,
+  "air_gap_tiles": 20,
+  "safe_fall_tiles": 25,
+  "features": [
+   6.13,
+   25.78,
+   2,
+   3.0,
+   40.09,
+   25
+  ],
+  "measured_run_speed": 2.96,
+  "measured_reach": [
+   9.56,
+   40.09,
+   39.95
+  ],
+  "takeoff_speed": 2.96
+ },
+ {
+  "code": 12,
+  "name": "tsunami_fart_cloud",
+  "items": [
+   "TsunamiInABottle",
+   "FartinaJar",
+   "CloudinaBottle"
+  ],
+  "split": "train",
+  "jump_tiles": 28,
+  "air_gap_tiles": 21,
+  "safe_fall_tiles": 25,
+  "features": [
+   6.13,
+   28.41,
+   3,
+   3.0,
+   41.34,
+   25
+  ],
+  "measured_run_speed": 2.96,
+  "measured_reach": [
+   9.56,
+   41.34,
+   41.15
+  ],
+  "takeoff_speed": 2.96
+ },
+ {
+  "code": 13,
+  "name": "balloon_tsunami_sandstorm_cloud",
+  "items": [
+   "ShinyRedBalloon",
+   "TsunamiInABottle",
+   "SandstorminaBottle",
+   "CloudinaBottle"
+  ],
+  "split": "train",
+  "jump_tiles": 58,
+  "air_gap_tiles": 34,
+  "safe_fall_tiles": 25,
+  "features": [
+   10.75,
+   58.08,
+   3,
+   3.0,
+   68.49,
+   25
+  ],
+  "measured_run_speed": 2.96,
+  "measured_reach": [
+   12.56,
+   68.49,
+   68.36
+  ],
+  "takeoff_speed": 2.96
+ },
+ {
+  "code": 20,
+  "name": "blizzard",
+  "items": [
+   "BlizzardinaBottle"
+  ],
+  "split": "test",
+  "jump_tiles": 14,
+  "air_gap_tiles": 11,
+  "safe_fall_tiles": 25,
+  "features": [
+   6.13,
+   14.23,
+   1,
+   3.0,
+   21.37,
+   25
+  ],
+  "measured_run_speed": 2.96,
+  "measured_reach": [
+   9.56,
+   21.37,
+   21.28
+  ],
+  "takeoff_speed": 2.96
+ },
+ {
+  "code": 21,
+  "name": "frogleg",
+  "items": [
+   "FrogLeg"
+  ],
+  "split": "test",
+  "jump_tiles": 9,
+  "air_gap_tiles": 6,
+  "safe_fall_tiles": 35,
+  "features": [
+   9.03,
+   9.03,
+   0,
+   3.0,
+   11.06,
+   35
+  ],
+  "measured_run_speed": 2.96,
+  "measured_reach": [
+   11.06,
+   11.06,
+   11.06
+  ],
+  "takeoff_speed": 2.96
+ },
+ {
+  "code": 22,
+  "name": "bundle",
+  "items": [
+   "BundleofBalloons"
+  ],
+  "split": "test",
+  "jump_tiles": 59,
+  "air_gap_tiles": 36,
+  "safe_fall_tiles": 25,
+  "features": [
+   10.75,
+   59.99,
+   3,
+   3.0,
+   72.37,
+   25
+  ],
+  "measured_run_speed": 2.96,
+  "measured_reach": [
+   12.56,
+   72.37,
+   72.22
+  ],
+  "takeoff_speed": 2.96
+ },
+ {
+  "code": 23,
+  "name": "sandstorm_balloon_hermes",
+  "items": [
+   "SandstorminaBalloon",
+   "HermesBoots"
+  ],
+  "split": "test",
+  "jump_tiles": 36,
+  "air_gap_tiles": 30,
+  "safe_fall_tiles": 25,
+  "features": [
+   10.75,
+   36.71,
+   1,
+   6.0,
+   69.01,
+   25
+  ],
+  "measured_run_speed": 5.89,
+  "measured_reach": [
+   24.52,
+   69.01,
+   60.07
+  ],
+  "takeoff_speed": 5.84
+ },
+ {
+  "code": 24,
+  "name": "blizzard_balloon",
+  "items": [
+   "BlizzardinaBalloon"
+  ],
+  "split": "test",
+  "jump_tiles": 25,
+  "air_gap_tiles": 15,
+  "safe_fall_tiles": 25,
+  "features": [
+   10.75,
+   25.25,
+   1,
+   3.0,
+   29.17,
+   25
+  ],
+  "measured_run_speed": 2.96,
+  "measured_reach": [
+   12.56,
+   29.17,
+   29.39
+  ],
+  "takeoff_speed": 2.96
+ }
+]

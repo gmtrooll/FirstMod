@@ -585,3 +585,139 @@ The planner now uses these numbers: the jump height of a cell comes from its tak
 - **Covering the ability range fixes the out-of-range item**: Bundle of Balloons (3 extra jumps, 60 tiles, one of them the unseen Blizzard jump) goes from 62% to 92% on routes that need its height, and to 97.7% on the main set. Against the run without gear input, `gear3_10m` is better on held-out items 214 vs 87 (z = 7.3) and on training loadouts 81 vs 46 (z = 3.1).
 - Without the Bundle, the held-out items are unchanged against `gear2_10m` (81 vs 84); Blizzard alone falls (7 vs 24, 89 scenarios), possibly because each single-bottle loadout now gets fewer episodes (14 loadouts instead of 10). Needs a second seed.
 - **Conclusion for the equipment goal:** describe gear by measured abilities, practise routes that need those abilities, and cover the range of abilities in training; then an unseen item inside that range works. One seed, 10M steps each; next are second seeds, longer training and the other mechanics (run speed and dashes, wings and rocket boots, hooks).
+
+## Oct 27: second seeds of equipment experiments 2 and 3
+
+`gear2_10m_s2`, `gear3_10m_s2` (seed 2, `Training/experiments/queue_gear3_s2.sh`). Height sets of the held-out worlds, gear3 vs gear2 paired per seed:
+
+| Height set | gear2 s0 | gear3 s0 | gear2 s2 | gear3 s2 | seed 0 | seed 2 | pooled z |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Fart (train) | 83.5 | 85.6 | 79.9 | 85.6 | 13 vs 10 | 18 vs 10 | 1.5 |
+| Cloud in a Balloon (train) | 71.0 | 66.9 | 69.4 | 73.5 | 19 vs 29 | 33 vs 23 | 0.0 |
+| Sandstorm (train) | 84.2 | 87.1 | 80.3 | 86.0 | 22 vs 14 | 35 vs 19 | 2.5 |
+| Blizzard (held out) | 79.8 | 60.7 | 82.0 | 89.9 | 7 vs 24 | 10 vs 3 | −1.5 |
+| Blizzard in a Balloon (held out) | 84.2 | 85.1 | 81.6 | 87.0 | 30 vs 26 | 39 vs 16 | 2.6 |
+| Sandstorm in a Balloon + Hermes (held out) | 80.8 | 83.6 | 85.5 | 86.0 | 44 vs 34 | 31 vs 29 | 1.0 |
+| Bundle of Balloons (held out) | 61.7 | 91.8 | 89.6 | 94.1 | 113 vs 6 | 29 vs 13 | 9.7 |
+
+- **The Bundle gain was mostly seed 0's gear2 run:** with seed 2, gear2 already scores 89.6%, and gear3 adds 4.5 points (29 vs 13). Covering the ability range helps with both seeds, by much less than one seed showed.
+- **Blizzard's drop was noise** (seed 0: 7 vs 24, seed 2: 10 vs 3).
+- Pooled without the Bundle: training loadouts 140 vs 105 (z = 2.2), held-out items 161 vs 132 (z = 1.7). gear3 is modestly better on routes that need height; the main sets do not change (31 vs 24, 17 vs 11).
+
+## Oct 27: sideways reach, the chasm test and the gyms
+
+**The planner's reach was the same for all gear.** Jump height came from the loadout, but every loadout could move at most 5 tiles sideways through air from a cell it could jump from (`MaxAirGapTiles`), and every fall over 25 tiles was unsafe. A double jump or faster running carries the player much further, and horseshoes and wings make any fall safe (`Player.cs:24328-24378`: no damage with `noFallDmg` or any wings; the Frog Leg family adds 10 tiles).
+
+**Measured reach** (`navigate.gear_measure`, new reach bots: run right, then jump, landing on a cloud floor; every extra jump at the top of the previous one). Short run-up: 40 ticks, the normal top speed; full: 240 ticks, the Hermes sprint.
+
+| Loadout | Reach, short run-up (tiles) | Full run-up | Planner gap |
+| --- | --- | --- | --- |
+| none | 9.6 | 9.6 | 5 (the old constant) |
+| Tsunami / Cloud / Fart / Sandstorm | 18.5 / 15.8 / 26.2 / 33.8 | same | 9 / 8 / 13 / 17 |
+| Shiny Red Balloon, Frog Leg | 12.6, 11.1 | same | 6, 6 |
+| Hermes Boots | 9.8 | 18.7 | 5 |
+| Tsunami + Hermes | 20.9 | 34.4 | 11 |
+| Bundle of Balloons (held out) | 72.2 | 72.4 | 36 |
+| Sandstorm in a Balloon + Hermes (held out) | 60.1 | 69.0 | 30 |
+
+- The gap is half the widest chasm the short run-up crosses, `(reach + 1.25) / 2`. A sprint needs about 66 tiles of floor, which the grid planner cannot check, so the Hermes sprint's extra reach is left for the bot to find (option C). The full reach is a gear input (`-obs gear=2`: reach and safe fall, after the four from Oct 21).
+- **Measurement trap:** the first run gave Hermes a take-off speed of 1.74 px/tick and no-gear reach of 7.0 or 9.6 tiles in two runs. Enemies were hitting the bots (knockback at tick 240): `gear_measure` launched without `npc_spawns=0`, unlike training. Fixed there and in `liquid_jump`.
+
+**Planner changes** (`-plannergear`, `-plannersafeground`; both off by default, so earlier runs keep their planner):
+- `-plannergear`: air gap and safe fall per loadout (`air_gap_tiles`, `safe_fall_tiles` in `Training/loadouts.json`). Fields are cached per (target, jump, gap, fall).
+- `-plannersafeground`: only a cell the body may be in counts as ground to jump from. Before, the cells above a spike pit or a lava pool were "within jump height" of the hazard's floor, so the planner crossed such pits of any width through the air.
+- `-plannersafeground` also changes the unsafe-fall rule: a cell more than the safe fall above its landing used to be blocked, so no route could pass over a deep gap at all (on a 60-deep chasm no width from 2 tiles up was crossable, nor a 1-tile hole over a shaft). Now only the step down out of such a cell is blocked. Checked in the game on synthetic grids: crossable chasm widths are exactly 2 × gap (gap 5: up to 10, 9: 18, 17: 34); a fall down a 40-tile cliff stays blocked with a 25-tile safe fall and is allowed with 999. The gym's first main sets had crossings only because the scenario generator plans with a smaller radius (40 tiles), whose field ends above the chasm floor.
+
+**Natural worlds rarely need reach.** Routes planned with a loadout's gap that the 5-tile gap cannot plan (`navigate.gap_sets`, eval_01, 720 candidates each): Tsunami 2.2%, Hermes at full sprint 5.1%, Sandstorm 1.3%, the Bundle 0.6%. The higher a loadout jumps, the fewer it needs: it climbs out of the gap instead.
+
+**The chasm test** (`navigate.chasm`, in the `handmade` world below the hand-made tests): 17 chasms 4–72 wide, 70 deep with spikes, 70 tiles of run-up. Success, 4 repeats per cell, old planner:
+
+| | 4 | 6 | 8 | 10 | 12–20 | 24 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `navigate_v4`, no gear (reach 9.6) | 75% | 25% | 50% | 0 | 0 | 0 |
+| `navigate_v4`, Tsunami (18.6) | 50% | 50% | 25% | 50% | 0–25% | 0 |
+| `navigate_v4`, Sandstorm (33.9) | 100% | 100% | 50% | 75% | 25–100% | 50% |
+| `gear3_10m`, Tsunami | 100% | 75% | 75% | 0 | 0 | 0 |
+| `gear3_10m`, Hermes | 25% | 0 | 0 | 0 | 0 | 0 |
+| `gear3_10m`, Bundle (72) | 0 | 0 | 0 | 0 | 0 | 0 |
+| `gear3_10m_s2`, Tsunami | 100% | 75% | 25% | 0 | 0–25% | 0 |
+| `gear3_10m_s2`, Hermes | 50% | 25% | 0 | 0 | 0 | 0 |
+| `gear3_10m_s2`, Sandstorm | 50% | 75% | 50% | 50% | 50% | 0–25% |
+| `gear3_10m_s2`, Bundle | 100% | 100% | 75% | 75% | 50–75% | 25–50% |
+
+Recorded failures (`--record`): the bots fall in (they reach the edge slowly, after 120–260 decisions for 65 tiles, and take off without speed: 2–7 tiles past the edge), or with the Bundle they hold jump on the run-up, rise 44–59 tiles in the open hall and die of fall damage before reaching the chasm. **No model has learned to time a jump over a gap it cannot climb out of**: no training scenario ever needed one. Within 15 tiles of the edge the bots hop and creep (0.25–0.75 tiles per decision, against 1.5 at Hermes' top speed and 0.75 without boots; `gear3_10m_s2`, Hermes and no gear, 4–6 wide) and reach the edge with almost no speed: in natural worlds a hole is a shallow pit, so caution costs little and a committed run-up was never paid for. The seeds differ on the Bundle: seed 0 dies of fall damage every time, seed 2 crosses most chasms up to 16 wide, so comparisons need both seeds.
+
+**Gym worlds** (`navigate.gym`): `gym_01` (training) and `gym_02` (held out), small worlds of rock with about 150 walled courses each in three bands (surface, underground, cavern): a run-up of 6–72 tiles, a chasm 3–40 wide and 40 deep with spikes, a landing floor up to 10 tiles higher or lower, mirrored at random. No ceilings: the grid planner gives the full air gap under any ceiling, though a low one shortens the jump (a review found ceiling courses promised impossible crossings; a first version with a ceiling over the chasm only was even a bridge). Also found: natural terrain left above the rock gave the scenario generator a flat roof to stand on (the gyms are now rock from row 45 to the underworld; every course's spike floor, roof and walls checked in the game). Random start/target pairs cross a chasm in only 4.5% of the main set, so `navigate.gym --crossings` samples pairs on opposite sides of every chasm and plans them with each loadout's (jump, gap): `<world>_x`, `_x_j6` (also added to the main sets) and `<world>_j<J>g<G>` (the gap sets).
+
+**Autosave trap.** A server saves its world every 10 minutes of wall-clock time whatever `Main.autoSave` says (`Main.cs:19594`, `netMode == 2`); only training blocked it (`WorldIntegrity`). A `gear_measure` run of about 10 minutes was saved with its temporary structures, over the chasms and the hand-made tests' floor at x 1000–1700. The chasm runs made after 15:29 (a first `gear3_10m_s2` baseline and its recorded failures) ran on that world and were dropped; the `navigate_v4` and `gear3_10m` rows above ran before it. `handmade` was restored from git and the chasms rebuilt (every chasm and the tests' floor checked). The mod now skips `WorldGen.saveAndPlay` on automation instances (an explicit save on quit still works), and `gear_measure` builds below both tests (rows 530–790) with liquids off.
+
+**Experiment 4: train for reach** (`Training/experiments/queue_reach.sh`). `gear4_10m` = `gear3_10m` + `--planner-gear --planner-safe-ground --gap` + `gym_01` as a 7th world (one seed). `gear5_10m` = `gear4_10m` + `gear=2` (reach and safe fall as gear inputs). All four models evaluated on the new planner (both flags), paired on the same scenarios. `gear4` changes several things at once, so its gains belong to the package, not to one part.
+
+| Set | gear3 s0 | gear3 s2 | gear4 | gear5 | gear4 vs gear3 s0 / s2 | gear5 vs gear4 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Chasm test, widths the planner routes (332 tries) | 62.3 | 59.6 | 79.8 | 82.2 | | |
+| `gym_02` crossings, no gear (212) | 15.1 | 18.4 | 56.6 | 67.9 | 97 vs 9 / 91 vs 10 | 54 vs 30 |
+| `gym_02` crossings, Tsunami (240) | 90.4 | 91.2 | 96.7 | 93.3 | 19 vs 4 / 18 vs 5 | 5 vs 13 |
+| Gap sets, `gym_02`, training loadouts (1584) | 39.5 | 40.8 | 54.8 | 60.3 | 311 vs 68 / 318 vs 97 | 186 vs 99 |
+| Gap sets, `gym_02`, held-out loadouts (3088) | 59.2 | 58.4 | 77.5 | 78.6 | 650 vs 85 / 685 vs 95 | 225 vs 190 |
+| **Gap sets, eval_01 + eval_02, training loadouts (802)** | 34.8 | 34.0 | 36.3 | 35.4 | 77 vs 65 / 75 vs 57 | 65 vs 72 |
+| **Gap sets, eval_01 + eval_02, held-out loadouts (614)** | 50.7 | 47.7 | 50.0 | 52.4 | 48 vs 52 / 66 vs 52 | 59 vs 44 |
+| Height sets, training loadouts (663) | 83.1 | 81.4 | 81.6 | 77.1 | 40 vs 50 / 54 vs 53 | 43 vs 73 |
+| Height sets, held-out loadouts (1233) | 89.2 | 88.2 | 87.3 | 84.3 | 59 vs 82 / 71 vs 81 | 61 vs 98 |
+| Main sets, 5 loadouts (1280) | 92.3 | 91.9 | 91.3 | 91.9 | 28 vs 40 / 28 vs 35 | 36 vs 29 |
+
+Chasm test per loadout (crossings over the widths the planner routes, 4 repeats each):
+
+| Loadout (reach) | gear3 s0 | gear3 s2 | gear4 | gear5 |
+| --- | --- | --- | --- | --- |
+| none (9.6) | 0/16 | 2/16 | 9/16 | 10/16 |
+| Hermes (9.8 short, 18.7 sprint) | 4/16 | 5/16 | 5/16 | 7/16 |
+| Frog Leg (11.1, held out) | 1/20 | 2/20 | 10/20 | 15/20 |
+| Tsunami (18.6) | 19/32 | 21/32 | 24/32 | 23/32 |
+| Blizzard (21.4, held out) | 23/36 | 24/36 | 29/36 | 27/36 |
+| Sandstorm (33.9) | 33/48 | 30/48 | 42/48 | 44/48 |
+| Tsunami + Hermes (34.4) | 29/36 | 33/36 | 36/36 | 36/36 |
+| Sandstorm in a Balloon + Hermes (69.0, held out) | 48/60 | 41/60 | 55/60 | 56/60 |
+| Bundle of Balloons (72.4, held out) | 50/68 | 40/68 | 55/68 | 55/68 |
+
+- **Training on chasms teaches chasms, and it transfers to a different layout.** `gear4` crosses 80% of the routable chasm cells against 60–62% for `gear3` (both seeds), and the held-out gym's crossings without gear go from 15–18% to 57%. The chasm test is a hand-built course, not from the gym generator, so this is more than memorising the gym. Without gear and with the Frog Leg (short reach), crossings go from almost none to about half.
+- **On natural worlds nothing changes.** The gap sets of eval_01 and eval_02 (routes that need more than the 5-tile gap) are within noise for both seeds and both input sets (largest z = 1.6), at 35–52% for every model. The large pooled gap-set gains are all `gym_02`. Natural worlds rarely need reach (0.5–5% of routes), and the routes that do are not learned from the gym.
+- **Hermes is still not used for distance:** 4–7 of 16 for every model, worse than no gear for `gear4` (9/16) on the same widths. The planner's Hermes gap is the short run-up's 5, so nothing rewards a sprint (option C leaves it to the bot) and the boots' extra speed near the edge seems to hurt.
+- **Costs:** height sets slightly lower (Cloud in a Balloon −6 points with both `gear3` seeds, z = −2.2 and −2.0; others within noise); main sets 28 vs 40 and 28 vs 35 (z = −1.5, −0.9), with Tsunami 3 vs 10 and 2 vs 10.
+- **`gear5` (reach as an input) trades height for reach:** better on the gym (gap sets 186 vs 99, no-gear crossings 54 vs 30), worse on the height sets (43 vs 73 and 61 vs 98, z = −2.8 and −2.9) and on the Bundle's gap set (35 vs 77); natural gap sets and main sets unchanged. One seed of each, so not yet a result.
+- **The old planner caused the Bundle's fall-damage deaths.** On the new planner `gear3_10m` crosses 50 of 68 Bundle cells (up to 40 wide in 3 of 4 tries); on the old one it died every time. The old field had no route over a deep chasm, so its waypoints most likely led the bot up into the hall (not checked with a recording). The "rises 44–59 tiles and dies" failure above is then a planner failure, not a policy one. The no-gear creeping is not: `gear3` still crosses 0–2 of 16 on the new planner.
+- The new planner alone barely changes `gear3`'s main sets (seed 0 within 1.2 points per loadout; seed 2 no gear 87.9 → 84.0, Sandstorm 97.7 → 94.9).
+- Run note: the queue's `gear3_10m_s2` Sandstorm height evaluation left no output and no error; rerun by hand afterwards.
+
+## Oct 29: navigate_v5 candidate, one combined run
+
+After experiment 4, the plan changed: no more one-factor experiments. Each candidate combines everything that helped, and is scored against the current best on one fixed scorecard, paired per scenario on the same build and planner. An independent review of the plan found that `gear4_10m` was not "everything that helped": it lacked `navigate_v4`'s 12 worlds, 16 bots and category quota. It also found that a 12-world run would have stopped at startup: `train_07`–`12` had no reach data for jumps 21, 28 and 58.
+
+`navigate_v5cand` (`Training/experiments/queue_v5.sh`) = `navigate_v4`'s setup (12 natural worlds, 16 bots, seed 1, 30M steps, detours 0.3, categories 0.3) + experiment 4's additions (14 training loadouts with 0–3 extra jumps, `gear=1`, `--height --gap --planner-gear --planner-safe-ground`, `gym_01` as a 13th world). New `--category-gear`: a category episode wears a random training loadout jumping at least 13 tiles (9 of the 14), not always the Tsunami; otherwise the Tsunami alone would get about a third of all episodes. Training took 2.5 hours (3,180 steps/s), with a 92.7% win rate at the end.
+
+Scorecard, all on the new planner (both flags). A and B are paired with `navigate_v4`; A is also paired with `gear4_10m`.
+
+| Set | v5cand | v4 | v5 vs v4 | gear4 | v5 vs gear4 |
+| --- | --- | --- | --- | --- | --- |
+| 1,024 set, Tsunami (3 runs, 3,072) | 96.3 | 97.0 | 28 vs 50 (z −2.5) | 94.0 | 101 vs 30 |
+| 1,024 set, no gear (2 runs, 2,048) | 87.0 | 86.9 | 57 vs 54 | 85.3 | 76 vs 40 |
+| Bending routes (3 runs, 3,408) | 94.2 | 95.6 | 34 vs 80 (z −4.3) | 91.4 | 149 vs 52 |
+| Categories (1,550) | 93.4 | 94.7 | 32 vs 52 (z −2.2) | 91.0 | 72 vs 34 |
+| Templates (183) | 94.5 | 97.3 | 1 vs 6 | 90.2 | 11 vs 3 |
+| Hand-made tests (53 × 8) | 100 | 98.6 | | 99.3 | |
+| Main sets, 5 loadouts (1,280) | 93.1 | 93.6 | 19 vs 25 | | |
+| Height sets, training loadouts (663) | 85.7 | 88.1 | 23 vs 39 (z −2.0) | | |
+| **Height sets, held out (1,233)** | **90.7** | 84.7 | **128 vs 54 (z 5.5)** | | |
+| — of which the Bundle (355) | 93.2 | 72.7 | 79 vs 6 | | |
+| `gym_02` crossings, no gear (212) | 79.7 | 53.8 | 70 vs 15 | | |
+| `gym_02` crossings, Tsunami (240) | 96.2 | 94.6 | 8 vs 4 | | |
+| Gap sets, natural, training loadouts (802) | 41.0 | 40.6 | 78 vs 75 | | |
+| **Gap sets, natural, held out (614)** | 57.8 | 53.9 | 72 vs 48 (z 2.2) | | |
+| Gap sets, `gym_02`, held out (3,088) | 81.0 | 72.7 | 413 vs 156 | | |
+| Chasm test, routable cells (332) | 88.9 | 82.5 | | 79.8 | |
+
+- **The best model for any gear, at a small cost with the Tsunami.** v5 beats v4 on held-out items: the Bundle's height routes go from 73% to 93%, natural reach routes are up 4 points, chasms without gear go from 3 to 14 of 16, and the held-out gym's no-gear crossings from 54% to 80%. Without gear the two are tied. With the Tsunami, v5 loses 0.7 points on the 1,024 set and 1.4 on bending routes: it practises with the Tsunami in about 1 episode in 14 rather than 1 in 2.
+- **v4's setup matters more than experiment 4's additions:** v5 beats `gear4_10m` (same additions, 7 worlds, 10M steps) everywhere on set A by 1.7–2.8 points.
+- **The new planner costs v4 nothing on everyday routes.** Paired against its Oct 22 runs on the old planner: 1,024 set 97.1 → 97.0, bending routes 95.8 → 95.6, categories 95.0 → 94.7 (all |z| ≤ 0.6). With it, v4 crosses 82.5% of the chasm cells, more than `gear4` (79.8%), so a large part of experiment 4's chasm gain came from the planner fix, not from the training.
+- **Hermes:** v4 crosses 12 of 16 Hermes chasms on the new planner, v5 10, `gear4` 5. The "Hermes worse than no gear" result of experiment 4 was `gear4`-specific.
+- One seed; the review's bar for promotion was "no worse on everyday routes (within about 1 point) and better with gear". v5 meets it without gear and on the 1,024 set with the Tsunami, and misses by 0.4 points on bending routes with the Tsunami.

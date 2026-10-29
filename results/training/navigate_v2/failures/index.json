@@ -1,0 +1,542 @@
+[
+ {
+  "picture": "eval_01_00.png",
+  "world": "eval_01",
+  "start": [
+   930,
+   414
+  ],
+  "target": [
+   952,
+   394
+  ],
+  "result": "timed out",
+  "route_length": 41,
+  "decisions": 204
+ },
+ {
+  "picture": "eval_01_01.png",
+  "world": "eval_01",
+  "start": [
+   868,
+   365
+  ],
+  "target": [
+   883,
+   349
+  ],
+  "result": "timed out",
+  "route_length": 30,
+  "decisions": 160
+ },
+ {
+  "picture": "eval_01_02.png",
+  "world": "eval_01",
+  "start": [
+   3499,
+   322
+  ],
+  "target": [
+   3509,
+   319
+  ],
+  "result": "timed out",
+  "route_length": 12,
+  "decisions": 88
+ },
+ {
+  "picture": "eval_01_03.png",
+  "world": "eval_01",
+  "start": [
+   2698,
+   758
+  ],
+  "target": [
+   2722,
+   811
+  ],
+  "result": "died",
+  "route_length": 98,
+  "decisions": 148
+ },
+ {
+  "picture": "eval_01_04.png",
+  "world": "eval_01",
+  "start": [
+   3186,
+   317
+  ],
+  "target": [
+   3177,
+   306
+  ],
+  "result": "timed out",
+  "route_length": 21,
+  "decisions": 124
+ },
+ {
+  "picture": "eval_01_05.png",
+  "world": "eval_01",
+  "start": [
+   1017,
+   411
+  ],
+  "target": [
+   1018,
+   379
+  ],
+  "result": "timed out",
+  "route_length": 48,
+  "decisions": 232
+ },
+ {
+  "picture": "eval_01_06.png",
+  "world": "eval_01",
+  "start": [
+   1252,
+   712
+  ],
+  "target": [
+   1239,
+   725
+  ],
+  "result": "timed out",
+  "route_length": 58,
+  "decisions": 272
+ },
+ {
+  "picture": "eval_01_07.png",
+  "world": "eval_01",
+  "start": [
+   816,
+   689
+  ],
+  "target": [
+   785,
+   708
+  ],
+  "result": "timed out",
+  "route_length": 93,
+  "decisions": 440
+ },
+ {
+  "picture": "eval_01_08.png",
+  "world": "eval_01",
+  "start": [
+   2444,
+   292
+  ],
+  "target": [
+   2474,
+   352
+  ],
+  "result": "died",
+  "route_length": 88,
+  "decisions": 54
+ },
+ {
+  "picture": "eval_01_09.png",
+  "world": "eval_01",
+  "start": [
+   1773,
+   900
+  ],
+  "target": [
+   1807,
+   879
+  ],
+  "result": "timed out",
+  "route_length": 119,
+  "decisions": 516
+ },
+ {
+  "picture": "eval_01_10.png",
+  "world": "eval_01",
+  "start": [
+   3183,
+   314
+  ],
+  "target": [
+   3177,
+   306
+  ],
+  "result": "timed out",
+  "route_length": 21,
+  "decisions": 124
+ },
+ {
+  "picture": "eval_01_11.png",
+  "world": "eval_01",
+  "start": [
+   3960,
+   987
+  ],
+  "target": [
+   3939,
+   976
+  ],
+  "result": "died",
+  "route_length": 40,
+  "decisions": 77
+ },
+ {
+  "picture": "eval_01_12.png",
+  "world": "eval_01",
+  "start": [
+   2798,
+   600
+  ],
+  "target": [
+   2831,
+   649
+  ],
+  "result": "died",
+  "route_length": 81,
+  "decisions": 31
+ },
+ {
+  "picture": "eval_01_13.png",
+  "world": "eval_01",
+  "start": [
+   193,
+   948
+  ],
+  "target": [
+   220,
+   934
+  ],
+  "result": "timed out",
+  "route_length": 120,
+  "decisions": 520
+ },
+ {
+  "picture": "eval_01_14.png",
+  "world": "eval_01",
+  "start": [
+   1018,
+   411
+  ],
+  "target": [
+   1018,
+   379
+  ],
+  "result": "timed out",
+  "route_length": 47,
+  "decisions": 228
+ },
+ {
+  "picture": "eval_01_15.png",
+  "world": "eval_01",
+  "start": [
+   3506,
+   402
+  ],
+  "target": [
+   3494,
+   461
+  ],
+  "result": "died",
+  "route_length": 69,
+  "decisions": 37
+ },
+ {
+  "picture": "eval_02_00.png",
+  "world": "eval_02",
+  "start": [
+   559,
+   432
+  ],
+  "target": [
+   542,
+   434
+  ],
+  "result": "timed out",
+  "route_length": -1,
+  "decisions": 116
+ },
+ {
+  "picture": "eval_02_01.png",
+  "world": "eval_02",
+  "start": [
+   2903,
+   856
+  ],
+  "target": [
+   2828,
+   850
+  ],
+  "result": "timed out",
+  "route_length": 107,
+  "decisions": 468
+ },
+ {
+  "picture": "eval_02_02.png",
+  "world": "eval_02",
+  "start": [
+   1883,
+   840
+  ],
+  "target": [
+   1876,
+   827
+  ],
+  "result": "timed out",
+  "route_length": 76,
+  "decisions": 344
+ },
+ {
+  "picture": "eval_02_03.png",
+  "world": "eval_02",
+  "start": [
+   1018,
+   382
+  ],
+  "target": [
+   1037,
+   402
+  ],
+  "result": "timed out",
+  "route_length": 37,
+  "decisions": 188
+ },
+ {
+  "picture": "eval_02_04.png",
+  "world": "eval_02",
+  "start": [
+   4002,
+   850
+  ],
+  "target": [
+   4019,
+   832
+  ],
+  "result": "timed out",
+  "route_length": 63,
+  "decisions": 292
+ },
+ {
+  "picture": "eval_02_05.png",
+  "world": "eval_02",
+  "start": [
+   3886,
+   415
+  ],
+  "target": [
+   3857,
+   409
+  ],
+  "result": "timed out",
+  "route_length": 61,
+  "decisions": 284
+ },
+ {
+  "picture": "eval_02_06.png",
+  "world": "eval_02",
+  "start": [
+   3894,
+   416
+  ],
+  "target": [
+   3857,
+   409
+  ],
+  "result": "timed out",
+  "route_length": 70,
+  "decisions": 320
+ },
+ {
+  "picture": "eval_02_07.png",
+  "world": "eval_02",
+  "start": [
+   3889,
+   417
+  ],
+  "target": [
+   3847,
+   410
+  ],
+  "result": "timed out",
+  "route_length": 77,
+  "decisions": 348
+ },
+ {
+  "picture": "eval_02_08.png",
+  "world": "eval_02",
+  "start": [
+   1842,
+   747
+  ],
+  "target": [
+   1826,
+   725
+  ],
+  "result": "timed out",
+  "route_length": 49,
+  "decisions": 236
+ },
+ {
+  "picture": "eval_02_09.png",
+  "world": "eval_02",
+  "start": [
+   994,
+   799
+  ],
+  "target": [
+   995,
+   807
+  ],
+  "result": "timed out",
+  "route_length": 9,
+  "decisions": 76
+ },
+ {
+  "picture": "eval_02_10.png",
+  "world": "eval_02",
+  "start": [
+   1277,
+   349
+  ],
+  "target": [
+   1260,
+   352
+  ],
+  "result": "timed out",
+  "route_length": 28,
+  "decisions": 152
+ },
+ {
+  "picture": "eval_02_11.png",
+  "world": "eval_02",
+  "start": [
+   1283,
+   359
+  ],
+  "target": [
+   1260,
+   352
+  ],
+  "result": "timed out",
+  "route_length": 44,
+  "decisions": 216
+ },
+ {
+  "picture": "eval_02_12.png",
+  "world": "eval_02",
+  "start": [
+   3896,
+   414
+  ],
+  "target": [
+   3847,
+   410
+  ],
+  "result": "timed out",
+  "route_length": 81,
+  "decisions": 364
+ },
+ {
+  "picture": "eval_02_13.png",
+  "world": "eval_02",
+  "start": [
+   1019,
+   385
+  ],
+  "target": [
+   1037,
+   402
+  ],
+  "result": "timed out",
+  "route_length": 33,
+  "decisions": 172
+ },
+ {
+  "picture": "eval_02_14.png",
+  "world": "eval_02",
+  "start": [
+   3889,
+   417
+  ],
+  "target": [
+   3857,
+   409
+  ],
+  "result": "timed out",
+  "route_length": 66,
+  "decisions": 304
+ },
+ {
+  "picture": "eval_02_15.png",
+  "world": "eval_02",
+  "start": [
+   3998,
+   853
+  ],
+  "target": [
+   4019,
+   832
+  ],
+  "result": "timed out",
+  "route_length": 68,
+  "decisions": 312
+ },
+ {
+  "picture": "eval_02_16.png",
+  "world": "eval_02",
+  "start": [
+   3057,
+   437
+  ],
+  "target": [
+   3077,
+   431
+  ],
+  "result": "timed out",
+  "route_length": 24,
+  "decisions": 136
+ },
+ {
+  "picture": "eval_02_17.png",
+  "world": "eval_02",
+  "start": [
+   2365,
+   102
+  ],
+  "target": [
+   2359,
+   102
+  ],
+  "result": "timed out",
+  "route_length": 12,
+  "decisions": 88
+ },
+ {
+  "picture": "eval_02_18.png",
+  "world": "eval_02",
+  "start": [
+   3887,
+   416
+  ],
+  "target": [
+   3857,
+   409
+  ],
+  "result": "timed out",
+  "route_length": 63,
+  "decisions": 292
+ },
+ {
+  "picture": "eval_02_19.png",
+  "world": "eval_02",
+  "start": [
+   3892,
+   417
+  ],
+  "target": [
+   3857,
+   409
+  ],
+  "result": "timed out",
+  "route_length": 69,
+  "decisions": 316
+ }
+]

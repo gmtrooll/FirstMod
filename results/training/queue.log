@@ -141,3 +141,19 @@
 09:24 done gear2
 09:24 gear3: start gear3_10m
 10:22 done gear3
+14:23 gear3_s2: start gear3_10m_s2
+14:30 gear3_s2: start gear3_10m_s2
+15:32 gear3_s2: start gear2_10m_s2
+16:51 done gear3_s2
+17:15 reach: gym crossings, reach and gap sets
+17:59 reach: start gear4_10m
+18:54 reach: start gear5_10m
+19:53 reach: training done
+21:28 done reach
+02:31 v5: reach data for train_07-12
+02:38 v5: start navigate_v5cand
+02:39 navigate_v5cand failed
+02:40 v5: start navigate_v5cand
+05:12 v5: training done, scorecard A
+05:44 v5: scorecard B
+06:25 done v5
