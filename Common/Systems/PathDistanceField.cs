@@ -84,6 +84,10 @@ namespace FirstMod_Sp.Common.Systems
             _next = next;
         }
 
+        /// <summary>Whether the world tile lies inside the field (outside it, GetDistance says UNREACHABLE without knowing).</summary>
+        public bool Contains(int worldTileX, int worldTileY) =>
+            worldTileX >= OriginX && worldTileY >= OriginY && worldTileX < OriginX + Size && worldTileY < OriginY + Size;
+
         /// <summary>Path distance in tiles from a feet cell, or UNREACHABLE / outside the field.</summary>
         public int GetDistance(int worldTileX, int worldTileY)
         {
@@ -144,10 +148,15 @@ namespace FirstMod_Sp.Common.Systems
         /// over uneven low ground every cell up to the jump height counts, so a route could travel sideways through the
         /// air at that height for any distance, from bump to bump (Oct 29: 81 of navigate_v5's 131 failed no-gear
         /// routes end below such a route).</param>
+        /// <param name="wallClimb">Climbing gear (Climbing Claws, Shoe Spikes, Tiger Climbing Gear): a cell beside a wall
+        /// that is solid at the feet and the row below counts as ground to jump from, and a fall along such cells is
+        /// counted from the last of them (Player.WallslideMovement: the slide resets fallStart; a jump while sliding
+        /// is a full jump). Measured by navigate.climb_measure (Oct 29): single walls and shafts are climbable, a
+        /// 60-tile slide is safe.</param>
         public static PathDistanceField Build(Func<int, int, PathTile> tileAt, float targetTileX, float targetTileY,
             int radius, int maxJumpTiles, float goalRadiusTiles, int maxAirGapTiles = int.MaxValue,
             Func<int, int, ushort> infoAt = null, int maxSafeFallTiles = int.MaxValue, bool consistentBody = false,
-            bool safeGround = false, bool strictGap = false)
+            bool safeGround = false, bool strictGap = false, bool wallClimb = false)
         {
             int size = radius * 2 + 1;
             int originX = (int)Math.Floor(targetTileX) - radius;
@@ -170,6 +179,9 @@ namespace FirstMod_Sp.Common.Systems
             bool Clear(int x, int y) => T(x, y) != PathTile.Solid && T(x, y - 1) != PathTile.Solid && T(x, y - 2) != PathTile.Solid;
             bool Full(int x, int y) => T(x, y) == PathTile.Solid && (I(x, y) & InfoPartial) == 0;
             bool ClearOfFull(int x, int y) => !Full(x, y) && !Full(x, y - 1) && !Full(x, y - 2);
+            bool WallSide(int x, int y) => T(x, y) == PathTile.Solid && T(x, y + 1) == PathTile.Solid
+                && (I(x, y) & InfoHurts) == 0 && (I(x, y + 1) & InfoHurts) == 0;
+            bool Wall(int x, int y) => wallClimb && T(x, y) != PathTile.Solid && (WallSide(x - 1, y) || WallSide(x + 1, y));
 
             // Per feet cell: traversal cost and whether the body may be there at all.
             var cost = new byte[n];
@@ -220,6 +232,7 @@ namespace FirstMod_Sp.Common.Systems
                         PathTile below = T(x, y + 1);
                         if ((I(x, y) & (InfoWater | InfoHoney)) != 0) { h = 0; soft = true; }
                         else if (y + 1 < size && (below == PathTile.Solid || below == PathTile.Platform)) { h = 0; soft = (I(x, y + 1) & InfoSoftLanding) != 0; }
+                        else if (Wall(x, y)) { h = 0; soft = false; }  // sliding down the wall: the fall counts from here
                         else if (h != int.MaxValue) h++;
                         if (h != int.MaxValue && h > maxSafeFallTiles && !soft)
                         {
@@ -257,6 +270,11 @@ namespace FirstMod_Sp.Common.Systems
                             jump = HoneyJumpTiles(maxJumpTiles, depth);
                         }
                         if ((I(x, y + 1) & InfoSticky) != 0) jump = Math.Min(jump, StickyJumpTiles(maxJumpTiles));
+                    }
+                    else if (Wall(x, y) && !(safeGround && blocked[y * size + x]))
+                    {
+                        h = 0;  // a wall jump is a full jump
+                        jump = maxJumpTiles;
                     }
                     else if (h != int.MaxValue) h++;
                     heightAboveGround[y * size + x] = h;

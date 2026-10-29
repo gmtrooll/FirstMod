@@ -29,7 +29,7 @@ TRAIN_WORLDS = ["train_01", "train_02", "train_03", "train_04", "train_05", "tra
 class ProgressLog:
     """One CSV row per iteration, the same columns for both learners."""
 
-    FIELDS = ["iteration", "timesteps", "seconds", "steps_per_s", "episodes", "win_rate", "death_rate", "timeout_rate",
+    FIELDS = ["iteration", "timesteps", "seconds", "steps_per_s", "episodes", "win_rate", "death_rate", "timeout_rate", "dead_end_rate",
               "mean_return", "mean_length"] + [f"win_{b}" for b in BANDS] + ["open_bands", "pg_loss", "value_loss",
               "entropy", "approx_kl", "clip_fraction", "explained_variance", "collect_seconds", "update_seconds", "epochs"]
 
@@ -55,6 +55,7 @@ class ProgressLog:
             row["win_rate"] = round(np.mean([e["win"] for e in episodes]), 4)
             row["death_rate"] = round(np.mean([e["died"] for e in episodes]), 4)
             row["timeout_rate"] = round(np.mean([e["timeout"] for e in episodes]), 4)
+            row["dead_end_rate"] = round(np.mean([e.get("dead_end", False) for e in episodes]), 4)
             row["mean_return"] = round(np.mean([e["r"] for e in episodes]), 3)
             row["mean_length"] = round(np.mean([e["l"] for e in episodes]), 1)
         for band, rate in self.env.curriculum.success().items():
@@ -121,6 +122,10 @@ def main():
     p.add_argument("--planner-gear", action="store_true", help="planner air gap and safe fall per loadout (-plannergear; Training/loadouts.json)")
     p.add_argument("--planner-safe-ground", action="store_true", help="planner jumps only from ground the body may stand on (-plannersafeground)")
     p.add_argument("--gap", action="store_true", help="also train each loadout on its <world>_j<J>g<G> sets (routes needing more than a 5-tile air gap)")
+    p.add_argument("--planner-body", action="store_true", help="planner drops keep one clear side column (-plannerbody: "
+                   "the squeeze fix of Oct 20)")
+    p.add_argument("--dead-end", type=int, default=0, help="end an episode after this many decisions in a row where the "
+                   "route field has no route to the target (-envdeadend; 0 = off)")
     p.add_argument("--init-from", default=None, help="start from another run's weights: RUN or RUN/checkpoint.pt (new inputs "
                    "must be appended after the old ones; they start with zero weights)")
     p.add_argument("--category-gear", action="store_true", help="category episodes wear a random training loadout jumping at least 13 tiles, not always the Tsunami")
@@ -144,7 +149,8 @@ def main():
                                              # physics distances drop in one step when a jump lands: no 3-tile cap
                                              max_progress_per_step=60.0 if args.physics_reward else 3.0),
                          loadouts=args.loadouts.split(","), height=args.height, gap=args.gap, category_gear=args.category_gear,
-                         extra_args=planner_args(args.planner_gear, args.planner_safe_ground),
+                         extra_args=planner_args(args.planner_gear, args.planner_safe_ground, args.planner_body)
+                         + (["-envdeadend", str(args.dead_end)] if args.dead_end else []),
                          graph_dir=str(Path(__file__).resolve().parents[1] / "movegraphs") if args.physics_reward else None)
     log = ProgressLog(run_dir, env)
     try:

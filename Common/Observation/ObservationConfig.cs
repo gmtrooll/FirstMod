@@ -48,6 +48,9 @@ namespace FirstMod_Sp.Common.Observation
         /// <summary>A "blocked" self feature: decisions in a row pressing left or right while barely moving (snags on
         /// slopes and overhangs, where the bot pressed on for hundreds of decisions without trying a jump, Oct 20).</summary>
         public static bool Blocked;
+        /// <summary>Fine-grid flag bit 5: a cell the body may be in from which the bot's route field has no route to the
+        /// target (a dead end: Oct 29, 34-70% of navigate_v5's failures are drops into one). Off by default.</summary>
+        public static bool DeadEnd;
         /// <summary>Measured gear abilities as capabilities (Env.Loadouts features), so gear is described by what it does.
         /// 1: single-jump apex, total apex with every extra jump, extra jumps, top run speed (Oct 21); 2: also the reach of
         /// a run-up jump and the longest safe fall (Oct 27). 0: off.</summary>
@@ -101,12 +104,15 @@ namespace FirstMod_Sp.Common.Observation
                 case "blocked":
                     Blocked = value == "1" || value.Equals("true", StringComparison.OrdinalIgnoreCase);
                     break;
+                case "deadend":
+                    DeadEnd = value == "1" || value.Equals("true", StringComparison.OrdinalIgnoreCase);
+                    break;
                 case "gear":
                     Gear = value.Equals("true", StringComparison.OrdinalIgnoreCase) ? 1 : value.Equals("false", StringComparison.OrdinalIgnoreCase) ? 0 : int.Parse(value);
                     if (Gear < 0 || Gear > 2) throw new ArgumentException("gear must be 0, 1 or 2");
                     break;
                 default:
-                    throw new ArgumentException($"unknown observation setting '{key}' (grid, visibility, light, coarse_every, entities, waypoint, near, los, blocked, gear)");
+                    throw new ArgumentException($"unknown observation setting '{key}' (grid, visibility, light, coarse_every, entities, waypoint, near, los, blocked, gear, deadend)");
             }
         }
 
@@ -119,6 +125,7 @@ namespace FirstMod_Sp.Common.Observation
             NearWaypoint = false;
             WaypointLos = false;
             Blocked = false;
+            DeadEnd = false;
             Gear = 0;
             CoarseEvery = 4;
             if (Program.LaunchParameters.TryGetValue("-obs", out string spec) && !string.IsNullOrWhiteSpace(spec)) Apply(spec);

@@ -14,7 +14,7 @@ namespace FirstMod_Sp.Common.Observation
     /// Builds one bot's observation (docs/Observation Design.md) into a byte buffer:
     ///   [fine grid FineW x FineH x 4 bytes][coarse grid 30 x 17 x 4 bytes, Fovea only][float32 vectors]
     /// Fine cell bytes: 0 tile class (TileClasses), 1 shape (BlockType 0-5), 2 liquid (amount/4 | type << 6),
-    ///   3 flags (bit 0 wall, 1 visible, 2 remembered, 3 locked door, 4 outside the world).
+    ///   3 flags (bit 0 wall, 1 visible, 2 remembered, 3 locked door, 4 outside the world, 5 dead end with deadend=1).
     /// Coarse cell bytes (4x4 tiles, visible tiles only): 0 solid count, 1 platform count,
     ///   2 bits (0 water, 1 lava, 2 honey, 3 shimmer, 4 hazard, 5 rope), 3 visible count.
     /// Grids are row-major (y outer, x inner), top-left first. Vectors follow in the order of the *Names arrays.
@@ -318,8 +318,12 @@ namespace FirstMod_Sp.Common.Observation
             }
         }
 
+        /// <summary>The route field of the bot being built (NavigateEnv sets it around Build), for the dead-end bit.</summary>
+        public static Systems.PathDistanceField DeadEndField;
+
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         private static void WriteFine(Span<byte> dest, int fx0, int fy0, int w, int h) {
+            Systems.PathDistanceField field = ObservationConfig.DeadEnd ? DeadEndField : null;
             int o = 0;
             for (int j = 0; j < h; j++) {
                 int row = (fy0 + j - ry0) * rw + (fx0 - rx0);
@@ -338,6 +342,10 @@ namespace FirstMod_Sp.Common.Observation
                         dest[o + 1] = shape[k];
                         dest[o + 2] = liquid[k];
                         dest[o + 3] = (byte)(flag | (v == 1 ? 1 << 1 : 1 << 2));
+                        // dead end: not inside a solid tile, inside the field, and no route to the target from here
+                        if (field != null && !(block[k] != 0 && Main.tileSolid[type[k]] && !Main.tileSolidTop[type[k]])
+                            && field.Contains(fx0 + i, fy0 + j) && field.GetDistance(fx0 + i, fy0 + j) == Systems.PathDistanceField.UNREACHABLE)
+                            dest[o + 3] |= 1 << 5;
                     }
                     o += 4;
                 }

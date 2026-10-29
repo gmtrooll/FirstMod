@@ -48,7 +48,7 @@ namespace FirstMod_Sp.Common.Env
         public const int Version = 2;
         public const int ScenarioInts = 6;
         public const int CommandBytes = 4 + ScenarioInts * 4;
-        public const byte Done = 1, Win = 2, Died = 4, Timeout = 8, NewEpisode = 16;
+        public const byte Done = 1, Win = 2, Died = 4, Timeout = 8, NewEpisode = 16, DeadEnd = 32;
         public const int FieldRadius = 130, MaxJumpTiles = 13, MaxAirGapTiles = 5, MaxSafeFallTiles = 25;
         public const int LoadoutNone = 0, LoadoutTsunami = 1;
 
@@ -67,6 +67,8 @@ namespace FirstMod_Sp.Common.Env
         public static bool StrictGap = Program.LaunchParameters.ContainsKey("-plannerstrictgap");
         public static int AirGapTilesFor(int loadout) => PlannerGear ? Loadouts.Get(loadout).AirGapTiles : MaxAirGapTiles;
         public static int SafeFallTilesFor(int loadout) => PlannerGear ? Loadouts.Get(loadout).SafeFallTiles : MaxSafeFallTiles;
+        /// <summary>With -plannergear, a loadout with climbing gear plans wall jumps and wall slides (PathDistanceField wallClimb).</summary>
+        public static bool ClimbFor(int loadout) => PlannerGear && Loadouts.Get(loadout).Climb > 0;
         public const float GoalRadiusTiles = 1.5f, OffPathPenaltyTiles = 10f;
         /// <summary>The observation's waypoint is this many path tiles ahead of the bot (inside the 41 x 41 grid).</summary>
         public const int WaypointSteps = 12, NearWaypointSteps = 3;
@@ -78,6 +80,10 @@ namespace FirstMod_Sp.Common.Env
         public static readonly bool RealTime = Program.LaunchParameters.ContainsKey("-envrealtime");
         /// <summary>-envrecord PREFIX: append every failed episode (bot path + planned route) as a JSON line to PREFIX_world.jsonl.</summary>
         public static readonly string RecordPath = Program.LaunchParameters.TryGetValue("-envrecord", out string rp) ? rp : null;
+        /// <summary>-envdeadend N: end an episode, as a failure with no future (flag DeadEnd), once the bot has spent N
+        /// decisions in a row where its route field has no route to the target. 0 = off (evaluation keeps full episodes).
+        /// Oct 29: 34-70% of navigate_v5's failures are drops into such places; the rest of those episodes teaches nothing.</summary>
+        public static readonly int DeadEndDecisions = Program.LaunchParameters.TryGetValue("-envdeadend", out string de) ? int.Parse(de) : 0;
         /// <summary>-envgraph DIR: physics movement graphs (DIR/&lt;world&gt;_l&lt;loadout&gt;.bin). When present, the progress
         /// distance sent to the learner is the physics route distance (option C, docs/Physics Planner Design.md); the
         /// waypoints and the win test stay on the grid planner.</summary>
@@ -102,7 +108,7 @@ namespace FirstMod_Sp.Common.Env
             public int Steps;
             public byte Horizontal = 1, Vertical = 1, Jump;
             public int FollowX = int.MinValue, FollowY;
-            public int Wins, Deaths, Timeouts;
+            public int Wins, Deaths, Timeouts, DeadEndSteps;
             public string LastResult = "";
             public List<int[]> Trajectory = new List<int[]>();
         }
@@ -113,7 +119,7 @@ namespace FirstMod_Sp.Common.Env
         private static Stream stream;
         private static byte[] sendBuffer = Array.Empty<byte>();
         private static byte[] obsScratch = Array.Empty<byte>();
-        private static readonly Dictionary<(int x, int y, int jump, int gap, int fall), PathDistanceField> fields = new();
+        private static readonly Dictionary<(int x, int y, int jump, int gap, int fall, bool climb), PathDistanceField> fields = new();
         private static int tickInDecision;
 
         // Time per decision, in Stopwatch ticks (env_stats bridge command).
@@ -303,6 +309,7 @@ namespace FirstMod_Sp.Common.Env
                 UpdateFollowTarget(b);
             }
             b.Steps = 0;
+            b.DeadEndSteps = 0;
             b.Horizontal = 1;
             b.Vertical = 1;
             b.Jump = 0;
@@ -346,20 +353,25 @@ namespace FirstMod_Sp.Common.Env
 
         /// <summary>The planner field toward a target for a loadout's movement limits.</summary>
         private static PathDistanceField GetLoadoutField(int tx, int ty, int loadout) =>
-            GetMoveField(tx, ty, JumpTilesFor(loadout), AirGapTilesFor(loadout), SafeFallTilesFor(loadout));
+            GetClimbField(tx, ty, JumpTilesFor(loadout), AirGapTilesFor(loadout), SafeFallTilesFor(loadout), ClimbFor(loadout));
 
         /// <summary>The planner field for a jump height and the default air gap and safe fall (called by reflection from
         /// navigate.reach_sets and navigate.height_sets).</summary>
         private static PathDistanceField GetField(int tx, int ty, int jumpTiles) => GetMoveField(tx, ty, jumpTiles, MaxAirGapTiles, MaxSafeFallTiles);
 
-        private static PathDistanceField GetMoveField(int tx, int ty, int jumpTiles, int airGapTiles, int safeFallTiles) {
-            var key = (tx, ty, jumpTiles, airGapTiles, safeFallTiles);
+        /// <summary>Called by reflection (navigate.gym, validations): a separate name from GetClimbField, so lookups by name
+        /// stay unambiguous.</summary>
+        private static PathDistanceField GetMoveField(int tx, int ty, int jumpTiles, int airGapTiles, int safeFallTiles) =>
+            GetClimbField(tx, ty, jumpTiles, airGapTiles, safeFallTiles, false);
+
+        private static PathDistanceField GetClimbField(int tx, int ty, int jumpTiles, int airGapTiles, int safeFallTiles, bool climb) {
+            var key = (tx, ty, jumpTiles, airGapTiles, safeFallTiles, climb);
             if (fields.TryGetValue(key, out PathDistanceField field)) return field;
             if (fields.Count > 512) fields.Clear();
             long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
             fieldBuilds++;
             field = PathDistanceField.Build(GridSensors.ClassifyPathTile, tx + 0.5f, ty - 0.3f, FieldRadius, jumpTiles, GoalRadiusTiles, airGapTiles,
-                GridSensors.PathInfo, safeFallTiles, ConsistentBody, SafeGround, StrictGap);
+                GridSensors.PathInfo, safeFallTiles, ConsistentBody, SafeGround, StrictGap, climb);
             fields[key] = field;
             timeFields += System.Diagnostics.Stopwatch.GetTimestamp() - t0;
             return field;
@@ -399,6 +411,15 @@ namespace FirstMod_Sp.Common.Env
                 if (d >= 0) b.LastPhysics = d;
             }
             return PathDistance(b) == 0 ? 0f : b.LastPhysics;
+        }
+
+        /// <summary>The bot stands where its route field has no route to the target (cells as PathDistance reads them).</summary>
+        private static bool InDeadEnd(BotEnv b) {
+            if (b.Field == null || b.Current.TargetX < 0) return false;
+            Player p = Main.player[b.Slot];
+            int tx = (int)(p.Center.X / 16f), ty = (int)((p.Bottom.Y - 1f) / 16f);
+            return b.Field.Contains(tx, ty) && b.Field.GetDistance(tx, ty) == PathDistanceField.UNREACHABLE
+                && b.Field.GetDistance(tx, ty - 1) == PathDistanceField.UNREACHABLE;
         }
 
         private static float PathDistance(BotEnv b) {
@@ -476,15 +497,17 @@ namespace FirstMod_Sp.Common.Env
                 WorldIntegrity.MarkAround(p);
                 if (RecordPath != null) b.Trajectory.Add(new[] { (int)(p.Center.X / 16f), (int)((p.Bottom.Y - 1f) / 16f) });
                 float dist = PathDistance(b);
+                b.DeadEndSteps = DeadEndDecisions > 0 && InDeadEnd(b) ? b.DeadEndSteps + 1 : 0;
                 byte f = 0;
                 if (p.dead || faulted) f |= Died;
                 else if (dist == 0) f |= Win;
                 else if (b.Steps >= b.Current.MaxSteps) f |= Timeout;
+                else if (DeadEndDecisions > 0 && b.DeadEndSteps >= DeadEndDecisions) f |= DeadEnd;
                 if (f == 0) continue;
                 if ((f & Win) != 0) b.Wins++;
                 else if ((f & Died) != 0) b.Deaths++;
                 else b.Timeouts++;
-                b.LastResult = (f & Win) != 0 ? "reached" : (f & Died) != 0 ? "died" : "timed out";
+                b.LastResult = (f & Win) != 0 ? "reached" : (f & Died) != 0 ? "died" : (f & DeadEnd) != 0 ? "dead end" : "timed out";
                 if (RecordPath != null && (f & Win) == 0) Record(b, b.LastResult);
                 done[i] = true;
                 flags[i] = (byte)(f | Done | NewEpisode);
@@ -496,7 +519,9 @@ namespace FirstMod_Sp.Common.Env
             for (int i = 0, k = 0; i < n; i++) {
                 if (!done[i]) continue;
                 UpdateWaypoint(bots[i]);
+                ObservationBuilder.DeadEndField = bots[i].Field;
                 ObservationBuilder.Build(Main.player[bots[i].Slot], obsScratch);
+                ObservationBuilder.DeadEndField = null;
                 Buffer.BlockCopy(obsScratch, 0, terminalObs, k * obsBytes, obsBytes);
                 k++;
             }
@@ -527,7 +552,9 @@ namespace FirstMod_Sp.Common.Env
                 long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
                 UpdateWaypoint(b);
                 UpdateBlocked(b);
+                ObservationBuilder.DeadEndField = b.Field;
                 ObservationBuilder.Build(Main.player[b.Slot], sendBuffer.AsSpan(o, obsBytes));
+                ObservationBuilder.DeadEndField = null;
                 timeObservations += System.Diagnostics.Stopwatch.GetTimestamp() - t0;
                 o += obsBytes;
             }

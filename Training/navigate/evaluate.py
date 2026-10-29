@@ -20,7 +20,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from navigate.env import BANDS, Curriculum, NavigateVecEnv, detour_ratio, loadout_code, loadout_names, loadout_scenarios, planner_args
+from navigate.env import BANDS, Curriculum, NavigateVecEnv, detour_ratio, loadout_code, loadout_names, loadout_scenarios, run_planner_args
 from navigate.model import ActorCritic, RecurrentActorCritic, make_encoder
 from terraria_mcp import scenarios as scenario_files
 
@@ -138,6 +138,8 @@ def main():
                    "also for runs trained without it (runs trained with it always get it)")
     p.add_argument("--planner-safe-ground", action="store_true", help="planner jumps only from safe ground (-plannersafeground), "
                    "also for runs trained without it")
+    p.add_argument("--planner-body", action="store_true", help="planner drops keep one clear side column (-plannerbody), "
+                   "also when the run trained without it")
     p.add_argument("--record", action="store_true", help="servers write failed episodes (path + planned route) to failures_<world>.jsonl")
     args = p.parse_args()
 
@@ -159,7 +161,7 @@ def main():
         for old in run_dir.glob("failures_*.jsonl"):
             old.unlink()
         extra = ["-envrecord", str(run_dir / "failures")]
-    extra += planner_args(args.planner_gear or config.get("planner_gear", False), args.planner_safe_ground or config.get("planner_safe_ground", False))
+    extra += run_planner_args(config, args.planner_gear, args.planner_safe_ground, args.planner_body)
     env = NavigateVecEnv(args.worlds, bots_per_server=args.bots, port=args.port, obs=obs_spec,
                          curriculum=Curriculum(fixed=True), fixed_scenarios=lists, extra_args=extra,
                          frame_skip=config.get("frame_skip", 4), loadouts=[args.loadout])

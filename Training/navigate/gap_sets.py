@@ -33,15 +33,21 @@ def set_name(world: str, jump: int, gap: int) -> str:
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--worlds", nargs="+", required=True)
-    p.add_argument("--loadouts", nargs="+", required=True, help="names in Training/loadouts.json")
+    p.add_argument("--loadouts", nargs="+", default=None, help="names in Training/loadouts.json (or give --pairs alone)")
     p.add_argument("--candidates", type=int, default=60, help="generated per layer and band, before the 5-tile filter")
     p.add_argument("--seed", type=int, default=9000)
     p.add_argument("--port", type=int, default=7899)
-    p.add_argument("--pairs", nargs="*", default=None, help="only these jump:gap pairs, e.g. 13:9")
+    p.add_argument("--pairs", nargs="*", default=None, help="only these jump:gap pairs, e.g. 13:9; without --loadouts, "
+                   "exactly these (gear not yet in the loadout table)")
     p.add_argument("--planner-safe-ground", action="store_true", help="plan as training with --planner-safe-ground does")
     args = p.parse_args()
     # one set per (jump, gap): loadouts that share both share the set
-    pairs = sorted({(LOADOUT_ROWS[n]["jump_tiles"], LOADOUT_ROWS[n]["air_gap_tiles"]) for n in args.loadouts})
+    if args.loadouts is None and not args.pairs:
+        p.error("give --loadouts or --pairs")
+    if args.loadouts is None:
+        pairs = sorted({tuple(int(v) for v in s.split(":")) for s in args.pairs})
+    else:
+        pairs = sorted({(LOADOUT_ROWS[n]["jump_tiles"], LOADOUT_ROWS[n]["air_gap_tiles"]) for n in args.loadouts})
     pairs = [(j, g) for j, g in pairs if g > BASE_GAP and (args.pairs is None or f"{j}:{g}" in args.pairs)]
     games = GameManager()
     for wi, world in enumerate(args.worlds):

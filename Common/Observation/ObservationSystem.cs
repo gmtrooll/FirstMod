@@ -62,6 +62,7 @@ namespace FirstMod_Sp.Common.Observation
             class_feature_names = TileClasses.FeatureNames,
             classes = includeClasses ? TileClasses.Classes : null,
             class_count = TileClasses.Classes.Length,
+            fine_flag_bits = ObservationConfig.DeadEnd ? 6 : 5,
         };
 
         private static void Config(BridgeRequest r) {

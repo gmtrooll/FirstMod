@@ -73,8 +73,9 @@ def build():
         games.stop("chasm_build", save=True)
     print(f"saved {WORLD} with {len(WIDTHS)} chasms, x {X0}-{regions()[-1][2]}")
 
-def evaluate(run, loadouts, repeats, port, checkpoint, planner_gear, tag, widths=None, record=False, safe_ground=False):
-    from navigate.env import LOADOUT_ROWS, Curriculum, NavigateVecEnv, loadout_code, planner_args
+def evaluate(run, loadouts, repeats, port, checkpoint, planner_gear, tag, widths=None, record=False, safe_ground=False,
+             body=False):
+    from navigate.env import LOADOUT_ROWS, Curriculum, NavigateVecEnv, loadout_code, run_planner_args
     from navigate.evaluate import RESULTS, load_policy
 
     run_dir = RESULTS / run
@@ -93,7 +94,7 @@ def evaluate(run, loadouts, repeats, port, checkpoint, planner_gear, tag, widths
                 rows.append({"start_x": start[0], "start_y": start[1], "target_x": target[0], "target_y": target[1],
                              "path_distance": 65 + w + 6, "band": name, "layer": str(w), "id": f"{name}|{w}|{i}",
                              "loadout": loadout_code(name)})
-    extra = planner_args(planner_gear, safe_ground or config.get("planner_safe_ground", False))
+    extra = run_planner_args(config, planner_gear, safe_ground, body)
     if record:
         for old in run_dir.glob("chasm_failures_*.jsonl"):
             old.unlink()
@@ -148,6 +149,7 @@ def main():
     p.add_argument("--port", type=int, default=5787)
     p.add_argument("--checkpoint", default="model.pt")
     p.add_argument("--planner-gear", action="store_true", help="plan with each loadout's measured air gap (-plannergear)")
+    p.add_argument("--planner-body", action="store_true", help="planner drops keep one clear side column (-plannerbody)")
     p.add_argument("--planner-safe-ground", action="store_true", help="planner jumps only from safe ground (-plannersafeground)")
     p.add_argument("--tag", default="")
     p.add_argument("--widths", nargs="+", type=int, help="only these chasm widths (results are not written)")
@@ -156,7 +158,8 @@ def main():
     if args.build:
         build()
     if args.run:
-        evaluate(args.run, args.loadouts, args.repeats, args.port, args.checkpoint, args.planner_gear, args.tag, args.widths, args.record, args.planner_safe_ground)
+        evaluate(args.run, args.loadouts, args.repeats, args.port, args.checkpoint, args.planner_gear, args.tag, args.widths, args.record, args.planner_safe_ground,
+                 args.planner_body)
 
 
 if __name__ == "__main__":

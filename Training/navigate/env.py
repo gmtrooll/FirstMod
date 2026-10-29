@@ -42,9 +42,16 @@ LOADOUT_TABLE = Path(__file__).resolve().parents[1] / "loadouts.json"
 LOADOUT_ROWS = {r["name"]: r for r in json.loads(LOADOUT_TABLE.read_text())} if LOADOUT_TABLE.exists() else {}
 
 
-def planner_args(gear: bool = False, safe_ground: bool = False) -> list:
-    """Server flags for the planner options (NavigateEnv: -plannergear, -plannersafeground)."""
-    return (["-plannergear"] if gear else []) + (["-plannersafeground"] if safe_ground else [])
+def planner_args(gear: bool = False, safe_ground: bool = False, body: bool = False) -> list:
+    """Server flags for the planner options (NavigateEnv: -plannergear, -plannersafeground, -plannerbody)."""
+    return (["-plannergear"] if gear else []) + (["-plannersafeground"] if safe_ground else []) + (["-plannerbody"] if body else [])
+
+
+def run_planner_args(config: dict, gear: bool = False, safe_ground: bool = False, body: bool = False) -> list:
+    """The planner a run was trained with (its config.json), plus any option asked for on the command line. Every tool
+    that runs a trained model uses this, so a new planner option cannot be forgotten in one of them."""
+    return planner_args(gear or config.get("planner_gear", False), safe_ground or config.get("planner_safe_ground", False),
+                        body or config.get("planner_body", False))
 
 
 def loadout_code(name: str) -> int:
@@ -103,7 +110,7 @@ def loadout_scenarios(world: str, name: str, height: bool = False, gap: bool = F
             s["loadout"] = code
             out.append(s)
     return out
-DONE, WIN, DIED, TIMEOUT, NEW_EPISODE = 1, 2, 4, 8, 16
+DONE, WIN, DIED, TIMEOUT, NEW_EPISODE, DEAD_END = 1, 2, 4, 8, 16, 32  # DEAD_END: -envdeadend ended it
 BANDS = ["5-15", "15-30", "30-60", "60-120"]
 
 
@@ -543,8 +550,8 @@ class NavigateVecEnv(VecEnv):
                         r += cfg.win
                     elif f & DIED:
                         r += cfg.death
-                    elif f & TIMEOUT:
-                        r += cfg.timeout
+                    elif f & (TIMEOUT | DEAD_END):
+                        r += cfg.timeout  # a dead end ends like a timeout, but terminal: no future to bootstrap
                     if not f & DIED:
                         r -= cfg.damage * max(0.0, float(prev_life[i] - tobs["vec"][self._life_ix]))
                     rewards[i] = r
@@ -555,7 +562,7 @@ class NavigateVecEnv(VecEnv):
                     self._ep_return[i] += r
                     self._ep_len[i] += 1
                     episode = {"r": float(self._ep_return[i]), "l": int(self._ep_len[i]), "win": win,
-                               "died": bool(f & DIED), "timeout": bool(f & TIMEOUT), "band": sc["band"],
+                               "died": bool(f & DIED), "timeout": bool(f & TIMEOUT), "dead_end": bool(f & DEAD_END), "band": sc["band"],
                                "layer": sc["layer"], "world": s.world, "id": sc["id"], "path_distance": sc["path_distance"],
                                "loadout": sc.get("loadout", 1)}
                     infos[i]["episode"] = episode

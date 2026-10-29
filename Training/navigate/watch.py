@@ -16,7 +16,7 @@ import argparse
 import json
 import random
 
-from navigate.env import BANDS, Curriculum, NavigateVecEnv, loadout_code, loadout_names, loadout_scenarios, planner_args
+from navigate.env import BANDS, Curriculum, NavigateVecEnv, loadout_code, loadout_names, loadout_scenarios, run_planner_args
 from navigate.evaluate import EVAL_WORLDS, RESULTS, load_policy
 from terraria_mcp import scenarios as scenario_files
 
@@ -55,7 +55,7 @@ def main():
     env = NavigateVecEnv([args.world], bots_per_server=args.bots, port=args.port, obs=config.get("obs", "grid=fovea,visibility=exposed"),
                          curriculum=Curriculum(fixed=True), fixed_scenarios=lists, mode="client", bot_lean=False,
                          extra_args=["-envrealtime", "-envcamera", "-1" if args.mode == "follow" else "0"]
-                         + planner_args(config.get("planner_gear", False), config.get("planner_safe_ground", False)),  # as trained
+                         + run_planner_args(config),  # the planner it was trained with
                          frame_skip=config.get("frame_skip", 4))
     try:
         act = load_policy(run_dir, config, env, args.deterministic, args.checkpoint)

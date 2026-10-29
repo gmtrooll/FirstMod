@@ -16,17 +16,18 @@ import torch.nn.functional as F
 ACTION_SIZES = (3, 3, 2)  # horizontal, vertical, jump
 
 
-def fine_channels(class_table: np.ndarray) -> int:
-    return class_table.shape[1] + 6 + 5 + 5
+def fine_channels(class_table: np.ndarray, flag_bits: int = 5) -> int:
+    return class_table.shape[1] + 6 + 5 + flag_bits
 
 
 class Encoder(nn.Module):
     def __init__(self, class_table, fine_shape, coarse_shape, vec_size, first_stride: int = 1,
-                 fine_features: int = 256, coarse_features: int = 128, vec_features: int = 128):
+                 fine_features: int = 256, coarse_features: int = 128, vec_features: int = 128, flag_bits: int = 5):
         super().__init__()
         table = torch.as_tensor(np.asarray(class_table, dtype=np.float32))
         self.register_buffer("class_table", table, persistent=False)
-        c = fine_channels(table)
+        self.flag_bits = flag_bits  # 6 with -obs deadend=1: the dead-end bit decodes as the last fine channel
+        c = fine_channels(table, flag_bits)
         self.fine_cnn = nn.Sequential(
             nn.Conv2d(c, 32, 3, stride=first_stride, padding=1), nn.ReLU(),
             nn.Conv2d(32, 64, 3, stride=2, padding=1), nn.ReLU(),
@@ -61,7 +62,7 @@ class Encoder(nn.Module):
         liquid = fine[:, 2]
         amount = (liquid & 63).float() / 63.0
         kind = F.one_hot(liquid >> 6, 4).float() * (amount > 0).unsqueeze(-1).float()
-        flags = ((fine[:, 3].unsqueeze(-1) >> self.bit_shifts[:5].to(torch.int64)) & 1).float()  # B,H,W,5
+        flags = ((fine[:, 3].unsqueeze(-1) >> self.bit_shifts[:self.flag_bits].to(torch.int64)) & 1).float()  # B,H,W,bits
         x = torch.cat([cls, shape, amount.unsqueeze(-1), kind, flags], dim=-1)
         return x.permute(0, 3, 1, 2).contiguous()
 
@@ -202,7 +203,8 @@ class RecurrentActorCritic(ActorCritic):
 
 
 def make_encoder(spec: dict, fine_shape, coarse_shape, vec_size, first_stride=1) -> Encoder:
-    return Encoder(np.asarray(spec["classes"], dtype=np.float32), fine_shape, coarse_shape, vec_size, first_stride)
+    return Encoder(np.asarray(spec["classes"], dtype=np.float32), fine_shape, coarse_shape, vec_size, first_stride,
+                   flag_bits=spec.get("fine_flag_bits", 5))
 
 
 # ---------- SB3 adapter ----------

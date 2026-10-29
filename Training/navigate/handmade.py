@@ -177,15 +177,15 @@ def main():
     p.add_argument("--record", action="store_true", help="write failed episodes to <run>/handmade_failures_handmade.jsonl")
     p.add_argument("--planner-gear", action="store_true", help="planner air gap and safe fall per loadout (-plannergear)")
     p.add_argument("--planner-safe-ground", action="store_true", help="planner jumps only from safe ground (-plannersafeground)")
+    p.add_argument("--planner-body", action="store_true", help="planner drops keep one clear side column (-plannerbody)")
     args = p.parse_args()
     if args.build:
         build()
     if args.run:
-        from navigate.env import planner_args
+        from navigate.env import run_planner_args
         config = json.loads((Path(__file__).resolve().parents[2] / "results" / "training" / args.run / "config.json").read_text())
         evaluate(args.run, args.repeats, args.port, args.checkpoint, args.only, args.record, args.obs_extra, args.tag,
-                 planner_args(args.planner_gear or config.get("planner_gear", False),  # the run's planner unless told
-                              args.planner_safe_ground or config.get("planner_safe_ground", False)))
+                 run_planner_args(config, args.planner_gear, args.planner_safe_ground, args.planner_body))
 
 
 if __name__ == "__main__":
