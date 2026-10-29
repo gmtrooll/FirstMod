@@ -726,3 +726,102 @@ Scorecard, all on the new planner (both flags). A and B are paired with `navigat
 - The z-scores of the table count the 3 runs of a set as independent. Per scenario (more wins over the 3 runs), the 1,024 set with the Tsunami is 20 vs 31 scenarios (z = −1.5) and bending routes 18 vs 52 (z = −4.1). The bending-route loss is real and misses the "within about 1 point" bar; v5 is promoted because its gains with gear are much larger.
 - **The height and gap curriculum ran on 6 worlds and the gym only.** `train_07`–`12` have height sets only for jumps 16, 19 and 20 and no gap sets, and `gym_01` has no height sets; `env.py` skipped missing sets silently. To fix before the next run (and fail loudly on a missing set).
 - `watch` passed no planner flags and `handmade` only took them from the command line, so watching `navigate_v5` would have used the old planner. Both now use the run's own flags, as `evaluate` did.
+
+## Oct 29: what climbing gear does (before the planner's wall rule)
+
+The game (`Player.cs`):
+- **Wall slide** (`WallslideMovement`, line 20164): with a climbing item, falling and pressing toward a wall that is solid beside the feet.
+  - One item (Climbing Claws or Shoe Spikes): slides at 0.5 px/tick.
+  - Two (or Tiger Climbing Gear): clings at zero speed.
+  - Holding down slides at 4 px/tick.
+  - The slide resets `fallStart` every tick.
+- **Wall jump** (line 19572): jumping while sliding is a full ground jump, with 3 px/tick away from the wall, and it refreshes the extra jumps.
+
+`navigate.climb_measure` drives bots through the policy's interface: one input per 4-tick decision, jump released before it is pressed again, jump held for H decisions, pressing toward the wall. Built in `handmade` at x 1795–1950 (walls 80 tall). Feet rise in 150 decisions; in brackets, the decision at which 40 tiles were reached:
+
+| | H = 1 | H = 2 | H = 3 | H = 4 |
+| --- | --- | --- | --- | --- |
+| Single wall, claws or Tiger gear | 5 | 16–17 | 57–58 (100) | 86, the top (64) |
+| Shaft 2–4 wide | 73–80 (74–83) | 84 (62–65) | 81–85 (57–58) | 83–86 (51–52) |
+| Shaft 5 wide | 49–51 | 83–84 (65–68) | 81–85 (57–58) | 83–86 (51–52) |
+| Shaft 6 wide | 9–12 | 50–54 (114–122) | 85 (67–69) | 83–86 (51–52) |
+| No gear, any | 3 | 4 | 5 | 6 |
+
+- **A single wall can be climbed**, but only with long jump holds (3–4 decisions); each wall jump's push away is recovered by pressing back. Shafts are easier.
+- **One climbing item climbs as fast as two:** the difference is only clinging.
+- **Sliding down 60 tiles holding down is safe** with any climbing gear (215 ticks, no damage). The same drop kills a bot without gear.
+- Not tested: the extra-jump refresh on a wall jump. The scripted bot never jumps in mid-air; Tiger + Tsunami behaved like Tiger alone.
+- **Measurement trap:** a bot that dies is respawned where it died within about 3 ticks (`BotManagerSystem`), with full life. A test that reads life or `dead` only at the end sees no death. The first slide check reported 60-tile falls without gear as harmless. Bots also keep spawn immunity for a while after spawning. The environment resets it at each episode; measurement tools must clear it themselves.
+
+For the planner: a cell beside a wall that is solid at the feet counts as ground to jump from, for any climbing gear, on a single wall too. Falls along a wall do not count toward the safe fall.
+
+## Oct 29: why navigate_v5 fails without gear
+
+`navigate_v5`, no gear, 1,024 set with `--record`: 86.8%, 131 failed scenarios. Each failure is measured against its planned route (scratch `fail_stats.py`): progress along it, where the bot ended, what the route does next, and the box of its last 40 decisions. 40 were rendered (`results/training/navigate_v5/failures/`).
+
+| Kind | Failures | Lowest point of the bot's path is a dead end |
+| --- | --- | --- |
+| Fell below the route (ends 3+ tiles below and off it) | 81 | 68 |
+| Wandering | 16 | 2 |
+| Stuck on a level route | 13 | 4 |
+| No route from the start | 8 | – |
+| Died | 6 | 3 |
+| Stuck above a drop / below a climb / almost there | 7 | 0 |
+
+A dead end means the planner (as trained: jump 6, gap 5, fall 25, safe ground) has no route to the target from that cell.
+
+**77 of the 123 failures with a route (63%) are one irreversible mistake: the bot drops into a place it cannot leave without an extra jump.** In the pictures the route often runs high, along ledges or from bump to bump over a dip, and the bot falls into the dip. The observation does not show this. It has the tiles, the target and two waypoints, but nothing about which places are dead ends; the bot has to judge from the terrain whether a drop can be climbed back.
+
+**Rejected: a stricter air gap.** First guess: the routes over dips are impossible, because the air gap counts from every cell within jump height of the ground, so a route can carry the bot sideways at that height from bump to bump. Tested with `-plannerstrictgap`: the gap counts only from cells the player can stay in (standing, liquid, cobweb). It makes 90 of the no-gear routes unreachable, but `navigate_v5` solves those 57.8% of the time (90.8% for the rest). With the Tsunami it is 41 routes at 93.5%. Many are possible: the bot can land on each bump and jump again, and a mid-air extra jump is not modelled. The flag stays in the code, off by default, and is not used.
+
+Candidate fixes (not "train longer"):
+- **A dead-end channel in the grid:** mark the cells of the view from which the target is unreachable. The planner field is already built for every target, so it is a lookup per cell.
+- **End the episode once the bot has been in a dead end for a while.** The rest of a timed-out episode teaches nothing, and the time limit is 4 decisions per route tile.
+
+The same breakdown on the other sets (failures and pictures in `results/training/navigate_v5/failures_<set>/`; dead ends checked with each loadout's planner):
+
+| Set (`navigate_v5`) | Success | Failed scenarios | Lowest point a dead end | Other |
+| --- | --- | --- | --- | --- |
+| 1,024 set, no gear | 86.8% | 131 | 77 of 123 with a route (63%) | |
+| 1,024 set, Tsunami | 96.3% | 38 | 13 (34%) | **7 frozen on `eval_02` (3869, 396)**, the planner squeeze of Oct 20 |
+| Natural gap sets, Tsunami (`_j13g9`) | 45.2% | 119 | 65 of 116 (56%) | 30 died |
+| Natural gap sets, Sandstorm (`_j20g17`) | 67.5% | 54 | 37 of 53 (70%) | 32 died; 31 of 67 recorded deaths follow a fall of more than 25 tiles |
+
+- **Falling somewhere the target cannot be reached from is the main failure everywhere.** On the gap sets, most of these are crossings that fall short: the route needs the loadout's full reach, which requires a run-up and a take-off at the edge (the creeping of the chasm test). A dead-end channel tells the bot that the gap is deadly; it does not teach the jump.
+- **The squeeze fix was never used:** `-plannerbody` (Oct 20) makes the `eval_02` overhang drop unreachable, and the routes it removes were never solved by any model, but it stayed off in training and evaluation. 7 of the 38 Tsunami failures (0.7 points of the 1,024 set) are that one impossible route. To turn on in the next run.
+
+## Oct 29: the next equipment, measured
+
+`navigate.gear_measure --extra` (candidates, written to `results/training/gear_measure_extra.json`; the loadout table is unchanged):
+
+| Candidate | Apex (tiles) | Reach, short run-up / full | Safe fall | Planner jump / gap |
+| --- | --- | --- | --- | --- |
+| Rocket Boots | 30.0 | 33.6 / 33.6 | 25 | 30 / 17 |
+| Spectre Boots (rockets + speed 6) | 30.0 | 34.5 / 65.5 | 25 | 30 / 17 |
+| Fledgling Wings | 18.4 | 29.1 / 30.0 | none | 18 / 15 |
+| Flying Carpet (hovers 300 ticks) | 6.1 | 102 / 92 | 25 | 6 / 51 |
+| Lucky Horseshoe | 6.1 | 9.6 | none | 6 / 5 |
+| Aglet + Anklet of the Wind (speed 3.45) | 6.1 | 11.0 | 25 | 6 / 6 |
+| Tsunami + Rocket Boots | 37.0 | 42.5 | 25 | 36 / 21 |
+| Carpet + Cloud | 11.1 | 101.5 | 25 | 11 / 51 |
+| Tabi, Climbing Claws, Tiger Climbing Gear | as no gear | 9.6 | 25 | dash and climbing measured apart |
+
+- Rocket boots fire only after jump is released and pressed again (the chain bots' apex is 30; the hold bots' is 6).
+- **The Tabi dash works through the policy's interface:** press right, release, and press again within about 3 decisions (12 ticks) and the bot dashes at 16.9 px/tick; slower patterns do not (scratch `probe_dash.py`). No new action is needed.
+- **Measurement trap:** the first run gave every item a full-run-up reach shorter than its short one (7.1 against 9.6 tiles), with take-off speed 0. A 2-tile pile had appeared in the reach hall, about 24 tiles from the start: the hall was open at the top, and the sand above fell in once it was cleared. Every long run-up ran into it. `gear_measure` now roofs its areas and stops when the hall is not empty. The Oct 27 table was not affected (its full reach without gear is 9.56).
+
+## Oct 29: plan for the next combined run (to be reviewed before it starts)
+
+Ready:
+- Missing route sets fixed: `train_07`–`12` have height sets (250 candidates, as `train_01`–`06`) and gap sets; `gym_01` has height sets. `env.py` stops on a missing set.
+- `train --init-from RUN[/checkpoint]`: starts from another run's weights. Parameters that grew with new inputs keep the old weights in their leading part and zeros elsewhere, so the start acts as the old policy (checked offline: outputs equal to 1e-8). **New inputs must be appended after the old ones:** grid channels at the end of the class table, numbers at the end of the float vector. The gear features sit in the middle of the floats, so new gear numbers go at the end.
+- Measured: climbing (`climb_measure`), rocket boots, Spectre Boots, Fledgling Wings, Flying Carpet, Lucky Horseshoe, Aglet + Anklet, Tabi dash (`gear_measure --extra`, `probe_dash`).
+
+To build and review:
+1. **`-plannerbody` on** (the validated squeeze fix of Oct 20).
+2. **Dead-end channel** in the fine grid: cells of the view from which the target is unreachable on the bot's own field. And **end an episode** after N decisions in a dead end.
+3. **Wall rule** in the planner for climbing gear: a cell beside a wall that is solid at the feet counts as ground to jump from; falls along a wall do not count toward the safe fall.
+4. **Inputs**, fixed once: climbing level (0/1/2), flight (rocket time, wing time, carpet time), dash, and a death-penalty input (constant −5 for now).
+5. **Loadouts:** the jump-item set + rocket boots, wings, carpet, horseshoe, Aglet/Anklet, Tabi, climbing gear and combinations; some held out per family. The Tsunami and no gear weighted up.
+6. **Scorecard** with wins, deaths and timeouts per set, the climbing and flight sets, and the dead-end share of failures.
+7. One run from scratch, 30–50M steps, then the reviewer on the raw results.

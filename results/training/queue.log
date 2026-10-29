@@ -157,3 +157,7 @@
 05:12 v5: training done, scorecard A
 05:44 v5: scorecard B
 06:25 done v5
+17:19 sets: height and gap sets for train_07-12 and gym_01
+17:39 done sets
+18:06 sets: height sets for train_07-12 again with 250 candidates (as train_01-06)
+18:14 done height sets 250

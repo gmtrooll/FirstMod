@@ -1,0 +1,602 @@
+[
+ {
+  "picture": "eval_01_00.png",
+  "world": "eval_01",
+  "start": [
+   1141,
+   962
+  ],
+  "target": [
+   1088,
+   963
+  ],
+  "result": "timed out",
+  "route_length": 54,
+  "decisions": 256
+ },
+ {
+  "picture": "eval_01_01.png",
+  "world": "eval_01",
+  "start": [
+   1088,
+   374
+  ],
+  "target": [
+   1124,
+   369
+  ],
+  "result": "timed out",
+  "route_length": 45,
+  "decisions": 220
+ },
+ {
+  "picture": "eval_01_02.png",
+  "world": "eval_01",
+  "start": [
+   3369,
+   248
+  ],
+  "target": [
+   3376,
+   262
+  ],
+  "result": "timed out",
+  "route_length": 47,
+  "decisions": 228
+ },
+ {
+  "picture": "eval_01_03.png",
+  "world": "eval_01",
+  "start": [
+   2526,
+   420
+  ],
+  "target": [
+   2555,
+   406
+  ],
+  "result": "timed out",
+  "route_length": -1,
+  "decisions": 284
+ },
+ {
+  "picture": "eval_01_04.png",
+  "world": "eval_01",
+  "start": [
+   1067,
+   399
+  ],
+  "target": [
+   994,
+   408
+  ],
+  "result": "timed out",
+  "route_length": -1,
+  "decisions": 480
+ },
+ {
+  "picture": "eval_01_05.png",
+  "world": "eval_01",
+  "start": [
+   2957,
+   431
+  ],
+  "target": [
+   2998,
+   461
+  ],
+  "result": "timed out",
+  "route_length": 115,
+  "decisions": 500
+ },
+ {
+  "picture": "eval_01_06.png",
+  "world": "eval_01",
+  "start": [
+   1092,
+   374
+  ],
+  "target": [
+   1124,
+   369
+  ],
+  "result": "timed out",
+  "route_length": 41,
+  "decisions": 204
+ },
+ {
+  "picture": "eval_01_07.png",
+  "world": "eval_01",
+  "start": [
+   1839,
+   400
+  ],
+  "target": [
+   1839,
+   391
+  ],
+  "result": "timed out",
+  "route_length": 15,
+  "decisions": 100
+ },
+ {
+  "picture": "eval_01_08.png",
+  "world": "eval_01",
+  "start": [
+   3334,
+   315
+  ],
+  "target": [
+   3286,
+   362
+  ],
+  "result": "timed out",
+  "route_length": 93,
+  "decisions": 412
+ },
+ {
+  "picture": "eval_01_09.png",
+  "world": "eval_01",
+  "start": [
+   1062,
+   522
+  ],
+  "target": [
+   1071,
+   524
+  ],
+  "result": "timed out",
+  "route_length": 39,
+  "decisions": 196
+ },
+ {
+  "picture": "eval_01_10.png",
+  "world": "eval_01",
+  "start": [
+   3386,
+   251
+  ],
+  "target": [
+   3357,
+   265
+  ],
+  "result": "timed out",
+  "route_length": 49,
+  "decisions": 300
+ },
+ {
+  "picture": "eval_01_11.png",
+  "world": "eval_01",
+  "start": [
+   3133,
+   469
+  ],
+  "target": [
+   3141,
+   486
+  ],
+  "result": "timed out",
+  "route_length": 31,
+  "decisions": 164
+ },
+ {
+  "picture": "eval_01_12.png",
+  "world": "eval_01",
+  "start": [
+   3108,
+   468
+  ],
+  "target": [
+   3141,
+   486
+  ],
+  "result": "timed out",
+  "route_length": 57,
+  "decisions": 268
+ },
+ {
+  "picture": "eval_01_13.png",
+  "world": "eval_01",
+  "start": [
+   3083,
+   69
+  ],
+  "target": [
+   3065,
+   68
+  ],
+  "result": "timed out",
+  "route_length": 17,
+  "decisions": 108
+ },
+ {
+  "picture": "eval_01_14.png",
+  "world": "eval_01",
+  "start": [
+   3151,
+   476
+  ],
+  "target": [
+   3122,
+   468
+  ],
+  "result": "timed out",
+  "route_length": 36,
+  "decisions": 184
+ },
+ {
+  "picture": "eval_01_15.png",
+  "world": "eval_01",
+  "start": [
+   3306,
+   362
+  ],
+  "target": [
+   3367,
+   367
+  ],
+  "result": "timed out",
+  "route_length": 68,
+  "decisions": 312
+ },
+ {
+  "picture": "eval_01_16.png",
+  "world": "eval_01",
+  "start": [
+   3295,
+   362
+  ],
+  "target": [
+   3367,
+   367
+  ],
+  "result": "timed out",
+  "route_length": 79,
+  "decisions": 356
+ },
+ {
+  "picture": "eval_01_17.png",
+  "world": "eval_01",
+  "start": [
+   3264,
+   356
+  ],
+  "target": [
+   3357,
+   365
+  ],
+  "result": "timed out",
+  "route_length": 100,
+  "decisions": 440
+ },
+ {
+  "picture": "eval_01_18.png",
+  "world": "eval_01",
+  "start": [
+   3530,
+   244
+  ],
+  "target": [
+   3515,
+   296
+  ],
+  "result": "died",
+  "route_length": 65,
+  "decisions": 29
+ },
+ {
+  "picture": "eval_01_19.png",
+  "world": "eval_01",
+  "start": [
+   3598,
+   835
+  ],
+  "target": [
+   3624,
+   856
+  ],
+  "result": "timed out",
+  "route_length": 45,
+  "decisions": 220
+ },
+ {
+  "picture": "eval_02_00.png",
+  "world": "eval_02",
+  "start": [
+   1098,
+   892
+  ],
+  "target": [
+   1111,
+   876
+  ],
+  "result": "timed out",
+  "route_length": 47,
+  "decisions": 228
+ },
+ {
+  "picture": "eval_02_01.png",
+  "world": "eval_02",
+  "start": [
+   3848,
+   416
+  ],
+  "target": [
+   3875,
+   407
+  ],
+  "result": "timed out",
+  "route_length": 105,
+  "decisions": 460
+ },
+ {
+  "picture": "eval_02_02.png",
+  "world": "eval_02",
+  "start": [
+   165,
+   352
+  ],
+  "target": [
+   148,
+   349
+  ],
+  "result": "timed out",
+  "route_length": 18,
+  "decisions": 112
+ },
+ {
+  "picture": "eval_02_03.png",
+  "world": "eval_02",
+  "start": [
+   2439,
+   590
+  ],
+  "target": [
+   2482,
+   579
+  ],
+  "result": "timed out",
+  "route_length": 86,
+  "decisions": 368
+ },
+ {
+  "picture": "eval_02_04.png",
+  "world": "eval_02",
+  "start": [
+   1808,
+   570
+  ],
+  "target": [
+   1817,
+   635
+  ],
+  "result": "timed out",
+  "route_length": 110,
+  "decisions": 480
+ },
+ {
+  "picture": "eval_02_05.png",
+  "world": "eval_02",
+  "start": [
+   2470,
+   526
+  ],
+  "target": [
+   2509,
+   532
+  ],
+  "result": "timed out",
+  "route_length": 43,
+  "decisions": 212
+ },
+ {
+  "picture": "eval_02_06.png",
+  "world": "eval_02",
+  "start": [
+   4079,
+   834
+  ],
+  "target": [
+   4095,
+   852
+  ],
+  "result": "timed out",
+  "route_length": 32,
+  "decisions": 168
+ },
+ {
+  "picture": "eval_02_07.png",
+  "world": "eval_02",
+  "start": [
+   2474,
+   528
+  ],
+  "target": [
+   2509,
+   532
+  ],
+  "result": "timed out",
+  "route_length": 41,
+  "decisions": 204
+ },
+ {
+  "picture": "eval_02_08.png",
+  "world": "eval_02",
+  "start": [
+   1221,
+   212
+  ],
+  "target": [
+   1138,
+   210
+  ],
+  "result": "timed out",
+  "route_length": 97,
+  "decisions": 428
+ },
+ {
+  "picture": "eval_02_09.png",
+  "world": "eval_02",
+  "start": [
+   1563,
+   345
+  ],
+  "target": [
+   1575,
+   386
+  ],
+  "result": "timed out",
+  "route_length": 81,
+  "decisions": 364
+ },
+ {
+  "picture": "eval_02_10.png",
+  "world": "eval_02",
+  "start": [
+   2962,
+   654
+  ],
+  "target": [
+   2950,
+   700
+  ],
+  "result": "died",
+  "route_length": 60,
+  "decisions": 39
+ },
+ {
+  "picture": "eval_02_11.png",
+  "world": "eval_02",
+  "start": [
+   1079,
+   408
+  ],
+  "target": [
+   1020,
+   412
+  ],
+  "result": "timed out",
+  "route_length": 61,
+  "decisions": 284
+ },
+ {
+  "picture": "eval_02_12.png",
+  "world": "eval_02",
+  "start": [
+   1781,
+   604
+  ],
+  "target": [
+   1817,
+   635
+  ],
+  "result": "timed out",
+  "route_length": 65,
+  "decisions": 300
+ },
+ {
+  "picture": "eval_02_13.png",
+  "world": "eval_02",
+  "start": [
+   167,
+   347
+  ],
+  "target": [
+   148,
+   349
+  ],
+  "result": "timed out",
+  "route_length": 21,
+  "decisions": 132
+ },
+ {
+  "picture": "eval_02_14.png",
+  "world": "eval_02",
+  "start": [
+   2894,
+   408
+  ],
+  "target": [
+   2918,
+   371
+  ],
+  "result": "timed out",
+  "route_length": 81,
+  "decisions": 364
+ },
+ {
+  "picture": "eval_02_15.png",
+  "world": "eval_02",
+  "start": [
+   915,
+   603
+  ],
+  "target": [
+   873,
+   611
+  ],
+  "result": "timed out",
+  "route_length": 51,
+  "decisions": 244
+ },
+ {
+  "picture": "eval_02_16.png",
+  "world": "eval_02",
+  "start": [
+   2701,
+   584
+  ],
+  "target": [
+   2686,
+   594
+  ],
+  "result": "timed out",
+  "route_length": 32,
+  "decisions": 168
+ },
+ {
+  "picture": "eval_02_17.png",
+  "world": "eval_02",
+  "start": [
+   447,
+   266
+  ],
+  "target": [
+   474,
+   244
+  ],
+  "result": "timed out",
+  "route_length": 60,
+  "decisions": 280
+ },
+ {
+  "picture": "eval_02_18.png",
+  "world": "eval_02",
+  "start": [
+   3835,
+   417
+  ],
+  "target": [
+   3875,
+   407
+  ],
+  "result": "timed out",
+  "route_length": 95,
+  "decisions": 420
+ },
+ {
+  "picture": "eval_02_19.png",
+  "world": "eval_02",
+  "start": [
+   753,
+   396
+  ],
+  "target": [
+   796,
+   402
+  ],
+  "result": "timed out",
+  "route_length": 65,
+  "decisions": 300
+ }
+]

@@ -1,0 +1,291 @@
+[
+ {
+  "code": 30,
+  "name": "rocket",
+  "items": [
+   "RocketBoots"
+  ],
+  "split": "candidate",
+  "jump_tiles": 30,
+  "air_gap_tiles": 17,
+  "safe_fall_tiles": 25,
+  "features": [
+   6.13,
+   30.03,
+   0,
+   3.0,
+   33.57,
+   25
+  ],
+  "measured_run_speed": 2.96,
+  "measured_reach": [
+   9.56,
+   33.57,
+   33.56
+  ],
+  "takeoff_speed": 2.96
+ },
+ {
+  "code": 31,
+  "name": "spectre",
+  "items": [
+   "SpectreBoots"
+  ],
+  "split": "candidate",
+  "jump_tiles": 30,
+  "air_gap_tiles": 17,
+  "safe_fall_tiles": 25,
+  "features": [
+   6.13,
+   30.03,
+   0,
+   6.0,
+   65.51,
+   25
+  ],
+  "measured_run_speed": 5.89,
+  "measured_reach": [
+   18.67,
+   65.51,
+   34.54
+  ],
+  "takeoff_speed": 5.84
+ },
+ {
+  "code": 32,
+  "name": "wings",
+  "items": [
+   "CreativeWings"
+  ],
+  "split": "candidate",
+  "jump_tiles": 18,
+  "air_gap_tiles": 15,
+  "safe_fall_tiles": 999,
+  "features": [
+   18.36,
+   18.36,
+   0,
+   3.0,
+   30.0,
+   999
+  ],
+  "measured_run_speed": 2.96,
+  "measured_reach": [
+   30.0,
+   29.06,
+   29.06
+  ],
+  "takeoff_speed": 2.96
+ },
+ {
+  "code": 33,
+  "name": "carpet",
+  "items": [
+   "FlyingCarpet"
+  ],
+  "split": "candidate",
+  "jump_tiles": 6,
+  "air_gap_tiles": 51,
+  "safe_fall_tiles": 25,
+  "features": [
+   6.13,
+   6.13,
+   0,
+   3.0,
+   92.09,
+   25
+  ],
+  "measured_run_speed": 2.96,
+  "measured_reach": [
+   92.09,
+   -1,
+   102.21
+  ],
+  "takeoff_speed": 2.96
+ },
+ {
+  "code": 34,
+  "name": "horseshoe",
+  "items": [
+   "LuckyHorseshoe"
+  ],
+  "split": "candidate",
+  "jump_tiles": 6,
+  "air_gap_tiles": 5,
+  "safe_fall_tiles": 999,
+  "features": [
+   6.13,
+   6.13,
+   0,
+   3.0,
+   9.56,
+   999
+  ],
+  "measured_run_speed": 2.96,
+  "measured_reach": [
+   9.56,
+   9.56,
+   9.57
+  ],
+  "takeoff_speed": 2.96
+ },
+ {
+  "code": 35,
+  "name": "tabi",
+  "items": [
+   "Tabi"
+  ],
+  "split": "candidate",
+  "jump_tiles": 6,
+  "air_gap_tiles": 5,
+  "safe_fall_tiles": 25,
+  "features": [
+   6.13,
+   6.13,
+   0,
+   3.0,
+   9.56,
+   25
+  ],
+  "measured_run_speed": 2.96,
+  "measured_reach": [
+   9.56,
+   9.56,
+   9.57
+  ],
+  "takeoff_speed": 2.96
+ },
+ {
+  "code": 36,
+  "name": "claws",
+  "items": [
+   "ClimbingClaws"
+  ],
+  "split": "candidate",
+  "jump_tiles": 6,
+  "air_gap_tiles": 5,
+  "safe_fall_tiles": 25,
+  "features": [
+   6.13,
+   6.13,
+   0,
+   3.0,
+   9.56,
+   25
+  ],
+  "measured_run_speed": 2.96,
+  "measured_reach": [
+   9.56,
+   9.56,
+   9.57
+  ],
+  "takeoff_speed": 2.96
+ },
+ {
+  "code": 37,
+  "name": "tiger",
+  "items": [
+   "TigerClimbingGear"
+  ],
+  "split": "candidate",
+  "jump_tiles": 6,
+  "air_gap_tiles": 5,
+  "safe_fall_tiles": 25,
+  "features": [
+   6.13,
+   6.13,
+   0,
+   3.0,
+   9.56,
+   25
+  ],
+  "measured_run_speed": 2.96,
+  "measured_reach": [
+   9.56,
+   9.56,
+   9.57
+  ],
+  "takeoff_speed": 2.96
+ },
+ {
+  "code": 38,
+  "name": "aglet_anklet",
+  "items": [
+   "Aglet",
+   "AnkletoftheWind"
+  ],
+  "split": "candidate",
+  "jump_tiles": 6,
+  "air_gap_tiles": 6,
+  "safe_fall_tiles": 25,
+  "features": [
+   6.13,
+   6.13,
+   0,
+   3.45,
+   10.98,
+   25
+  ],
+  "measured_run_speed": 3.4,
+  "measured_reach": [
+   10.98,
+   10.98,
+   10.98
+  ],
+  "takeoff_speed": 3.39
+ },
+ {
+  "code": 39,
+  "name": "tsunami_rocket",
+  "items": [
+   "TsunamiInABottle",
+   "RocketBoots"
+  ],
+  "split": "candidate",
+  "jump_tiles": 36,
+  "air_gap_tiles": 21,
+  "safe_fall_tiles": 25,
+  "features": [
+   6.13,
+   36.98,
+   1,
+   3.0,
+   42.57,
+   25
+  ],
+  "measured_run_speed": 2.96,
+  "measured_reach": [
+   9.56,
+   42.57,
+   42.53
+  ],
+  "takeoff_speed": 2.96
+ },
+ {
+  "code": 40,
+  "name": "carpet_cloud",
+  "items": [
+   "FlyingCarpet",
+   "CloudinaBottle"
+  ],
+  "split": "candidate",
+  "jump_tiles": 11,
+  "air_gap_tiles": 51,
+  "safe_fall_tiles": 25,
+  "features": [
+   6.13,
+   11.06,
+   1,
+   3.0,
+   9.56,
+   25
+  ],
+  "measured_run_speed": 2.96,
+  "measured_reach": [
+   9.56,
+   -1,
+   101.52
+  ],
+  "takeoff_speed": 2.96
+ }
+]

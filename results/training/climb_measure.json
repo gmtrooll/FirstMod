@@ -1,0 +1,1220 @@
+{
+ "decisions": 150,
+ "frame_skip": 4,
+ "walls": [
+  {
+   "geometry": "wall",
+   "loadout": "none",
+   "spiked_boots": 0,
+   "hold": 1,
+   "max_rise": 2.8,
+   "first_decision_at": {},
+   "wall_jumps": 0
+  },
+  {
+   "geometry": "wall",
+   "loadout": "none",
+   "spiked_boots": 0,
+   "hold": 2,
+   "max_rise": 4.0,
+   "first_decision_at": {},
+   "wall_jumps": 0
+  },
+  {
+   "geometry": "wall",
+   "loadout": "none",
+   "spiked_boots": 0,
+   "hold": 3,
+   "max_rise": 5.2,
+   "first_decision_at": {},
+   "wall_jumps": 0
+  },
+  {
+   "geometry": "wall",
+   "loadout": "none",
+   "spiked_boots": 0,
+   "hold": 4,
+   "max_rise": 6.3,
+   "first_decision_at": {},
+   "wall_jumps": 0
+  },
+  {
+   "geometry": "wall",
+   "loadout": "claws",
+   "spiked_boots": 1,
+   "hold": 1,
+   "max_rise": 5.3,
+   "first_decision_at": {},
+   "wall_jumps": 14
+  },
+  {
+   "geometry": "wall",
+   "loadout": "claws",
+   "spiked_boots": 1,
+   "hold": 2,
+   "max_rise": 16.3,
+   "first_decision_at": {
+    "10": 55
+   },
+   "wall_jumps": 16
+  },
+  {
+   "geometry": "wall",
+   "loadout": "claws",
+   "spiked_boots": 1,
+   "hold": 3,
+   "max_rise": 56.8,
+   "first_decision_at": {
+    "10": 18,
+    "20": 46,
+    "40": 101
+   },
+   "wall_jumps": 16
+  },
+  {
+   "geometry": "wall",
+   "loadout": "claws",
+   "spiked_boots": 1,
+   "hold": 4,
+   "max_rise": 86.1,
+   "first_decision_at": {
+    "10": 12,
+    "20": 29,
+    "40": 64,
+    "58": 93
+   },
+   "wall_jumps": 14
+  },
+  {
+   "geometry": "wall",
+   "loadout": "tiger",
+   "spiked_boots": 2,
+   "hold": 1,
+   "max_rise": 5.5,
+   "first_decision_at": {},
+   "wall_jumps": 14
+  },
+  {
+   "geometry": "wall",
+   "loadout": "tiger",
+   "spiked_boots": 2,
+   "hold": 2,
+   "max_rise": 17.3,
+   "first_decision_at": {
+    "10": 46
+   },
+   "wall_jumps": 16
+  },
+  {
+   "geometry": "wall",
+   "loadout": "tiger",
+   "spiked_boots": 2,
+   "hold": 3,
+   "max_rise": 57.9,
+   "first_decision_at": {
+    "10": 12,
+    "20": 45,
+    "40": 100
+   },
+   "wall_jumps": 16
+  },
+  {
+   "geometry": "wall",
+   "loadout": "tiger",
+   "spiked_boots": 2,
+   "hold": 4,
+   "max_rise": 86.1,
+   "first_decision_at": {
+    "10": 12,
+    "20": 29,
+    "40": 64,
+    "58": 93
+   },
+   "wall_jumps": 14
+  },
+  {
+   "geometry": "wall",
+   "loadout": "tiger_tsunami",
+   "spiked_boots": 2,
+   "hold": 1,
+   "max_rise": 5.5,
+   "first_decision_at": {},
+   "wall_jumps": 14
+  },
+  {
+   "geometry": "wall",
+   "loadout": "tiger_tsunami",
+   "spiked_boots": 2,
+   "hold": 2,
+   "max_rise": 17.3,
+   "first_decision_at": {
+    "10": 46
+   },
+   "wall_jumps": 16
+  },
+  {
+   "geometry": "wall",
+   "loadout": "tiger_tsunami",
+   "spiked_boots": 2,
+   "hold": 3,
+   "max_rise": 57.9,
+   "first_decision_at": {
+    "10": 12,
+    "20": 45,
+    "40": 100
+   },
+   "wall_jumps": 16
+  },
+  {
+   "geometry": "wall",
+   "loadout": "tiger_tsunami",
+   "spiked_boots": 2,
+   "hold": 4,
+   "max_rise": 86.1,
+   "first_decision_at": {
+    "10": 12,
+    "20": 29,
+    "40": 64,
+    "58": 93
+   },
+   "wall_jumps": 14
+  },
+  {
+   "geometry": "shaft2",
+   "loadout": "none",
+   "spiked_boots": 0,
+   "hold": 1,
+   "max_rise": 2.8,
+   "first_decision_at": {},
+   "wall_jumps": 0
+  },
+  {
+   "geometry": "shaft2",
+   "loadout": "none",
+   "spiked_boots": 0,
+   "hold": 2,
+   "max_rise": 4.0,
+   "first_decision_at": {},
+   "wall_jumps": 0
+  },
+  {
+   "geometry": "shaft2",
+   "loadout": "none",
+   "spiked_boots": 0,
+   "hold": 3,
+   "max_rise": 5.2,
+   "first_decision_at": {},
+   "wall_jumps": 0
+  },
+  {
+   "geometry": "shaft2",
+   "loadout": "none",
+   "spiked_boots": 0,
+   "hold": 4,
+   "max_rise": 6.3,
+   "first_decision_at": {},
+   "wall_jumps": 0
+  },
+  {
+   "geometry": "shaft2",
+   "loadout": "claws",
+   "spiked_boots": 1,
+   "hold": 1,
+   "max_rise": 74.0,
+   "first_decision_at": {
+    "10": 18,
+    "20": 39,
+    "40": 81,
+    "58": 117
+   },
+   "wall_jumps": 29
+  },
+  {
+   "geometry": "shaft2",
+   "loadout": "claws",
+   "spiked_boots": 1,
+   "hold": 2,
+   "max_rise": 83.8,
+   "first_decision_at": {
+    "10": 15,
+    "20": 32,
+    "40": 65,
+    "58": 95
+   },
+   "wall_jumps": 21
+  },
+  {
+   "geometry": "shaft2",
+   "loadout": "claws",
+   "spiked_boots": 1,
+   "hold": 3,
+   "max_rise": 85.0,
+   "first_decision_at": {
+    "10": 15,
+    "20": 29,
+    "40": 58,
+    "58": 85
+   },
+   "wall_jumps": 17
+  },
+  {
+   "geometry": "shaft2",
+   "loadout": "claws",
+   "spiked_boots": 1,
+   "hold": 4,
+   "max_rise": 83.2,
+   "first_decision_at": {
+    "10": 12,
+    "20": 26,
+    "40": 52,
+    "58": 76
+   },
+   "wall_jumps": 15
+  },
+  {
+   "geometry": "shaft2",
+   "loadout": "tiger",
+   "spiked_boots": 2,
+   "hold": 1,
+   "max_rise": 80.0,
+   "first_decision_at": {
+    "10": 17,
+    "20": 37,
+    "40": 74,
+    "58": 107
+   },
+   "wall_jumps": 29
+  },
+  {
+   "geometry": "shaft2",
+   "loadout": "tiger",
+   "spiked_boots": 2,
+   "hold": 2,
+   "max_rise": 83.8,
+   "first_decision_at": {
+    "10": 14,
+    "20": 31,
+    "40": 62,
+    "58": 91
+   },
+   "wall_jumps": 21
+  },
+  {
+   "geometry": "shaft2",
+   "loadout": "tiger",
+   "spiked_boots": 2,
+   "hold": 3,
+   "max_rise": 85.0,
+   "first_decision_at": {
+    "10": 12,
+    "20": 27,
+    "40": 57,
+    "58": 80
+   },
+   "wall_jumps": 16
+  },
+  {
+   "geometry": "shaft2",
+   "loadout": "tiger",
+   "spiked_boots": 2,
+   "hold": 4,
+   "max_rise": 86.1,
+   "first_decision_at": {
+    "10": 12,
+    "20": 26,
+    "40": 51,
+    "58": 75
+   },
+   "wall_jumps": 14
+  },
+  {
+   "geometry": "shaft2",
+   "loadout": "tiger_tsunami",
+   "spiked_boots": 2,
+   "hold": 1,
+   "max_rise": 80.0,
+   "first_decision_at": {
+    "10": 17,
+    "20": 37,
+    "40": 74,
+    "58": 107
+   },
+   "wall_jumps": 29
+  },
+  {
+   "geometry": "shaft2",
+   "loadout": "tiger_tsunami",
+   "spiked_boots": 2,
+   "hold": 2,
+   "max_rise": 83.8,
+   "first_decision_at": {
+    "10": 14,
+    "20": 31,
+    "40": 62,
+    "58": 91
+   },
+   "wall_jumps": 21
+  },
+  {
+   "geometry": "shaft2",
+   "loadout": "tiger_tsunami",
+   "spiked_boots": 2,
+   "hold": 3,
+   "max_rise": 85.0,
+   "first_decision_at": {
+    "10": 12,
+    "20": 27,
+    "40": 57,
+    "58": 80
+   },
+   "wall_jumps": 16
+  },
+  {
+   "geometry": "shaft2",
+   "loadout": "tiger_tsunami",
+   "spiked_boots": 2,
+   "hold": 4,
+   "max_rise": 86.1,
+   "first_decision_at": {
+    "10": 12,
+    "20": 26,
+    "40": 51,
+    "58": 75
+   },
+   "wall_jumps": 14
+  },
+  {
+   "geometry": "shaft3",
+   "loadout": "none",
+   "spiked_boots": 0,
+   "hold": 1,
+   "max_rise": 2.8,
+   "first_decision_at": {},
+   "wall_jumps": 0
+  },
+  {
+   "geometry": "shaft3",
+   "loadout": "none",
+   "spiked_boots": 0,
+   "hold": 2,
+   "max_rise": 4.0,
+   "first_decision_at": {},
+   "wall_jumps": 0
+  },
+  {
+   "geometry": "shaft3",
+   "loadout": "none",
+   "spiked_boots": 0,
+   "hold": 3,
+   "max_rise": 5.2,
+   "first_decision_at": {},
+   "wall_jumps": 0
+  },
+  {
+   "geometry": "shaft3",
+   "loadout": "none",
+   "spiked_boots": 0,
+   "hold": 4,
+   "max_rise": 6.3,
+   "first_decision_at": {},
+   "wall_jumps": 0
+  },
+  {
+   "geometry": "shaft3",
+   "loadout": "claws",
+   "spiked_boots": 1,
+   "hold": 1,
+   "max_rise": 74.0,
+   "first_decision_at": {
+    "10": 18,
+    "20": 41,
+    "40": 81,
+    "58": 117
+   },
+   "wall_jumps": 29
+  },
+  {
+   "geometry": "shaft3",
+   "loadout": "claws",
+   "spiked_boots": 1,
+   "hold": 2,
+   "max_rise": 83.8,
+   "first_decision_at": {
+    "10": 15,
+    "20": 32,
+    "40": 65,
+    "58": 95
+   },
+   "wall_jumps": 21
+  },
+  {
+   "geometry": "shaft3",
+   "loadout": "claws",
+   "spiked_boots": 1,
+   "hold": 3,
+   "max_rise": 85.0,
+   "first_decision_at": {
+    "10": 15,
+    "20": 29,
+    "40": 58,
+    "58": 85
+   },
+   "wall_jumps": 18
+  },
+  {
+   "geometry": "shaft3",
+   "loadout": "claws",
+   "spiked_boots": 1,
+   "hold": 4,
+   "max_rise": 83.2,
+   "first_decision_at": {
+    "10": 12,
+    "20": 26,
+    "40": 52,
+    "58": 76
+   },
+   "wall_jumps": 15
+  },
+  {
+   "geometry": "shaft3",
+   "loadout": "tiger",
+   "spiked_boots": 2,
+   "hold": 1,
+   "max_rise": 79.8,
+   "first_decision_at": {
+    "10": 17,
+    "20": 37,
+    "40": 76,
+    "58": 108
+   },
+   "wall_jumps": 29
+  },
+  {
+   "geometry": "shaft3",
+   "loadout": "tiger",
+   "spiked_boots": 2,
+   "hold": 2,
+   "max_rise": 83.8,
+   "first_decision_at": {
+    "10": 14,
+    "20": 31,
+    "40": 62,
+    "58": 91
+   },
+   "wall_jumps": 21
+  },
+  {
+   "geometry": "shaft3",
+   "loadout": "tiger",
+   "spiked_boots": 2,
+   "hold": 3,
+   "max_rise": 85.0,
+   "first_decision_at": {
+    "10": 12,
+    "20": 27,
+    "40": 57,
+    "58": 80
+   },
+   "wall_jumps": 17
+  },
+  {
+   "geometry": "shaft3",
+   "loadout": "tiger",
+   "spiked_boots": 2,
+   "hold": 4,
+   "max_rise": 86.1,
+   "first_decision_at": {
+    "10": 12,
+    "20": 26,
+    "40": 51,
+    "58": 75
+   },
+   "wall_jumps": 15
+  },
+  {
+   "geometry": "shaft3",
+   "loadout": "tiger_tsunami",
+   "spiked_boots": 2,
+   "hold": 1,
+   "max_rise": 79.8,
+   "first_decision_at": {
+    "10": 17,
+    "20": 37,
+    "40": 76,
+    "58": 108
+   },
+   "wall_jumps": 29
+  },
+  {
+   "geometry": "shaft3",
+   "loadout": "tiger_tsunami",
+   "spiked_boots": 2,
+   "hold": 2,
+   "max_rise": 83.8,
+   "first_decision_at": {
+    "10": 14,
+    "20": 31,
+    "40": 62,
+    "58": 91
+   },
+   "wall_jumps": 21
+  },
+  {
+   "geometry": "shaft3",
+   "loadout": "tiger_tsunami",
+   "spiked_boots": 2,
+   "hold": 3,
+   "max_rise": 85.0,
+   "first_decision_at": {
+    "10": 12,
+    "20": 27,
+    "40": 57,
+    "58": 80
+   },
+   "wall_jumps": 17
+  },
+  {
+   "geometry": "shaft3",
+   "loadout": "tiger_tsunami",
+   "spiked_boots": 2,
+   "hold": 4,
+   "max_rise": 86.1,
+   "first_decision_at": {
+    "10": 12,
+    "20": 26,
+    "40": 51,
+    "58": 75
+   },
+   "wall_jumps": 15
+  },
+  {
+   "geometry": "shaft4",
+   "loadout": "none",
+   "spiked_boots": 0,
+   "hold": 1,
+   "max_rise": 2.8,
+   "first_decision_at": {},
+   "wall_jumps": 0
+  },
+  {
+   "geometry": "shaft4",
+   "loadout": "none",
+   "spiked_boots": 0,
+   "hold": 2,
+   "max_rise": 4.0,
+   "first_decision_at": {},
+   "wall_jumps": 0
+  },
+  {
+   "geometry": "shaft4",
+   "loadout": "none",
+   "spiked_boots": 0,
+   "hold": 3,
+   "max_rise": 5.2,
+   "first_decision_at": {},
+   "wall_jumps": 0
+  },
+  {
+   "geometry": "shaft4",
+   "loadout": "none",
+   "spiked_boots": 0,
+   "hold": 4,
+   "max_rise": 6.3,
+   "first_decision_at": {},
+   "wall_jumps": 0
+  },
+  {
+   "geometry": "shaft4",
+   "loadout": "claws",
+   "spiked_boots": 1,
+   "hold": 1,
+   "max_rise": 73.3,
+   "first_decision_at": {
+    "10": 22,
+    "20": 42,
+    "40": 83,
+    "58": 118
+   },
+   "wall_jumps": 29
+  },
+  {
+   "geometry": "shaft4",
+   "loadout": "claws",
+   "spiked_boots": 1,
+   "hold": 2,
+   "max_rise": 83.8,
+   "first_decision_at": {
+    "10": 15,
+    "20": 32,
+    "40": 65,
+    "58": 95
+   },
+   "wall_jumps": 21
+  },
+  {
+   "geometry": "shaft4",
+   "loadout": "claws",
+   "spiked_boots": 1,
+   "hold": 3,
+   "max_rise": 81.3,
+   "first_decision_at": {
+    "10": 15,
+    "20": 29,
+    "40": 58,
+    "58": 85
+   },
+   "wall_jumps": 18
+  },
+  {
+   "geometry": "shaft4",
+   "loadout": "claws",
+   "spiked_boots": 1,
+   "hold": 4,
+   "max_rise": 83.2,
+   "first_decision_at": {
+    "10": 12,
+    "20": 26,
+    "40": 52,
+    "58": 76
+   },
+   "wall_jumps": 15
+  },
+  {
+   "geometry": "shaft4",
+   "loadout": "tiger",
+   "spiked_boots": 2,
+   "hold": 1,
+   "max_rise": 78.1,
+   "first_decision_at": {
+    "10": 22,
+    "20": 39,
+    "40": 78,
+    "58": 112
+   },
+   "wall_jumps": 29
+  },
+  {
+   "geometry": "shaft4",
+   "loadout": "tiger",
+   "spiked_boots": 2,
+   "hold": 2,
+   "max_rise": 83.8,
+   "first_decision_at": {
+    "10": 15,
+    "20": 31,
+    "40": 62,
+    "58": 91
+   },
+   "wall_jumps": 21
+  },
+  {
+   "geometry": "shaft4",
+   "loadout": "tiger",
+   "spiked_boots": 2,
+   "hold": 3,
+   "max_rise": 85.0,
+   "first_decision_at": {
+    "10": 12,
+    "20": 27,
+    "40": 57,
+    "58": 80
+   },
+   "wall_jumps": 17
+  },
+  {
+   "geometry": "shaft4",
+   "loadout": "tiger",
+   "spiked_boots": 2,
+   "hold": 4,
+   "max_rise": 86.1,
+   "first_decision_at": {
+    "10": 12,
+    "20": 26,
+    "40": 51,
+    "58": 75
+   },
+   "wall_jumps": 15
+  },
+  {
+   "geometry": "shaft4",
+   "loadout": "tiger_tsunami",
+   "spiked_boots": 2,
+   "hold": 1,
+   "max_rise": 78.1,
+   "first_decision_at": {
+    "10": 22,
+    "20": 39,
+    "40": 78,
+    "58": 112
+   },
+   "wall_jumps": 29
+  },
+  {
+   "geometry": "shaft4",
+   "loadout": "tiger_tsunami",
+   "spiked_boots": 2,
+   "hold": 2,
+   "max_rise": 83.8,
+   "first_decision_at": {
+    "10": 15,
+    "20": 31,
+    "40": 62,
+    "58": 91
+   },
+   "wall_jumps": 21
+  },
+  {
+   "geometry": "shaft4",
+   "loadout": "tiger_tsunami",
+   "spiked_boots": 2,
+   "hold": 3,
+   "max_rise": 85.0,
+   "first_decision_at": {
+    "10": 12,
+    "20": 27,
+    "40": 57,
+    "58": 80
+   },
+   "wall_jumps": 17
+  },
+  {
+   "geometry": "shaft4",
+   "loadout": "tiger_tsunami",
+   "spiked_boots": 2,
+   "hold": 4,
+   "max_rise": 86.1,
+   "first_decision_at": {
+    "10": 12,
+    "20": 26,
+    "40": 51,
+    "58": 75
+   },
+   "wall_jumps": 15
+  },
+  {
+   "geometry": "shaft5",
+   "loadout": "none",
+   "spiked_boots": 0,
+   "hold": 1,
+   "max_rise": 2.8,
+   "first_decision_at": {},
+   "wall_jumps": 0
+  },
+  {
+   "geometry": "shaft5",
+   "loadout": "none",
+   "spiked_boots": 0,
+   "hold": 2,
+   "max_rise": 4.0,
+   "first_decision_at": {},
+   "wall_jumps": 0
+  },
+  {
+   "geometry": "shaft5",
+   "loadout": "none",
+   "spiked_boots": 0,
+   "hold": 3,
+   "max_rise": 5.2,
+   "first_decision_at": {},
+   "wall_jumps": 0
+  },
+  {
+   "geometry": "shaft5",
+   "loadout": "none",
+   "spiked_boots": 0,
+   "hold": 4,
+   "max_rise": 6.3,
+   "first_decision_at": {},
+   "wall_jumps": 0
+  },
+  {
+   "geometry": "shaft5",
+   "loadout": "claws",
+   "spiked_boots": 1,
+   "hold": 1,
+   "max_rise": 48.5,
+   "first_decision_at": {
+    "10": 33,
+    "20": 63,
+    "40": 123
+   },
+   "wall_jumps": 24
+  },
+  {
+   "geometry": "shaft5",
+   "loadout": "claws",
+   "spiked_boots": 1,
+   "hold": 2,
+   "max_rise": 82.6,
+   "first_decision_at": {
+    "10": 17,
+    "20": 34,
+    "40": 68,
+    "58": 98
+   },
+   "wall_jumps": 22
+  },
+  {
+   "geometry": "shaft5",
+   "loadout": "claws",
+   "spiked_boots": 1,
+   "hold": 3,
+   "max_rise": 81.3,
+   "first_decision_at": {
+    "10": 15,
+    "20": 29,
+    "40": 58,
+    "58": 85
+   },
+   "wall_jumps": 18
+  },
+  {
+   "geometry": "shaft5",
+   "loadout": "claws",
+   "spiked_boots": 1,
+   "hold": 4,
+   "max_rise": 83.2,
+   "first_decision_at": {
+    "10": 12,
+    "20": 26,
+    "40": 52,
+    "58": 76
+   },
+   "wall_jumps": 16
+  },
+  {
+   "geometry": "shaft5",
+   "loadout": "tiger",
+   "spiked_boots": 2,
+   "hold": 1,
+   "max_rise": 51.2,
+   "first_decision_at": {
+    "10": 32,
+    "20": 58,
+    "40": 117
+   },
+   "wall_jumps": 24
+  },
+  {
+   "geometry": "shaft5",
+   "loadout": "tiger",
+   "spiked_boots": 2,
+   "hold": 2,
+   "max_rise": 83.8,
+   "first_decision_at": {
+    "10": 16,
+    "20": 33,
+    "40": 65,
+    "58": 94
+   },
+   "wall_jumps": 22
+  },
+  {
+   "geometry": "shaft5",
+   "loadout": "tiger",
+   "spiked_boots": 2,
+   "hold": 3,
+   "max_rise": 85.0,
+   "first_decision_at": {
+    "10": 15,
+    "20": 29,
+    "40": 57,
+    "58": 80
+   },
+   "wall_jumps": 17
+  },
+  {
+   "geometry": "shaft5",
+   "loadout": "tiger",
+   "spiked_boots": 2,
+   "hold": 4,
+   "max_rise": 86.1,
+   "first_decision_at": {
+    "10": 12,
+    "20": 26,
+    "40": 51,
+    "58": 75
+   },
+   "wall_jumps": 14
+  },
+  {
+   "geometry": "shaft5",
+   "loadout": "tiger_tsunami",
+   "spiked_boots": 2,
+   "hold": 1,
+   "max_rise": 51.2,
+   "first_decision_at": {
+    "10": 32,
+    "20": 58,
+    "40": 117
+   },
+   "wall_jumps": 24
+  },
+  {
+   "geometry": "shaft5",
+   "loadout": "tiger_tsunami",
+   "spiked_boots": 2,
+   "hold": 2,
+   "max_rise": 83.8,
+   "first_decision_at": {
+    "10": 16,
+    "20": 33,
+    "40": 65,
+    "58": 94
+   },
+   "wall_jumps": 22
+  },
+  {
+   "geometry": "shaft5",
+   "loadout": "tiger_tsunami",
+   "spiked_boots": 2,
+   "hold": 3,
+   "max_rise": 85.0,
+   "first_decision_at": {
+    "10": 15,
+    "20": 29,
+    "40": 57,
+    "58": 80
+   },
+   "wall_jumps": 17
+  },
+  {
+   "geometry": "shaft5",
+   "loadout": "tiger_tsunami",
+   "spiked_boots": 2,
+   "hold": 4,
+   "max_rise": 86.1,
+   "first_decision_at": {
+    "10": 12,
+    "20": 26,
+    "40": 51,
+    "58": 75
+   },
+   "wall_jumps": 14
+  },
+  {
+   "geometry": "shaft6",
+   "loadout": "none",
+   "spiked_boots": 0,
+   "hold": 1,
+   "max_rise": 2.8,
+   "first_decision_at": {},
+   "wall_jumps": 0
+  },
+  {
+   "geometry": "shaft6",
+   "loadout": "none",
+   "spiked_boots": 0,
+   "hold": 2,
+   "max_rise": 4.0,
+   "first_decision_at": {},
+   "wall_jumps": 0
+  },
+  {
+   "geometry": "shaft6",
+   "loadout": "none",
+   "spiked_boots": 0,
+   "hold": 3,
+   "max_rise": 5.2,
+   "first_decision_at": {},
+   "wall_jumps": 0
+  },
+  {
+   "geometry": "shaft6",
+   "loadout": "none",
+   "spiked_boots": 0,
+   "hold": 4,
+   "max_rise": 6.3,
+   "first_decision_at": {},
+   "wall_jumps": 0
+  },
+  {
+   "geometry": "shaft6",
+   "loadout": "claws",
+   "spiked_boots": 1,
+   "hold": 1,
+   "max_rise": 8.5,
+   "first_decision_at": {},
+   "wall_jumps": 18
+  },
+  {
+   "geometry": "shaft6",
+   "loadout": "claws",
+   "spiked_boots": 1,
+   "hold": 2,
+   "max_rise": 50.0,
+   "first_decision_at": {
+    "10": 27,
+    "20": 58,
+    "40": 122
+   },
+   "wall_jumps": 18
+  },
+  {
+   "geometry": "shaft6",
+   "loadout": "claws",
+   "spiked_boots": 1,
+   "hold": 3,
+   "max_rise": 84.9,
+   "first_decision_at": {
+    "10": 18,
+    "20": 35,
+    "40": 69,
+    "58": 101
+   },
+   "wall_jumps": 17
+  },
+  {
+   "geometry": "shaft6",
+   "loadout": "claws",
+   "spiked_boots": 1,
+   "hold": 4,
+   "max_rise": 83.1,
+   "first_decision_at": {
+    "10": 12,
+    "20": 26,
+    "40": 52,
+    "58": 77
+   },
+   "wall_jumps": 16
+  },
+  {
+   "geometry": "shaft6",
+   "loadout": "tiger",
+   "spiked_boots": 2,
+   "hold": 1,
+   "max_rise": 12.3,
+   "first_decision_at": {
+    "10": 116
+   },
+   "wall_jumps": 18
+  },
+  {
+   "geometry": "shaft6",
+   "loadout": "tiger",
+   "spiked_boots": 2,
+   "hold": 2,
+   "max_rise": 53.9,
+   "first_decision_at": {
+    "10": 26,
+    "20": 52,
+    "40": 114
+   },
+   "wall_jumps": 18
+  },
+  {
+   "geometry": "shaft6",
+   "loadout": "tiger",
+   "spiked_boots": 2,
+   "hold": 3,
+   "max_rise": 85.0,
+   "first_decision_at": {
+    "10": 17,
+    "20": 34,
+    "40": 67,
+    "58": 98
+   },
+   "wall_jumps": 16
+  },
+  {
+   "geometry": "shaft6",
+   "loadout": "tiger",
+   "spiked_boots": 2,
+   "hold": 4,
+   "max_rise": 86.1,
+   "first_decision_at": {
+    "10": 12,
+    "20": 26,
+    "40": 51,
+    "58": 75
+   },
+   "wall_jumps": 12
+  },
+  {
+   "geometry": "shaft6",
+   "loadout": "tiger_tsunami",
+   "spiked_boots": 2,
+   "hold": 1,
+   "max_rise": 12.3,
+   "first_decision_at": {
+    "10": 116
+   },
+   "wall_jumps": 18
+  },
+  {
+   "geometry": "shaft6",
+   "loadout": "tiger_tsunami",
+   "spiked_boots": 2,
+   "hold": 2,
+   "max_rise": 53.9,
+   "first_decision_at": {
+    "10": 26,
+    "20": 52,
+    "40": 114
+   },
+   "wall_jumps": 18
+  },
+  {
+   "geometry": "shaft6",
+   "loadout": "tiger_tsunami",
+   "spiked_boots": 2,
+   "hold": 3,
+   "max_rise": 85.0,
+   "first_decision_at": {
+    "10": 17,
+    "20": 34,
+    "40": 67,
+    "58": 98
+   },
+   "wall_jumps": 16
+  },
+  {
+   "geometry": "shaft6",
+   "loadout": "tiger_tsunami",
+   "spiked_boots": 2,
+   "hold": 4,
+   "max_rise": 86.1,
+   "first_decision_at": {
+    "10": 12,
+    "20": 26,
+    "40": 51,
+    "58": 75
+   },
+   "wall_jumps": 12
+  }
+ ],
+ "slides": [
+  {
+   "loadout": "none",
+   "down": true,
+   "landed_at_tick": 105,
+   "sliding_ticks": 0,
+   "lowest_life": 0,
+   "died": true
+  },
+  {
+   "loadout": "claws",
+   "down": true,
+   "landed_at_tick": 215,
+   "sliding_ticks": 212,
+   "lowest_life": 100,
+   "died": false
+  },
+  {
+   "loadout": "tiger",
+   "down": true,
+   "landed_at_tick": 215,
+   "sliding_ticks": 212,
+   "lowest_life": 100,
+   "died": false
+  },
+  {
+   "loadout": "tiger_tsunami",
+   "down": true,
+   "landed_at_tick": 215,
+   "sliding_ticks": 212,
+   "lowest_life": 100,
+   "died": false
+  }
+ ]
+}

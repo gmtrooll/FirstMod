@@ -1,0 +1,2715 @@
+[
+{
+"world": "eval_01",
+"result": "died",
+"start": [
+3550,
+247
+],
+"target": [
+3486,
+250
+],
+"steps": 65,
+"kind": "died",
+"frac": 0.49,
+"off": 45.2,
+"rise": 0,
+"box": [
+27,
+49
+],
+"route_len": 75,
+"start_distance": 74
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+3486,
+250
+],
+"target": [
+3485,
+263
+],
+"steps": 108,
+"kind": "no route",
+"frac": 0
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+1874,
+333
+],
+"target": [
+1855,
+329
+],
+"steps": 128,
+"kind": "fell below the route",
+"frac": 0.45,
+"off": 11.0,
+"rise": 0,
+"box": [
+8,
+17
+],
+"route_len": 23,
+"start_distance": 22
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+3478,
+243
+],
+"target": [
+3485,
+263
+],
+"steps": 144,
+"kind": "no route",
+"frac": 0
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+2489,
+293
+],
+"target": [
+2459,
+293
+],
+"steps": 156,
+"kind": "fell below the route",
+"frac": 0.52,
+"off": 27.0,
+"rise": 0,
+"box": [
+1,
+13
+],
+"route_len": 30,
+"start_distance": 29
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+2460,
+293
+],
+"target": [
+2483,
+304
+],
+"steps": 168,
+"kind": "fell below the route",
+"frac": 0.97,
+"off": 9.0,
+"rise": 0,
+"box": [
+1,
+12
+],
+"route_len": 33,
+"start_distance": 32
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+241,
+401
+],
+"target": [
+248,
+385
+],
+"steps": 168,
+"kind": "almost there",
+"frac": 0.91,
+"off": 3.0,
+"rise": 0,
+"box": [
+7,
+13
+],
+"route_len": 33,
+"start_distance": 32
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+239,
+362
+],
+"target": [
+248,
+385
+],
+"steps": 192,
+"kind": "fell below the route",
+"frac": 0.97,
+"off": 26.0,
+"rise": 0,
+"box": [
+1,
+2
+],
+"route_len": 39,
+"start_distance": 38
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+3478,
+251
+],
+"target": [
+3485,
+263
+],
+"steps": 112,
+"kind": "no route",
+"frac": 0
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+2448,
+292
+],
+"target": [
+2494,
+294
+],
+"steps": 224,
+"kind": "fell below the route",
+"frac": 0.59,
+"off": 24.0,
+"rise": 0,
+"box": [
+0,
+13
+],
+"route_len": 47,
+"start_distance": 46
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+2512,
+295
+],
+"target": [
+2458,
+293
+],
+"steps": 260,
+"kind": "fell below the route",
+"frac": 0.73,
+"off": 25.0,
+"rise": 0,
+"box": [
+0,
+13
+],
+"route_len": 56,
+"start_distance": 55
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+2944,
+473
+],
+"target": [
+2891,
+473
+],
+"steps": 284,
+"kind": "wandering",
+"frac": 0.11,
+"off": 9.5,
+"rise": 0,
+"box": [
+15,
+20
+],
+"route_len": 62,
+"start_distance": 61
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+3574,
+284
+],
+"target": [
+3554,
+329
+],
+"steps": 300,
+"kind": "fell below the route",
+"frac": 0.55,
+"off": 34.7,
+"rise": 0,
+"box": [
+5,
+11
+],
+"route_len": 66,
+"start_distance": 65
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+2966,
+461
+],
+"target": [
+2914,
+468
+],
+"steps": 312,
+"kind": "fell below the route",
+"frac": 0.56,
+"off": 19.0,
+"rise": 0,
+"box": [
+29,
+19
+],
+"route_len": 69,
+"start_distance": 68
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+3431,
+370
+],
+"target": [
+3363,
+366
+],
+"steps": 324,
+"kind": "fell below the route",
+"frac": 0.8,
+"off": 14.0,
+"rise": 0,
+"box": [
+9,
+29
+],
+"route_len": 72,
+"start_distance": 71
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+1653,
+497
+],
+"target": [
+1606,
+470
+],
+"steps": 332,
+"kind": "fell below the route",
+"frac": 0.42,
+"off": 29.4,
+"rise": 3,
+"box": [
+1,
+3
+],
+"route_len": 74,
+"start_distance": 73
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+853,
+502
+],
+"target": [
+830,
+473
+],
+"steps": 332,
+"kind": "fell below the route",
+"frac": 0.48,
+"off": 10.0,
+"rise": 0,
+"box": [
+7,
+14
+],
+"route_len": 74,
+"start_distance": 73
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+1243,
+532
+],
+"target": [
+1248,
+512
+],
+"steps": 192,
+"kind": "almost there",
+"frac": 0.89,
+"off": 3.0,
+"rise": 0,
+"box": [
+8,
+19
+],
+"route_len": 39,
+"start_distance": 38
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+3445,
+368
+],
+"target": [
+3370,
+367
+],
+"steps": 344,
+"kind": "fell below the route",
+"frac": 0.86,
+"off": 14.0,
+"rise": 0,
+"box": [
+7,
+31
+],
+"route_len": 77,
+"start_distance": 76
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+2978,
+464
+],
+"target": [
+2914,
+468
+],
+"steps": 348,
+"kind": "fell below the route",
+"frac": 0.61,
+"off": 18.0,
+"rise": 0,
+"box": [
+9,
+19
+],
+"route_len": 78,
+"start_distance": 77
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+2490,
+293
+],
+"target": [
+2414,
+294
+],
+"steps": 356,
+"kind": "fell below the route",
+"frac": 0.11,
+"off": 31.0,
+"rise": 0,
+"box": [
+0,
+12
+],
+"route_len": 80,
+"start_distance": 79
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+242,
+401
+],
+"target": [
+248,
+385
+],
+"steps": 172,
+"kind": "fell below the route",
+"frac": 0.58,
+"off": 6.1,
+"rise": 3,
+"box": [
+5,
+12
+],
+"route_len": 34,
+"start_distance": 33
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+1645,
+495
+],
+"target": [
+1604,
+470
+],
+"steps": 300,
+"kind": "fell below the route",
+"frac": 0.32,
+"off": 30.1,
+"rise": 3,
+"box": [
+0,
+2
+],
+"route_len": 66,
+"start_distance": 65
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+3436,
+369
+],
+"target": [
+3356,
+366
+],
+"steps": 372,
+"kind": "fell below the route",
+"frac": 0.76,
+"off": 22.0,
+"rise": 0,
+"box": [
+7,
+31
+],
+"route_len": 84,
+"start_distance": 83
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+3589,
+290
+],
+"target": [
+3554,
+329
+],
+"steps": 328,
+"kind": "fell below the route",
+"frac": 0.6,
+"off": 44.8,
+"rise": 0,
+"box": [
+3,
+4
+],
+"route_len": 73,
+"start_distance": 72
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+2533,
+296
+],
+"target": [
+2449,
+292
+],
+"steps": 384,
+"kind": "fell below the route",
+"frac": 0.72,
+"off": 23.0,
+"rise": 0,
+"box": [
+0,
+10
+],
+"route_len": 87,
+"start_distance": 86
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+2959,
+484
+],
+"target": [
+2891,
+473
+],
+"steps": 388,
+"kind": "fell below the route",
+"frac": 0.34,
+"off": 33.0,
+"rise": 0,
+"box": [
+21,
+18
+],
+"route_len": 88,
+"start_distance": 87
+},
+{
+"world": "eval_01",
+"result": "died",
+"start": [
+4125,
+971
+],
+"target": [
+4060,
+953
+],
+"steps": 116,
+"kind": "died",
+"frac": 0.83,
+"off": 11.2,
+"rise": 0,
+"box": [
+10,
+17
+],
+"route_len": 82,
+"start_distance": 81
+},
+{
+"world": "eval_01",
+"result": "died",
+"start": [
+3742,
+787
+],
+"target": [
+3766,
+798
+],
+"steps": 38,
+"kind": "died",
+"frac": 0.45,
+"off": 5.0,
+"rise": 0,
+"box": [
+16,
+10
+],
+"route_len": 34,
+"start_distance": 33
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+3437,
+369
+],
+"target": [
+3364,
+366
+],
+"steps": 340,
+"kind": "fell below the route",
+"frac": 0.8,
+"off": 9.0,
+"rise": 0,
+"box": [
+11,
+30
+],
+"route_len": 76,
+"start_distance": 75
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+1639,
+497
+],
+"target": [
+1604,
+470
+],
+"steps": 284,
+"kind": "fell below the route",
+"frac": 0.26,
+"off": 28.5,
+"rise": 2,
+"box": [
+1,
+6
+],
+"route_len": 62,
+"start_distance": 61
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+2457,
+294
+],
+"target": [
+2513,
+296
+],
+"steps": 272,
+"kind": "fell below the route",
+"frac": 0.36,
+"off": 27.0,
+"rise": 0,
+"box": [
+1,
+13
+],
+"route_len": 59,
+"start_distance": 58
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+2485,
+299
+],
+"target": [
+2458,
+293
+],
+"steps": 168,
+"kind": "fell below the route",
+"frac": 0.38,
+"off": 20.0,
+"rise": 0,
+"box": [
+0,
+13
+],
+"route_len": 33,
+"start_distance": 32
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+2517,
+296
+],
+"target": [
+2449,
+292
+],
+"steps": 320,
+"kind": "fell below the route",
+"frac": 0.63,
+"off": 21.0,
+"rise": 0,
+"box": [
+0,
+12
+],
+"route_len": 71,
+"start_distance": 70
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+3547,
+244
+],
+"target": [
+3493,
+258
+],
+"steps": 308,
+"kind": "fell below the route",
+"frac": 0.51,
+"off": 16.6,
+"rise": 0,
+"box": [
+1,
+6
+],
+"route_len": 68,
+"start_distance": 67
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+2438,
+291
+],
+"target": [
+2494,
+294
+],
+"steps": 268,
+"kind": "fell below the route",
+"frac": 0.7,
+"off": 22.0,
+"rise": 0,
+"box": [
+1,
+13
+],
+"route_len": 58,
+"start_distance": 57
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+1220,
+515
+],
+"target": [
+1248,
+512
+],
+"steps": 228,
+"kind": "fell below the route",
+"frac": 0.94,
+"off": 21.0,
+"rise": 0,
+"box": [
+11,
+24
+],
+"route_len": 48,
+"start_distance": 47
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+3826,
+946
+],
+"target": [
+3777,
+952
+],
+"steps": 252,
+"kind": "fell below the route",
+"frac": 0.36,
+"off": 15.0,
+"rise": 0,
+"box": [
+12,
+16
+],
+"route_len": 54,
+"start_distance": 53
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+1748,
+574
+],
+"target": [
+1776,
+554
+],
+"steps": 228,
+"kind": "fell below the route",
+"frac": 0.45,
+"off": 24.8,
+"rise": 0,
+"box": [
+10,
+28
+],
+"route_len": 48,
+"start_distance": 47
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+1749,
+574
+],
+"target": [
+1776,
+554
+],
+"steps": 224,
+"kind": "fell below the route",
+"frac": 0.11,
+"off": 21.3,
+"rise": 6,
+"box": [
+5,
+13
+],
+"route_len": 47,
+"start_distance": 46
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+2386,
+301
+],
+"target": [
+2485,
+299
+],
+"steps": 500,
+"kind": "fell below the route",
+"frac": 0.97,
+"off": 16.0,
+"rise": 0,
+"box": [
+0,
+12
+],
+"route_len": 116,
+"start_distance": 115
+},
+{
+"world": "eval_01",
+"result": "died",
+"start": [
+3997,
+913
+],
+"target": [
+4060,
+953
+],
+"steps": 132,
+"kind": "died",
+"frac": 0.19,
+"off": 14.1,
+"rise": 0,
+"box": [
+0,
+7
+],
+"route_len": 109,
+"start_distance": 108
+},
+{
+"world": "eval_01",
+"result": "died",
+"start": [
+3082,
+686
+],
+"target": [
+3016,
+685
+],
+"steps": 79,
+"kind": "died",
+"frac": 0.78,
+"off": 1.0,
+"rise": -2,
+"box": [
+26,
+9
+],
+"route_len": 96,
+"start_distance": 95
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+2397,
+298
+],
+"target": [
+2485,
+299
+],
+"steps": 444,
+"kind": "fell below the route",
+"frac": 0.96,
+"off": 26.0,
+"rise": 0,
+"box": [
+0,
+12
+],
+"route_len": 102,
+"start_distance": 101
+},
+{
+"world": "eval_01",
+"result": "died",
+"start": [
+3243,
+525
+],
+"target": [
+3286,
+559
+],
+"steps": 79,
+"kind": "died",
+"frac": 0.29,
+"off": 38.1,
+"rise": 0,
+"box": [
+20,
+74
+],
+"route_len": 86,
+"start_distance": 85
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+3254,
+526
+],
+"target": [
+3286,
+559
+],
+"steps": 332,
+"kind": "fell below the route",
+"frac": 0.18,
+"off": 33.1,
+"rise": 0,
+"box": [
+2,
+14
+],
+"route_len": 74,
+"start_distance": 73
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+1645,
+495
+],
+"target": [
+1606,
+470
+],
+"steps": 292,
+"kind": "fell below the route",
+"frac": 0.35,
+"off": 24.7,
+"rise": 4,
+"box": [
+2,
+5
+],
+"route_len": 64,
+"start_distance": 63
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+1741,
+571
+],
+"target": [
+1776,
+554
+],
+"steps": 244,
+"kind": "fell below the route",
+"frac": 0.61,
+"off": 17.0,
+"rise": 1,
+"box": [
+3,
+17
+],
+"route_len": 52,
+"start_distance": 51
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+3381,
+387
+],
+"target": [
+3361,
+366
+],
+"steps": 296,
+"kind": "wandering",
+"frac": 0.73,
+"off": 1.0,
+"rise": 0,
+"box": [
+3,
+13
+],
+"route_len": 65,
+"start_distance": 64
+},
+{
+"world": "eval_01",
+"result": "died",
+"start": [
+3073,
+691
+],
+"target": [
+3016,
+685
+],
+"steps": 51,
+"kind": "died",
+"frac": 0.58,
+"off": 1.0,
+"rise": -1,
+"box": [
+25,
+17
+],
+"route_len": 86,
+"start_distance": 85
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+1650,
+496
+],
+"target": [
+1606,
+470
+],
+"steps": 316,
+"kind": "fell below the route",
+"frac": 0.42,
+"off": 28.8,
+"rise": 5,
+"box": [
+1,
+6
+],
+"route_len": 70,
+"start_distance": 69
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+2979,
+463
+],
+"target": [
+2914,
+468
+],
+"steps": 356,
+"kind": "fell below the route",
+"frac": 0.62,
+"off": 54.0,
+"rise": 0,
+"box": [
+13,
+30
+],
+"route_len": 80,
+"start_distance": 79
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+1610,
+472
+],
+"target": [
+1653,
+497
+],
+"steps": 304,
+"kind": "fell below the route",
+"frac": 0.74,
+"off": 16.0,
+"rise": 0,
+"box": [
+1,
+5
+],
+"route_len": 67,
+"start_distance": 66
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+3462,
+365
+],
+"target": [
+3375,
+367
+],
+"steps": 388,
+"kind": "fell below the route",
+"frac": 0.95,
+"off": 10.0,
+"rise": 0,
+"box": [
+2,
+7
+],
+"route_len": 88,
+"start_distance": 87
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+914,
+500
+],
+"target": [
+848,
+473
+],
+"steps": 412,
+"kind": "fell below the route",
+"frac": 0.23,
+"off": 29.8,
+"rise": 0,
+"box": [
+2,
+3
+],
+"route_len": 94,
+"start_distance": 93
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+3462,
+365
+],
+"target": [
+3364,
+366
+],
+"steps": 428,
+"kind": "wandering",
+"frac": 0.84,
+"off": 6.0,
+"rise": 0,
+"box": [
+7,
+24
+],
+"route_len": 98,
+"start_distance": 97
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+3081,
+715
+],
+"target": [
+3098,
+697
+],
+"steps": 280,
+"kind": "almost there",
+"frac": 1.0,
+"off": 2.0,
+"rise": 0,
+"box": [
+14,
+20
+],
+"route_len": 61,
+"start_distance": 60
+},
+{
+"world": "eval_01",
+"result": "died",
+"start": [
+3069,
+709
+],
+"target": [
+3098,
+697
+],
+"steps": 299,
+"kind": "died",
+"frac": 1.0,
+"off": 9.0,
+"rise": 0,
+"box": [
+15,
+20
+],
+"route_len": 75,
+"start_distance": 74
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+1214,
+520
+],
+"target": [
+1248,
+512
+],
+"steps": 272,
+"kind": "fell below the route",
+"frac": 0.97,
+"off": 31.0,
+"rise": 0,
+"box": [
+2,
+11
+],
+"route_len": 59,
+"start_distance": 58
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+3285,
+881
+],
+"target": [
+3349,
+888
+],
+"steps": 364,
+"kind": "fell below the route",
+"frac": 0.84,
+"off": 9.0,
+"rise": 0,
+"box": [
+9,
+15
+],
+"route_len": 82,
+"start_distance": 81
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+2960,
+445
+],
+"target": [
+2891,
+473
+],
+"steps": 460,
+"kind": "fell below the route",
+"frac": 0.46,
+"off": 12.0,
+"rise": 0,
+"box": [
+27,
+12
+],
+"route_len": 106,
+"start_distance": 105
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+922,
+490
+],
+"target": [
+830,
+473
+],
+"steps": 480,
+"kind": "fell below the route",
+"frac": 0.1,
+"off": 30.8,
+"rise": 0,
+"box": [
+0,
+1
+],
+"route_len": 111,
+"start_distance": 110
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+3549,
+245
+],
+"target": [
+3493,
+258
+],
+"steps": 320,
+"kind": "fell below the route",
+"frac": 0.49,
+"off": 15.8,
+"rise": 0,
+"box": [
+1,
+9
+],
+"route_len": 71,
+"start_distance": 70
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+2537,
+298
+],
+"target": [
+2439,
+291
+],
+"steps": 456,
+"kind": "fell below the route",
+"frac": 0.65,
+"off": 30.0,
+"rise": 0,
+"box": [
+0,
+13
+],
+"route_len": 105,
+"start_distance": 104
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+2484,
+303
+],
+"target": [
+2413,
+293
+],
+"steps": 372,
+"kind": "fell below the route",
+"frac": 0.23,
+"off": 26.4,
+"rise": 0,
+"box": [
+0,
+12
+],
+"route_len": 84,
+"start_distance": 83
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+3299,
+876
+],
+"target": [
+3349,
+888
+],
+"steps": 280,
+"kind": "fell below the route",
+"frac": 0.78,
+"off": 15.0,
+"rise": 0,
+"box": [
+7,
+14
+],
+"route_len": 61,
+"start_distance": 60
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+3553,
+258
+],
+"target": [
+3486,
+250
+],
+"steps": 392,
+"kind": "fell below the route",
+"frac": 0.59,
+"off": 33.0,
+"rise": 0,
+"box": [
+2,
+12
+],
+"route_len": 89,
+"start_distance": 88
+},
+{
+"world": "eval_01",
+"result": "died",
+"start": [
+964,
+867
+],
+"target": [
+975,
+856
+],
+"steps": 88,
+"kind": "died",
+"frac": 0.92,
+"off": 7.0,
+"rise": 0,
+"box": [
+6,
+17
+],
+"route_len": 39,
+"start_distance": 38
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+2212,
+732
+],
+"target": [
+2286,
+741
+],
+"steps": 468,
+"kind": "wandering",
+"frac": 0.71,
+"off": 3.0,
+"rise": 0,
+"box": [
+11,
+13
+],
+"route_len": 108,
+"start_distance": 107
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+2217,
+734
+],
+"target": [
+2286,
+741
+],
+"steps": 440,
+"kind": "fell below the route",
+"frac": 0.69,
+"off": 16.0,
+"rise": 0,
+"box": [
+8,
+12
+],
+"route_len": 101,
+"start_distance": 100
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+3014,
+967
+],
+"target": [
+2993,
+946
+],
+"steps": 216,
+"kind": "fell below the route",
+"frac": 0.64,
+"off": 16.6,
+"rise": 5,
+"box": [
+10,
+33
+],
+"route_len": 45,
+"start_distance": 44
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+2527,
+296
+],
+"target": [
+2414,
+294
+],
+"steps": 516,
+"kind": "fell below the route",
+"frac": 0.48,
+"off": 23.0,
+"rise": 0,
+"box": [
+0,
+13
+],
+"route_len": 120,
+"start_distance": 119
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+3280,
+869
+],
+"target": [
+3349,
+888
+],
+"steps": 384,
+"kind": "stuck above a drop",
+"frac": 0.06,
+"off": 0.0,
+"rise": -3,
+"box": [
+0,
+0
+],
+"route_len": 87,
+"start_distance": 86
+},
+{
+"world": "eval_01",
+"result": "timed out",
+"start": [
+2318,
+767
+],
+"target": [
+2286,
+741
+],
+"steps": 504,
+"kind": "wandering",
+"frac": 0.72,
+"off": 3.0,
+"rise": 0,
+"box": [
+3,
+20
+],
+"route_len": 117,
+"start_distance": 116
+},
+{
+"world": "eval_02",
+"result": "died",
+"start": [
+204,
+658
+],
+"target": [
+147,
+656
+],
+"steps": 19,
+"kind": "died",
+"frac": 0.25,
+"off": 1.0,
+"rise": 0,
+"box": [
+11,
+3
+],
+"route_len": 60,
+"start_distance": 59
+},
+{
+"world": "eval_02",
+"result": "died",
+"start": [
+203,
+658
+],
+"target": [
+147,
+656
+],
+"steps": 23,
+"kind": "died",
+"frac": 0.31,
+"off": 1.0,
+"rise": 0,
+"box": [
+14,
+4
+],
+"route_len": 59,
+"start_distance": 58
+},
+{
+"world": "eval_02",
+"result": "died",
+"start": [
+2235,
+658
+],
+"target": [
+2262,
+654
+],
+"steps": 51,
+"kind": "died",
+"frac": 1.0,
+"off": 37.0,
+"rise": 0,
+"box": [
+21,
+42
+],
+"route_len": 31,
+"start_distance": 30
+},
+{
+"world": "eval_02",
+"result": "died",
+"start": [
+763,
+902
+],
+"target": [
+717,
+902
+],
+"steps": 35,
+"kind": "died",
+"frac": 0.48,
+"off": 5.0,
+"rise": 1,
+"box": [
+24,
+7
+],
+"route_len": 57,
+"start_distance": 56
+},
+{
+"world": "eval_02",
+"result": "died",
+"start": [
+249,
+678
+],
+"target": [
+204,
+658
+],
+"steps": 64,
+"kind": "died",
+"frac": 0.76,
+"off": 0.0,
+"rise": 6,
+"box": [
+26,
+7
+],
+"route_len": 64,
+"start_distance": 63
+},
+{
+"world": "eval_02",
+"result": "died",
+"start": [
+2592,
+166
+],
+"target": [
+2654,
+184
+],
+"steps": 90,
+"kind": "died",
+"frac": 0.81,
+"off": 28.0,
+"rise": -2,
+"box": [
+24,
+45
+],
+"route_len": 95,
+"start_distance": 94
+},
+{
+"world": "eval_02",
+"result": "died",
+"start": [
+2233,
+653
+],
+"target": [
+2262,
+654
+],
+"steps": 53,
+"kind": "died",
+"frac": 0.96,
+"off": 38.0,
+"rise": 0,
+"box": [
+22,
+42
+],
+"route_len": 29,
+"start_distance": 28
+},
+{
+"world": "eval_02",
+"result": "died",
+"start": [
+727,
+813
+],
+"target": [
+735,
+859
+],
+"steps": 109,
+"kind": "died",
+"frac": 0.98,
+"off": 16.6,
+"rise": 0,
+"box": [
+22,
+21
+],
+"route_len": 103,
+"start_distance": 102
+},
+{
+"world": "eval_02",
+"result": "timed out",
+"start": [
+2943,
+463
+],
+"target": [
+2927,
+445
+],
+"steps": 168,
+"kind": "almost there",
+"frac": 0.94,
+"off": 2.2,
+"rise": 0,
+"box": [
+8,
+15
+],
+"route_len": 33,
+"start_distance": 32
+},
+{
+"world": "eval_02",
+"result": "timed out",
+"start": [
+2946,
+465
+],
+"target": [
+2927,
+445
+],
+"steps": 188,
+"kind": "fell below the route",
+"frac": 0.86,
+"off": 5.7,
+"rise": 0,
+"box": [
+5,
+13
+],
+"route_len": 38,
+"start_distance": 37
+},
+{
+"world": "eval_02",
+"result": "died",
+"start": [
+2916,
+341
+],
+"target": [
+2873,
+341
+],
+"steps": 46,
+"kind": "died",
+"frac": 0.31,
+"off": 45.0,
+"rise": 0,
+"box": [
+16,
+46
+],
+"route_len": 43,
+"start_distance": 42
+},
+{
+"world": "eval_02",
+"result": "died",
+"start": [
+738,
+887
+],
+"target": [
+819,
+904
+],
+"steps": 78,
+"kind": "died",
+"frac": 0.32,
+"off": 5.0,
+"rise": 0,
+"box": [
+7,
+6
+],
+"route_len": 113,
+"start_distance": 112
+},
+{
+"world": "eval_02",
+"result": "timed out",
+"start": [
+3246,
+396
+],
+"target": [
+3201,
+390
+],
+"steps": 236,
+"kind": "fell below the route",
+"frac": 0.9,
+"off": 9.0,
+"rise": 1,
+"box": [
+15,
+20
+],
+"route_len": 50,
+"start_distance": 49
+},
+{
+"world": "eval_02",
+"result": "timed out",
+"start": [
+2281,
+74
+],
+"target": [
+2312,
+66
+],
+"steps": 192,
+"kind": "fell below the route",
+"frac": 0.87,
+"off": 36.7,
+"rise": 0,
+"box": [
+1,
+20
+],
+"route_len": 39,
+"start_distance": 38
+},
+{
+"world": "eval_02",
+"result": "timed out",
+"start": [
+964,
+537
+],
+"target": [
+971,
+516
+],
+"steps": 280,
+"kind": "fell below the route",
+"frac": 0.7,
+"off": 8.5,
+"rise": 0,
+"box": [
+4,
+14
+],
+"route_len": 61,
+"start_distance": 60
+},
+{
+"world": "eval_02",
+"result": "timed out",
+"start": [
+2241,
+837
+],
+"target": [
+2208,
+808
+],
+"steps": 280,
+"kind": "fell below the route",
+"frac": 0.72,
+"off": 17.9,
+"rise": 3,
+"box": [
+4,
+28
+],
+"route_len": 61,
+"start_distance": 60
+},
+{
+"world": "eval_02",
+"result": "died",
+"start": [
+2885,
+345
+],
+"target": [
+2934,
+363
+],
+"steps": 123,
+"kind": "died",
+"frac": 0.33,
+"off": 24.6,
+"rise": 0,
+"box": [
+13,
+43
+],
+"route_len": 74,
+"start_distance": 73
+},
+{
+"world": "eval_02",
+"result": "timed out",
+"start": [
+2277,
+75
+],
+"target": [
+2332,
+66
+],
+"steps": 304,
+"kind": "fell below the route",
+"frac": 0.58,
+"off": 43.0,
+"rise": 0,
+"box": [
+1,
+14
+],
+"route_len": 67,
+"start_distance": 66
+},
+{
+"world": "eval_02",
+"result": "timed out",
+"start": [
+972,
+536
+],
+"target": [
+971,
+516
+],
+"steps": 308,
+"kind": "wandering",
+"frac": 0.72,
+"off": 1.0,
+"rise": 0,
+"box": [
+8,
+17
+],
+"route_len": 68,
+"start_distance": 67
+},
+{
+"world": "eval_02",
+"result": "timed out",
+"start": [
+2285,
+74
+],
+"target": [
+2332,
+66
+],
+"steps": 268,
+"kind": "fell below the route",
+"frac": 0.75,
+"off": 44.9,
+"rise": 0,
+"box": [
+1,
+11
+],
+"route_len": 58,
+"start_distance": 57
+},
+{
+"world": "eval_02",
+"result": "timed out",
+"start": [
+234,
+727
+],
+"target": [
+184,
+708
+],
+"steps": 316,
+"kind": "almost there",
+"frac": 0.96,
+"off": 2.0,
+"rise": 0,
+"box": [
+9,
+21
+],
+"route_len": 70,
+"start_distance": 69
+},
+{
+"world": "eval_02",
+"result": "timed out",
+"start": [
+3934,
+647
+],
+"target": [
+3920,
+611
+],
+"steps": 316,
+"kind": "fell below the route",
+"frac": 0.62,
+"off": 4.5,
+"rise": 0,
+"box": [
+8,
+15
+],
+"route_len": 70,
+"start_distance": 69
+},
+{
+"world": "eval_02",
+"result": "died",
+"start": [
+2865,
+331
+],
+"target": [
+2934,
+363
+],
+"steps": 72,
+"kind": "died",
+"frac": 0.37,
+"off": 32.4,
+"rise": 0,
+"box": [
+15,
+48
+],
+"route_len": 100,
+"start_distance": 99
+},
+{
+"world": "eval_02",
+"result": "timed out",
+"start": [
+745,
+839
+],
+"target": [
+735,
+859
+],
+"steps": 296,
+"kind": "fell below the route",
+"frac": 0.97,
+"off": 9.2,
+"rise": 0,
+"box": [
+1,
+8
+],
+"route_len": 65,
+"start_distance": 64
+},
+{
+"world": "eval_02",
+"result": "died",
+"start": [
+252,
+678
+],
+"target": [
+204,
+658
+],
+"steps": 52,
+"kind": "died",
+"frac": 0.62,
+"off": 2.0,
+"rise": 1,
+"box": [
+30,
+5
+],
+"route_len": 67,
+"start_distance": 66
+},
+{
+"world": "eval_02",
+"result": "timed out",
+"start": [
+2947,
+467
+],
+"target": [
+2927,
+445
+],
+"steps": 200,
+"kind": "fell below the route",
+"frac": 0.97,
+"off": 5.7,
+"rise": 0,
+"box": [
+3,
+12
+],
+"route_len": 41,
+"start_distance": 40
+},
+{
+"world": "eval_02",
+"result": "timed out",
+"start": [
+1553,
+584
+],
+"target": [
+1506,
+570
+],
+"steps": 280,
+"kind": "fell below the route",
+"frac": 0.18,
+"off": 20.0,
+"rise": 0,
+"box": [
+4,
+11
+],
+"route_len": 61,
+"start_distance": 60
+},
+{
+"world": "eval_02",
+"result": "timed out",
+"start": [
+137,
+728
+],
+"target": [
+184,
+708
+],
+"steps": 420,
+"kind": "almost there",
+"frac": 0.95,
+"off": 2.2,
+"rise": 0,
+"box": [
+9,
+21
+],
+"route_len": 96,
+"start_distance": 95
+},
+{
+"world": "eval_02",
+"result": "timed out",
+"start": [
+2278,
+74
+],
+"target": [
+2332,
+66
+],
+"steps": 296,
+"kind": "fell below the route",
+"frac": 0.61,
+"off": 43.4,
+"rise": 0,
+"box": [
+2,
+13
+],
+"route_len": 65,
+"start_distance": 64
+},
+{
+"world": "eval_02",
+"result": "died",
+"start": [
+321,
+584
+],
+"target": [
+276,
+629
+],
+"steps": 70,
+"kind": "died",
+"frac": 0.79,
+"off": 1.0,
+"rise": 0,
+"box": [
+18,
+39
+],
+"route_len": 105,
+"start_distance": 104
+},
+{
+"world": "eval_02",
+"result": "timed out",
+"start": [
+2990,
+851
+],
+"target": [
+3046,
+866
+],
+"steps": 444,
+"kind": "fell below the route",
+"frac": 0.36,
+"off": 15.0,
+"rise": 0,
+"box": [
+0,
+1
+],
+"route_len": 102,
+"start_distance": 101
+},
+{
+"world": "eval_02",
+"result": "timed out",
+"start": [
+2242,
+837
+],
+"target": [
+2208,
+808
+],
+"steps": 284,
+"kind": "fell below the route",
+"frac": 0.72,
+"off": 21.9,
+"rise": 3,
+"box": [
+6,
+10
+],
+"route_len": 62,
+"start_distance": 61
+},
+{
+"world": "eval_02",
+"result": "timed out",
+"start": [
+966,
+538
+],
+"target": [
+971,
+516
+],
+"steps": 292,
+"kind": "wandering",
+"frac": 0.71,
+"off": 1.0,
+"rise": 0,
+"box": [
+6,
+14
+],
+"route_len": 64,
+"start_distance": 63
+},
+{
+"world": "eval_02",
+"result": "timed out",
+"start": [
+2991,
+827
+],
+"target": [
+3046,
+866
+],
+"steps": 440,
+"kind": "fell below the route",
+"frac": 0.34,
+"off": 19.4,
+"rise": 0,
+"box": [
+1,
+9
+],
+"route_len": 101,
+"start_distance": 100
+},
+{
+"world": "eval_02",
+"result": "died",
+"start": [
+2223,
+921
+],
+"target": [
+2203,
+915
+],
+"steps": 51,
+"kind": "died",
+"frac": 0.62,
+"off": 11.0,
+"rise": 1,
+"box": [
+7,
+13
+],
+"route_len": 25,
+"start_distance": 24
+},
+{
+"world": "eval_02",
+"result": "died",
+"start": [
+2243,
+836
+],
+"target": [
+2208,
+808
+],
+"steps": 27,
+"kind": "died",
+"frac": 0.26,
+"off": 7.0,
+"rise": 6,
+"box": [
+13,
+13
+],
+"route_len": 62,
+"start_distance": 61
+},
+{
+"world": "eval_02",
+"result": "died",
+"start": [
+2915,
+342
+],
+"target": [
+2873,
+341
+],
+"steps": 44,
+"kind": "died",
+"frac": 0.27,
+"off": 44.0,
+"rise": 0,
+"box": [
+16,
+46
+],
+"route_len": 42,
+"start_distance": 41
+},
+{
+"world": "eval_02",
+"result": "died",
+"start": [
+274,
+679
+],
+"target": [
+204,
+658
+],
+"steps": 51,
+"kind": "died",
+"frac": 0.43,
+"off": 3.0,
+"rise": 0,
+"box": [
+29,
+4
+],
+"route_len": 90,
+"start_distance": 89
+},
+{
+"world": "eval_02",
+"result": "timed out",
+"start": [
+253,
+725
+],
+"target": [
+184,
+708
+],
+"steps": 416,
+"kind": "almost there",
+"frac": 0.99,
+"off": 0.0,
+"rise": 0,
+"box": [
+10,
+19
+],
+"route_len": 95,
+"start_distance": 94
+},
+{
+"world": "eval_02",
+"result": "timed out",
+"start": [
+2604,
+158
+],
+"target": [
+2654,
+184
+],
+"steps": 336,
+"kind": "fell below the route",
+"frac": 0.74,
+"off": 17.0,
+"rise": -1,
+"box": [
+1,
+13
+],
+"route_len": 75,
+"start_distance": 74
+},
+{
+"world": "eval_02",
+"result": "timed out",
+"start": [
+1558,
+586
+],
+"target": [
+1506,
+570
+],
+"steps": 308,
+"kind": "fell below the route",
+"frac": 0.31,
+"off": 24.0,
+"rise": 0,
+"box": [
+3,
+13
+],
+"route_len": 68,
+"start_distance": 67
+},
+{
+"world": "eval_02",
+"result": "died",
+"start": [
+759,
+825
+],
+"target": [
+735,
+859
+],
+"steps": 134,
+"kind": "died",
+"frac": 0.95,
+"off": 15.2,
+"rise": 0,
+"box": [
+7,
+8
+],
+"route_len": 95,
+"start_distance": 94
+},
+{
+"world": "eval_02",
+"result": "timed out",
+"start": [
+1555,
+585
+],
+"target": [
+1506,
+570
+],
+"steps": 292,
+"kind": "fell below the route",
+"frac": 0.35,
+"off": 19.0,
+"rise": 0,
+"box": [
+3,
+13
+],
+"route_len": 64,
+"start_distance": 63
+},
+{
+"world": "eval_02",
+"result": "died",
+"start": [
+450,
+617
+],
+"target": [
+435,
+661
+],
+"steps": 27,
+"kind": "died",
+"frac": 1.0,
+"off": 2.0,
+"rise": 0,
+"box": [
+13,
+46
+],
+"route_len": 58,
+"start_distance": 57
+},
+{
+"world": "eval_02",
+"result": "died",
+"start": [
+524,
+636
+],
+"target": [
+587,
+620
+],
+"steps": 67,
+"kind": "died",
+"frac": 0.74,
+"off": 1.0,
+"rise": -1,
+"box": [
+30,
+7
+],
+"route_len": 91,
+"start_distance": 90
+}
+]
