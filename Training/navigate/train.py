@@ -69,6 +69,30 @@ class ProgressLog:
               f"bands {row['open_bands']} {[row[f'win_{b}'] for b in BANDS]}", flush=True)
 
 
+def init_from(model: nn.Module, spec: str):
+    """Start from another run's weights (spec: RUN or RUN/checkpoint.pt). A parameter that grew along its dimensions (new
+    observation inputs) gets the old weights in its leading part and zeros elsewhere, so the start acts as the old policy
+    as long as the new inputs were appended after the old ones; the optimizer starts fresh."""
+    run, _, checkpoint = spec.partition("/")
+    state = torch.load(RESULTS / run / (checkpoint or "model.pt"), map_location="cpu", weights_only=False)["model"]
+    copied, grown, skipped = 0, [], []
+    with torch.no_grad():
+        for key, v in model.state_dict().items():
+            w = state.get(key)
+            if w is not None and w.shape == v.shape:
+                v.copy_(w)
+                copied += 1
+            elif w is not None and w.dim() == v.dim() and all(a <= b for a, b in zip(w.shape, v.shape)):
+                v.zero_()
+                v[tuple(slice(0, s) for s in w.shape)].copy_(w)
+                grown.append(f"{key} {tuple(w.shape)} -> {tuple(v.shape)}")
+            else:
+                skipped.append(key)
+    print(f"init from {spec}: {copied} tensors copied, {len(grown)} grown, {len(skipped)} left as initialised", flush=True)
+    for line in grown + [f"{k} (new or reshaped)" for k in skipped]:
+        print("  " + line, flush=True)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--run", required=True)
@@ -97,6 +121,8 @@ def main():
     p.add_argument("--planner-gear", action="store_true", help="planner air gap and safe fall per loadout (-plannergear; Training/loadouts.json)")
     p.add_argument("--planner-safe-ground", action="store_true", help="planner jumps only from ground the body may stand on (-plannersafeground)")
     p.add_argument("--gap", action="store_true", help="also train each loadout on its <world>_j<J>g<G> sets (routes needing more than a 5-tile air gap)")
+    p.add_argument("--init-from", default=None, help="start from another run's weights: RUN or RUN/checkpoint.pt (new inputs "
+                   "must be appended after the old ones; they start with zero weights)")
     p.add_argument("--category-gear", action="store_true", help="category episodes wear a random training loadout jumping at least 13 tiles, not always the Tsunami")
     p.add_argument("--loadouts", default="tsunami", help="equipment variants, comma-separated: tsunami, none, or names from Training/loadouts.json")
     p.add_argument("--target-kl", type=float, default=0.0, help="stop an update early when the policy moves too far (0 = off)")
@@ -126,6 +152,8 @@ def main():
         if args.algo == "custom":
             encoder = make_encoder(env.spec, env.fine_shape, coarse_shape, env.float_count, args.stride)
             model = RecurrentActorCritic(encoder) if args.recurrent else ActorCritic(encoder)
+            if args.init_from:
+                init_from(model, args.init_from)
             cfg = PPOConfig(n_steps=args.n_steps, batch_size=args.batch, n_epochs=args.epochs, lr=args.lr,
                             gamma=args.gamma, ent_coef=args.ent, bf16=args.bf16, overlap=args.overlap,
                             micro_batch=args.micro_batch, target_kl=args.target_kl)

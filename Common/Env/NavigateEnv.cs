@@ -62,6 +62,9 @@ namespace FirstMod_Sp.Common.Env
         /// <summary>-plannersafeground: the planner jumps only from ground the body may stand on, and a deep drop stops
         /// falls into it but not routes over it (PathDistanceField safeGround).</summary>
         public static readonly bool SafeGround = Program.LaunchParameters.ContainsKey("-plannersafeground");
+        /// <summary>-plannerstrictgap: the air gap counts from cells the player can stay in (PathDistanceField strictGap).
+        /// Not readonly: a validation can compare both rules on one server (clear the field cache after changing it).</summary>
+        public static bool StrictGap = Program.LaunchParameters.ContainsKey("-plannerstrictgap");
         public static int AirGapTilesFor(int loadout) => PlannerGear ? Loadouts.Get(loadout).AirGapTiles : MaxAirGapTiles;
         public static int SafeFallTilesFor(int loadout) => PlannerGear ? Loadouts.Get(loadout).SafeFallTiles : MaxSafeFallTiles;
         public const float GoalRadiusTiles = 1.5f, OffPathPenaltyTiles = 10f;
@@ -356,7 +359,7 @@ namespace FirstMod_Sp.Common.Env
             long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
             fieldBuilds++;
             field = PathDistanceField.Build(GridSensors.ClassifyPathTile, tx + 0.5f, ty - 0.3f, FieldRadius, jumpTiles, GoalRadiusTiles, airGapTiles,
-                GridSensors.PathInfo, safeFallTiles, ConsistentBody, SafeGround);
+                GridSensors.PathInfo, safeFallTiles, ConsistentBody, SafeGround, StrictGap);
             fields[key] = field;
             timeFields += System.Diagnostics.Stopwatch.GetTimestamp() - t0;
             return field;

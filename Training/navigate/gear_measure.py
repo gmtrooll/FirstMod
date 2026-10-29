@@ -61,6 +61,22 @@ LOADOUTS = [
     (23, "sandstorm_balloon_hermes", ["SandstorminaBalloon", "HermesBoots"], "test"),
     (24, "blizzard_balloon", ["BlizzardinaBalloon"], "test"),
 ]
+# Candidates for the next equipment batch (Oct 29), measured with --extra into a separate file: flight (rocket boots, wings,
+# carpet), fall items, speed, climbing (navigate.climb_measure measures the climbing itself), a dash (Tabi: double tap,
+# not exercised here). Codes are provisional.
+EXTRA = [
+    (30, "rocket", ["RocketBoots"], "candidate"),
+    (31, "spectre", ["SpectreBoots"], "candidate"),
+    (32, "wings", ["CreativeWings"], "candidate"),
+    (33, "carpet", ["FlyingCarpet"], "candidate"),
+    (34, "horseshoe", ["LuckyHorseshoe"], "candidate"),
+    (35, "tabi", ["Tabi"], "candidate"),
+    (36, "claws", ["ClimbingClaws"], "candidate"),
+    (37, "tiger", ["TigerClimbingGear"], "candidate"),
+    (38, "aglet_anklet", ["Aglet", "AnkletoftheWind"], "candidate"),
+    (39, "tsunami_rocket", ["TsunamiInABottle", "RocketBoots"], "candidate"),
+    (40, "carpet_cloud", ["FlyingCarpet", "CloudinaBottle"], "candidate"),
+]
 
 # Everything is built below the chasm test (navigate.chasm, rows 330-471) and the hand-made tests (rows 150-264). The
 # world is not meant to be saved, but a server saves it every 10 minutes of wall-clock time (Main.cs:19594) unless the
@@ -80,14 +96,16 @@ def build_code(n_jump, n_run):
     lines = ["void Solid(int x0, int y0, int x1, int y1) { for (int x = x0; x <= x1; x++) for (int y = y0; y <= y1; y++) { var t = Main.tile[x, y]; t.ClearEverything(); t.ResetToType(TileID.GrayBrick); } }",
              "void Air(int x0, int y0, int x1, int y1) { for (int x = x0; x <= x1; x++) for (int y = y0; y <= y1; y++) Main.tile[x, y].ClearEverything(); }"]
     x_end = X0 + n_jump * WIDTH
-    lines.append(f"Air({X0}, {TOP}, {x_end}, {FLOOR - 1}); Solid({X0}, {FLOOR}, {x_end}, {FLOOR + 2});")
+    # roofs one row above the open areas: sand above them fell in once they were cleared (Oct 29: a 2-tile pile in the
+    # reach hall stopped every long run-up, so all full reaches were standing jumps)
+    lines.append(f"Air({X0}, {TOP}, {x_end}, {FLOOR - 1}); Solid({X0}, {FLOOR}, {x_end}, {FLOOR + 2}); Solid({X0}, {TOP - 1}, {x_end}, {TOP - 1});")
     for i in range(n_jump + 1):
         lines.append(f"Solid({X0 + i * WIDTH}, {TOP}, {X0 + i * WIDTH}, {FLOOR - 1});")
     for i in range(n_run):
         y = LANE_Y0 + i * LANE_GAP
         lines.append(f"Solid({LANE_X0}, {y - 5}, {LANE_X1}, {y - 5}); Air({LANE_X0}, {y - 4}, {LANE_X1}, {y - 1}); Solid({LANE_X0}, {y}, {LANE_X1}, {y + 1});")
         lines.append(f"Solid({LANE_X0}, {y - 4}, {LANE_X0}, {y - 1}); Solid({LANE_X1}, {y - 4}, {LANE_X1}, {y - 1});")
-    lines.append(f"Air({REACH_X0}, {REACH_TOP}, {REACH_X1}, {REACH_FLOOR - 1}); Solid({REACH_X0}, {REACH_FLOOR}, {REACH_X1}, {REACH_FLOOR + 2});")
+    lines.append(f"Air({REACH_X0}, {REACH_TOP}, {REACH_X1}, {REACH_FLOOR - 1}); Solid({REACH_X0}, {REACH_FLOOR}, {REACH_X1}, {REACH_FLOOR + 2}); Solid({REACH_X0}, {REACH_TOP - 1}, {REACH_X1}, {REACH_TOP - 1});")
     lines.append(f"for (int x = {REACH_X0}; x <= {REACH_X1}; x++) Main.tile[x, {REACH_FLOOR}].ResetToType(TileID.Cloud);  // TileID.Sets.NegatesFallDamage")
     lines.append(f"Solid({REACH_X0}, {REACH_TOP}, {REACH_X0}, {REACH_FLOOR - 1}); Solid({REACH_X1}, {REACH_TOP}, {REACH_X1}, {REACH_FLOOR - 1});")
     lines.append(f"WorldGen.RangeFrame({X0}, {TOP}, {max(x_end, LANE_X1)}, {LANE_Y0 + n_run * LANE_GAP + 2});")
@@ -100,8 +118,12 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--port", type=int, default=7895)
     p.add_argument("--out", type=Path, default=None, help="write the table here instead of Training/loadouts.json")
+    p.add_argument("--extra", action="store_true", help="measure the EXTRA candidates (needs --out)")
     args = p.parse_args()
-    n = len(LOADOUTS)
+    if args.extra and args.out is None:
+        p.error("--extra writes a separate table: give --out")
+    measured = EXTRA if args.extra else LOADOUTS
+    n = len(measured)
     # bots: [hold jump x n][chain jumps x n][run x n][reach bots: one group of n per REACH_GROUPS entry]
     nb = (3 + len(REACH_GROUPS)) * n
     games = GameManager()
@@ -117,7 +139,7 @@ def main():
         bots = games.call(name, "state", all=True)["bots"][:nb]
         assert len(bots) == nb, f"{len(bots)} bots for {nb}"
         for k in range(nb):
-            items = LOADOUTS[k % n][2]
+            items = measured[k % n][2]
             ids = ", ".join(f"\"{it}\"" for it in items)
             code = (f"var p = Main.player[{bots[k]['player']}]; var names = new string[] {{ {ids} }};\n"
                     "for (int i = 0; i < 5; i++) { int id = 0; if (i < names.Length && !ItemID.Search.TryGetId(names[i], out id)) throw new System.Exception(\"unknown item \" + names[i]); p.armor[3 + i].SetDefaults(id); }\n"
@@ -143,6 +165,10 @@ def main():
             f"return ids.Select(i => {{ var p = Main.player[i]; return p.noFallDmg || p.equippedWings != null ? {NO_FALL_LIMIT} : 25 + p.extraFall; }}).ToArray();"))["result"]
         state = games.call(name, "state", all=True)["bots"][:nb]
         start_y = [s["y"] for s in state]
+        debris = games.call(name, "execute", code=(
+            f"int k = 0; for (int x = {REACH_X0 + 1}; x < {REACH_X1}; x++) for (int y = {REACH_TOP}; y < {REACH_FLOOR}; y++) if (Main.tile[x, y].HasTile) k++; return k;"))["result"]
+        if debris:
+            raise RuntimeError(f"{debris} tiles inside the reach hall: the run-ups would be blocked")
         best_rise = [0.0] * (2 * n)
         top_speed = [0.0] * n
         last_press = [0] * n                # chain bots in the jump shafts
@@ -184,7 +210,7 @@ def main():
     finally:
         games.stop(name)
     table = []
-    for i, (code, lname, items, split) in enumerate(LOADOUTS):
+    for i, (code, lname, items, split) in enumerate(measured):
         single, total = round(best_rise[i], 2), round(max(best_rise[i], best_rise[n + i]), 2)
         reach_one, reach_all, reach_short = (round(r, 2) if r is not None else -1 for r in (reach[i], reach[n + i], reach[2 * n + i]))
         reach_best = max(reach_one, reach_all)

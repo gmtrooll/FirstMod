@@ -59,6 +59,11 @@ def band_of(d: float) -> str:
     return "5-15" if d < 15 else "15-30" if d < 30 else "30-60" if d < 60 else "60-120"
 
 
+def require_set(world: str, suffix: str, tool: str, loadout: str):
+    if not (scenario_files.SCENARIO_DIR / f"{world}{suffix}.jsonl").exists():
+        raise FileNotFoundError(f"{world}{suffix}.jsonl is missing (loadout {loadout}); generate it with {tool}")
+
+
 def loadout_scenarios(world: str, name: str, height: bool = False, gap: bool = False) -> list:
     """The scenarios of one world for a loadout, with ids, loadout codes and route lengths for its jump height. With
     height, also <world>_h<J>.jsonl when it exists (navigate.height_sets: routes that need more than 13 tiles); with
@@ -81,14 +86,18 @@ def loadout_scenarios(world: str, name: str, height: bool = False, gap: bool = F
                 s["path_distance"] = int(d)
                 s["band"] = band_of(d)
                 out.append(s)
-    if height and (scenario_files.SCENARIO_DIR / f"{world}_h{jump}.jsonl").exists():
+    # A set the run asks for must exist (the tools write it even with no rows): until Oct 29 missing ones were skipped,
+    # so v5's height and gap curriculum silently ran on 6 of its 12 natural worlds.
+    if height and jump > 13:
+        require_set(world, f"_h{jump}", "navigate.height_sets", name)
         for i, s in enumerate(scenario_files.load(world, f"_h{jump}")):
             s["id"] = f"{world}_h{jump}:{i}"
             s["loadout"] = code
             out.append(s)
     gap_tiles = LOADOUT_ROWS.get(name, {}).get("air_gap_tiles", 5)
     suffix = f"_j{jump}g{gap_tiles}"
-    if gap and gap_tiles > 5 and (scenario_files.SCENARIO_DIR / f"{world}{suffix}.jsonl").exists():
+    if gap and gap_tiles > 5:
+        require_set(world, suffix, "navigate.gap_sets", name)
         for i, s in enumerate(scenario_files.load(world, suffix)):
             s["id"] = f"{world}{suffix}:{i}"
             s["loadout"] = code

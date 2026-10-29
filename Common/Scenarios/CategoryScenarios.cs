@@ -156,7 +156,8 @@ namespace FirstMod_Sp.Common.Scenarios
                 }
                 if (tx < 0) continue;
                 var field = PathDistanceField.Build(GridSensors.ClassifyPathTile, tx + 0.5f, ty - 0.3f, radius, maxJump, 1.5f, maxAirGap,
-                    GridSensors.PathInfo, maxSafeFall, Env.NavigateEnv.ConsistentBody, Env.NavigateEnv.SafeGround);
+                    GridSensors.PathInfo, maxSafeFall, Env.NavigateEnv.ConsistentBody, Env.NavigateEnv.SafeGround,
+                    Env.NavigateEnv.StrictGap);
                 // starts: for liquids, inside the anchor's pool; otherwise standable cells on the far side of the anchor
                 for (int k = 0; k < 60 && rows.Count < count; k++) {
                     int sx, sy;

@@ -139,10 +139,15 @@ namespace FirstMod_Sp.Common.Systems
         /// floor, so the planner crosses such pits of any width through the air (Oct 27). And a cell high above its
         /// landing blocks only the step down out of it, not the cell: routes may pass over a deep gap (within the air
         /// gap) but not fall into it.</param>
+        /// <param name="strictGap">The air gap is counted from cells the player can stay in (standing on solid ground or
+        /// a platform, or in liquid or a cobweb), not from every cell within jump height of the ground below. Without it,
+        /// over uneven low ground every cell up to the jump height counts, so a route could travel sideways through the
+        /// air at that height for any distance, from bump to bump (Oct 29: 81 of navigate_v5's 131 failed no-gear
+        /// routes end below such a route).</param>
         public static PathDistanceField Build(Func<int, int, PathTile> tileAt, float targetTileX, float targetTileY,
             int radius, int maxJumpTiles, float goalRadiusTiles, int maxAirGapTiles = int.MaxValue,
             Func<int, int, ushort> infoAt = null, int maxSafeFallTiles = int.MaxValue, bool consistentBody = false,
-            bool safeGround = false)
+            bool safeGround = false, bool strictGap = false)
         {
             int size = radius * 2 + 1;
             int originX = (int)Math.Floor(targetTileX) - radius;
@@ -269,7 +274,11 @@ namespace FirstMod_Sp.Common.Systems
                 return Within(x, y) || T(x - 1, y) != PathTile.Solid && Within(x - 1, y) || T(x + 1, y) != PathTile.Solid && Within(x + 1, y);
             }
 
-            // Per cell: horizontal distance (same row) to the nearest passable cell within jump height of the ground.
+            // Per cell: horizontal distance (same row) to the nearest passable cell within jump height of the ground
+            // (strictGap: the nearest cell the player can stay in).
+            bool Anchor(int x, int y, int i) => strictGap
+                ? heightAboveGround[i] == 0 || (I(x, y) & (InfoWater | InfoHoney | InfoWeb)) != 0
+                : Jumpable(i);
             var nearJumpable = new int[n];
             Array.Fill(nearJumpable, int.MaxValue);
             if (maxAirGapTiles != int.MaxValue)
@@ -280,14 +289,14 @@ namespace FirstMod_Sp.Common.Systems
                     for (int x = 0; x < size; x++)
                     {
                         int i = y * size + x;
-                        if (Passable(x, y) && Jumpable(i)) last = x;
+                        if (Passable(x, y) && Anchor(x, y, i)) last = x;
                         nearJumpable[i] = x - last;
                     }
                     last = int.MaxValue / 2;
                     for (int x = size - 1; x >= 0; x--)
                     {
                         int i = y * size + x;
-                        if (Passable(x, y) && Jumpable(i)) last = x;
+                        if (Passable(x, y) && Anchor(x, y, i)) last = x;
                         nearJumpable[i] = Math.Min(nearJumpable[i], last - x);
                     }
                 }
