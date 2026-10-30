@@ -964,3 +964,37 @@ Training took 3.3 hours (40M steps, about 3,200 steps/s), with a win rate of 90�
 - Natural climb routes mix a climb with ledges and air crossings. With the wall rule, a cell beside a wall also anchors sideways air moves (it counts as ground for the air gap). A wall jump does push the player 3 px/tick sideways, so this is roughly right, but it makes the planner more generous in the air near walls.
 - Next to check: how often climb routes contain long air segments, and the bot's success on routes that are pure climbs against climbs with crossings.
 - `v6cg_10m` is not promoted: its everyday sets are within noise of `navigate_v6`, and the gain is in gyms.
+
+## Oct 30: wings fail on wide chasms, and the planner is right
+
+`navigate_v6`, Fledgling Wings, `gym_02` gap set (`_j18g15`): 18.8% won, 49% died; 859 failed scenarios.
+- **The deaths are falls onto the spikes:** the bot dies a median 40 tiles below its start, the chasm depth.
+- By the chasm width of each route's course (`gym_02_courses.json`):
+
+| Chasm width | v6 won / died | v5 won / died |
+| --- | --- | --- |
+| 10–14 | 71% / 14% | 38% / 39% |
+| 15–19 | 19% / 45% | 7% / 57% |
+| 20–24 | 0% / 59% | 0% / 62% |
+| 25–29 | 0% / 62% | 0% / 74% |
+| 30–34 | 0% / 57% | 0% / 93% |
+
+**A scripted bot crosses what the bot cannot** (scratch `probe_wings.py`, the chasm test's chasms, 4-tick decisions):
+- The bot runs right and presses jump 2 tiles from the edge, then holds jump and right. Releasing once at the apex gives the same result.
+- It crosses 12, 16, 20, 24 and 28 wide (landing 0.2 tiles past the far edge at 28) and falls short at 32.
+- So the planner's gap of 15 for wings (crossing up to 30) is right, and the failures are the policy's: it does not hold the flight.
+
+One suspect: the evaluation samples every decision, and a 25-tile flight needs jump and right held for about 15–20 decisions in a row. A single sampled release ends the glide. `evaluate --temperature` (below 1: more decisive sampling; training unchanged) tests that without training.
+
+**Not the sampling.** `evaluate --temperature` 0.5 and 0.25 on `navigate_v6` (tags `t05_*`, `t025_*`), paired with temperature 1:
+
+| Set | T = 1 | T = 0.5 | T = 0.25 |
+| --- | --- | --- | --- |
+| Wings, `gym_02` gaps | 19.5 | 18.3 | 18.3 |
+| Balloon + Hermes, `gym_02` gaps | 21.3 | 23.5 | 22.1 |
+| 1,024 set, Tsunami / no gear | 96.9 / 87.6 | 96.1 / 88.4 | 95.9 / 87.7 |
+| Climb claws, natural / `gym_02` | 40.2 / 90.9 | 41.1 / 90.5 | 41.3 / 84.8 |
+
+**The bots fly low.** The recorded deaths (median per width group) take off at the edge, rise only 2–6 tiles above the floor (the scripted bot: 17), and get as far as the far wall: 14, 17, 22 and 28 tiles out for chasms 10–14, 15–19, 20–24 and 25–29 wide. So they glide into the far wall below its rim; landing floors are up to 10 tiles higher.
+
+A likely cause, not yet tested: the planner's route over a chasm is a flat line at take-off height (air moves along a row, within the gap of an anchor), so the waypoints point straight across. For a bottle hop that is right. With wings the way is up first, then a glide, and the bot follows the waypoints and never climbs. To test: a planner rule that makes flight loadouts cross from a higher row (or costs low air moves more), on the wings gap sets.

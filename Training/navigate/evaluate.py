@@ -64,9 +64,11 @@ class Policy:
     """A trained run's policy: policy(obs) -> actions; policy.observe(dones) after every step (resets the memory
     of recurrent policies when an episode ended)."""
 
-    def __init__(self, run_dir: Path, config: dict, env, deterministic: bool, device: str = None, checkpoint: str = "model.pt"):
+    def __init__(self, run_dir: Path, config: dict, env, deterministic: bool, device: str = None, checkpoint: str = "model.pt",
+                 temperature: float = 1.0):
         device = device or ("cuda" if torch.cuda.is_available() and torch.cuda.device_count() > 0 else "cpu")  # CPU: watching and evaluating on a laptop
         self.deterministic = deterministic
+        self.temperature = temperature
         self.device = device
         self.sb3 = None
         if config.get("algo") == "sb3":
@@ -88,10 +90,11 @@ class Policy:
         with torch.no_grad():
             t = {k: torch.as_tensor(v).to(self.device) for k, v in obs.items()}
             if self.recurrent:
-                a, _, _, self.state = self.model.act(t, self.state, self.starts, deterministic=self.deterministic)
+                a, _, _, self.state = self.model.act(t, self.state, self.starts, deterministic=self.deterministic,
+                                                     temperature=self.temperature)
                 self.starts = torch.zeros_like(self.starts)
             else:
-                a, _, _ = self.model.act(t, deterministic=self.deterministic)
+                a, _, _ = self.model.act(t, deterministic=self.deterministic, temperature=self.temperature)
         return a.cpu().numpy()
 
     def observe(self, dones):
@@ -99,8 +102,9 @@ class Policy:
             self.starts = torch.as_tensor(np.asarray(dones, dtype=np.float32), device=self.device)
 
 
-def load_policy(run_dir: Path, config: dict, env, deterministic: bool, checkpoint: str = "model.pt") -> Policy:
-    return Policy(run_dir, config, env, deterministic, checkpoint=checkpoint)
+def load_policy(run_dir: Path, config: dict, env, deterministic: bool, checkpoint: str = "model.pt",
+                temperature: float = 1.0) -> Policy:
+    return Policy(run_dir, config, env, deterministic, checkpoint=checkpoint, temperature=temperature)
 
 
 def greedy_policy(spec, toward="target"):
@@ -127,6 +131,8 @@ def main():
     p.add_argument("--per-band", type=int, default=64, help="scenarios per band per world")
     p.add_argument("--bots", type=int, default=32)
     p.add_argument("--deterministic", action="store_true", help="take the most likely action instead of sampling")
+    p.add_argument("--temperature", type=float, default=1.0, help="sampling temperature: below 1 the sampled actions are "
+                   "more decisive (sustained holds such as a wing flight break less often); 1 = as in training")
     p.add_argument("--port", type=int, default=5690)
     p.add_argument("--tag", default="", help="written to eval_<tag>.json instead of eval.json")
     p.add_argument("--loadout", choices=loadout_names(), default="tsunami", help="equipment variant to evaluate (Training/loadouts.json)")
@@ -167,7 +173,7 @@ def main():
                          frame_skip=config.get("frame_skip", 4), loadouts=[args.loadout])
     try:
         if args.policy == "model":
-            act = load_policy(run_dir, config, env, args.deterministic, args.checkpoint)
+            act = load_policy(run_dir, config, env, args.deterministic, args.checkpoint, args.temperature)
         elif args.policy in ("greedy", "greedy_wp"):
             act = greedy_policy(env.spec, "waypoint" if args.policy == "greedy_wp" else "target")
         else:

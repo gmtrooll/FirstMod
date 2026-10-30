@@ -114,11 +114,11 @@ class ActorCritic(nn.Module):
     def split(logits: torch.Tensor):
         return torch.split(logits, ACTION_SIZES, dim=-1)
 
-    def act(self, obs: dict, deterministic: bool = False):
+    def act(self, obs: dict, deterministic: bool = False, temperature: float = 1.0):
         logits, value = self(obs)
         actions, logps = [], []
         for part in self.split(logits.float()):
-            dist = torch.distributions.Categorical(logits=part)
+            dist = torch.distributions.Categorical(logits=part / temperature)  # temperature < 1: evaluation only
             a = part.argmax(-1) if deterministic else dist.sample()
             actions.append(a)
             logps.append(dist.log_prob(a))
@@ -167,7 +167,8 @@ class RecurrentActorCritic(ActorCritic):
         logits, value = self._heads(f, h)
         return logits, value, h
 
-    def act(self, obs: dict, state: torch.Tensor = None, starts: torch.Tensor = None, deterministic: bool = False):
+    def act(self, obs: dict, state: torch.Tensor = None, starts: torch.Tensor = None, deterministic: bool = False,
+            temperature: float = 1.0):
         n = obs["vec"].shape[0]
         if state is None:
             state = self.initial_state(n, obs["vec"].device)
@@ -176,7 +177,7 @@ class RecurrentActorCritic(ActorCritic):
         logits, value, h = self.step(obs, state, starts)
         actions, logps = [], []
         for part in self.split(logits.float()):
-            dist = torch.distributions.Categorical(logits=part)
+            dist = torch.distributions.Categorical(logits=part / temperature)  # temperature < 1: evaluation only
             a = part.argmax(-1) if deterministic else dist.sample()
             actions.append(a)
             logps.append(dist.log_prob(a))
