@@ -4,17 +4,19 @@ A thesis project: an agent that carries out Terraria tasks given in plain words,
 
 The plan: [docs/Terraria Agent Architecture and Plan.md](docs/Terraria%20Agent%20Architecture%20and%20Plan.md). The full history of experiments and results: [docs/Navigate Progress.md](docs/Navigate%20Progress.md).
 
-## Where it stands (29 October 2026)
+## Where it stands (30 October 2026)
 
-| Success on held-out worlds | `navigate_v5` | `navigate_v4` |
+| Success on held-out worlds (planner with `-plannerbody`) | `navigate_v6` | `navigate_v5` |
 | --- | --- | --- |
-| With Tsunami in a Bottle (1,024 scenarios, 3 runs) | 96.3% | **97.0%** |
-| Without an extra jump (1,024 scenarios, 2 runs) | **87.0%** | 86.9% |
-| Held-out items on routes that need their height (Blizzard, Bundle of Balloons, ...; 1,233) | **90.7%** | 84.7% |
-| Chasm test: 4-72 wide, 70 deep, spikes (routable cells, 9 loadouts) | **88.9%** | 82.5% |
+| With Tsunami in a Bottle (1,024 scenarios, 3 runs) | 96.7% | 96.7% |
+| Without an extra jump (1,024 scenarios, 2 runs) | **87.4%** | 87.0% |
+| Earlier gear: height, gap and main sets (6,000+ scenarios) | **78.3%** | 76.8% |
+| New gear: rocket boots, wings, carpet, climbing gear, ... (all C sets) | **72.0%** | 51.1% |
+| Held-out new items (Spectre Boots, Carpet + Cloud) | **80.7%** | 49.5% |
+| Chasm test with the new items (routable cells) | **89.3%** | 70.8% |
 | Best scripted bot (walk to the target, jump when stuck) | 54% | |
 
-`navigate_v5` is the best model for any equipment: it trains on 14 loadouts (0-3 extra jumps, Hermes Boots) with a description of each loadout's measured abilities, on routes that need their height and reach and on a chasm gym, and uses items it never trained with (Bundle of Balloons: 93% on routes that need its height, against 73% for `navigate_v4`). `navigate_v4`, which trained with the Tsunami half of the time, stays slightly better with it (−0.7 points on the 1,024 set, −1.4 on bending routes). Both train from scratch in 2.5 hours on one PC (30M decisions). All numbers on the planner with per-loadout reach and safe ground (`-plannergear -plannersafeground`).
+`navigate_v6` is the best model: one policy for jump items, Hermes Boots, rocket boots, wings, the Flying Carpet, Tabi, climbing gear and fall items (23 training loadouts, 9 held out), described to it by their measured abilities. It matches `navigate_v5` on everyday routes and uses items it never trained with: Spectre Boots reach 94% of the routes that need their height (`navigate_v5`: 39%). Weak spots: climbing in natural terrain (about 40% of the routes that need it), wings on wide gaps, Hermes Boots without an extra jump. It trains from scratch in 3.3 hours on one PC (40M decisions).
 
 ## Repository
 
@@ -36,7 +38,7 @@ The plan: [docs/Terraria Agent Architecture and Plan.md](docs/Terraria%20Agent%2
 | `tools/terraria_mcp/` | MCP server, launcher, bridge client, benchmarks, profiler; `tools/setup_machine.py` |
 | `docs/` | design documents and progress logs |
 
-Models in the repository (Git LFS): `navigate_v5` (the best), `navigate_v4` (the previous best, slightly better with the Tsunami), `grid_ctrl_10m` (before the line-of-sight waypoint, for the ledge comparison), `gear3_10m` and `nogear2_10m` (equipment, with and without the gear description). The other runs keep their configs, training logs and evaluations; their model files stay on the training PC.
+Models in the repository (Git LFS): `navigate_v6` (the best), `navigate_v5` (the previous best), `navigate_v4` (Tsunami and no gear only), `grid_ctrl_10m` (before the line-of-sight waypoint, for the ledge comparison), `gear3_10m` and `nogear2_10m` (equipment, with and without the gear description). The other runs keep their configs, training logs and evaluations; their model files stay on the training PC.
 
 **The first version** of the project (December 2025: hand-placed training zones, Stable-Baselines3, a streamlit dashboard) was removed on 21 October 2026; it is kept under the git tag `legacy-zones-pipeline` (`git checkout legacy-zones-pipeline`).
 
@@ -59,19 +61,19 @@ From the `Training` folder. Anything that opens a game window needs Steam runnin
 
 ```bash
 # watch the best model on a world it never saw (keys 1-9: camera on a bot)
-python -m navigate.watch --run navigate_v5
-python -m navigate.watch --run navigate_v5 --mode follow                    # it follows your character
-python -m navigate.watch --run navigate_v5 --loadout bundle --set _h59     # unseen gear, routes that need it
+python -m navigate.watch --run navigate_v6
+python -m navigate.watch --run navigate_v6 --mode follow                    # it follows your character
+python -m navigate.watch --run navigate_v6 --loadout bundle --set _h59     # unseen gear, routes that need it
 
 # evaluate on the held-out worlds (headless; sampled actions, as in training)
-python -m navigate.evaluate --run navigate_v5 --per-band 128 --tag big     # the 1,024-scenario set
-python -m navigate.evaluate --run navigate_v5 --set _bend --tag bend       # routes that bend away from the target
-python -m navigate.handmade --run navigate_v5 --repeats 8                  # hand-made ledge and pocket tests
-python -m navigate.chasm --run navigate_v5 --loadouts none tsunami bundle  # the chasm test
+python -m navigate.evaluate --run navigate_v6 --per-band 128 --tag big     # the 1,024-scenario set
+python -m navigate.evaluate --run navigate_v6 --set _bend --tag bend       # routes that bend away from the target
+python -m navigate.handmade --run navigate_v6 --repeats 8                  # hand-made ledge and pocket tests
+python -m navigate.chasm --run navigate_v6 --loadouts none tsunami bundle  # the chasm test
 # (evaluate, watch and handmade use the planner flags the run was trained with)
 
-# train: navigate_v5's settings (13 worlds x 16 bots, 30M steps, about 2.5 hours on an RTX 3060)
-# are in Training/experiments/queue_v5.sh
+# train: navigate_v6's settings (13 worlds x 16 bots, 23 loadouts, 40M steps, about 3.3 hours on an RTX 3060)
+# are in Training/experiments/queue_v6.sh
 ```
 
 Comparing two models: evaluate both on the same fixed scenarios and count the scenarios only one of them solves (McNemar's test); single-run differences under about a point are noise.

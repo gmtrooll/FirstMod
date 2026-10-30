@@ -85,3 +85,31 @@ Steps 1–4 use the existing three action heads, so one training run can cover a
 - One 10M run with the new loadouts added to `gear3`'s, plus a control without them, then the gym and the held-out items.
 - Evaluate on paired scenarios (the same scenarios, the same build) as before.
 - A step is done when the held-out items inside the trained range score within a few points of the training items on routes that need their ability, and the main sets do not drop.
+
+## 5. Grappling hooks: design (Oct 30, before implementing)
+
+Steps 1–4 are in `navigate_v6cand` (Oct 30): rocket boots, wings, carpet, Tabi, climbing gear, horseshoe; slow fall and the gravity potion are not done. Hooks are next. They need a new action, so the first hook model is a new run, or a warm start with a new head.
+
+**The game:**
+- `Player.QuickGrapple` (Player.cs:6910) fires the hook toward the cursor.
+- The bots' cursor is `BotData.AimDirection`, which `BotManagerSystem` turns into `Main.mouseX/Y` around each bot update, and the bridge input already takes `hook` and `aim`.
+- While hooked, `GrappleMovement` (around line 20895) pulls the player (`GetGrapplingForces`) and sets `fallStart` every tick, so a hook also breaks a fall.
+- To read first: range, pull speed and latch count per hook (`Projectile` AI 7, `ProjectileID.Sets.SingleGrappleHook`); what jump does while hooked; which tiles latch (`Main.tileSolid` and platforms; not every tile).
+
+**Action:**
+- A fourth head, `hook`, with 9 values: 0 none; 1–8 fire toward one of 8 directions (45° apart), aimed at the hook's range from the body centre.
+- The aim holds while the hook flies. Jump releases it.
+- With `--init-from`, the new head starts with a strong bias toward 0, so the old policy is unchanged at the start (`init_from` leaves new layers as initialised; set the bias there).
+
+**Inputs:**
+- `hooks_latched` is already a self feature.
+- Add hook range, pull speed and latch count to the gear features, at the end of the float vector so warm starts keep working.
+
+**Planner (hook edges):**
+- From a feet cell, cast 8 rays up to the hook's range. The first latchable tile hit gives an edge to the cell where the pull ends (the body against the tile), costed as the distance at the pull speed.
+- A hooked cell counts as ground to jump from, as wall cells do with climbing gear, and ends a fall.
+- The rays are cheap: 8 per cell, cached in the field as now.
+
+**Routes and gym:** hook sets like the climb sets (routes only hook edges plan), plus gym courses with ceilings and overhangs over chasms, where only a hook crosses.
+
+**Measure first**, as for climbing: a scripted bot through the policy's interface (4-tick decisions, 8 aim directions), to learn which hook ranges and latches the planner may assume.

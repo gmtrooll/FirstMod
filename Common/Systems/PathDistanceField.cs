@@ -179,8 +179,10 @@ namespace FirstMod_Sp.Common.Systems
             bool Clear(int x, int y) => T(x, y) != PathTile.Solid && T(x, y - 1) != PathTile.Solid && T(x, y - 2) != PathTile.Solid;
             bool Full(int x, int y) => T(x, y) == PathTile.Solid && (I(x, y) & InfoPartial) == 0;
             bool ClearOfFull(int x, int y) => !Full(x, y) && !Full(x, y - 1) && !Full(x, y - 2);
-            bool WallSide(int x, int y) => T(x, y) == PathTile.Solid && T(x, y + 1) == PathTile.Solid
-                && (I(x, y) & InfoHurts) == 0 && (I(x, y + 1) & InfoHurts) == 0;
+            // The game's slide check (Player.WallslideMovement): WorldGen.SolidTile beside the body at the feet row and the
+            // row above (full blocks only: no slopes or half blocks). Hurting tiles are not walls to slide on.
+            bool WallTile(int x, int y) => T(x, y) == PathTile.Solid && (I(x, y) & (InfoPartial | InfoHurts)) == 0;
+            bool WallSide(int x, int y) => WallTile(x, y) && WallTile(x, y - 1);
             bool Wall(int x, int y) => wallClimb && T(x, y) != PathTile.Solid && (WallSide(x - 1, y) || WallSide(x + 1, y));
 
             // Per feet cell: traversal cost and whether the body may be there at all.

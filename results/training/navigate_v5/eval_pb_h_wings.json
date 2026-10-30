@@ -1,0 +1,415 @@
+{
+  "policy": "model",
+  "run": "navigate_v5",
+  "obs": "grid=fovea,visibility=exposed,near=1,los=1,gear=1",
+  "deterministic": false,
+  "worlds": [
+    "eval_01",
+    "eval_02"
+  ],
+  "overall": {
+    "n": 49,
+    "success": 0.6327,
+    "died": 0.0816,
+    "mean_win_length": 122.5
+  },
+  "episodes": [
+    {
+      "id": "eval_02_h18:0",
+      "win": true,
+      "died": false,
+      "l": 26,
+      "snag": 1
+    },
+    {
+      "id": "eval_02_h18:5",
+      "win": true,
+      "died": false,
+      "l": 26,
+      "snag": 1
+    },
+    {
+      "id": "eval_02_h18:1",
+      "win": true,
+      "died": false,
+      "l": 29,
+      "snag": 1
+    },
+    {
+      "id": "eval_01_h18:0",
+      "win": true,
+      "died": false,
+      "l": 34,
+      "snag": 3
+    },
+    {
+      "id": "eval_01_h18:4",
+      "win": true,
+      "died": false,
+      "l": 35,
+      "snag": 1
+    },
+    {
+      "id": "eval_02_h18:6",
+      "win": true,
+      "died": false,
+      "l": 39,
+      "snag": 2
+    },
+    {
+      "id": "eval_01_h18:2",
+      "win": true,
+      "died": false,
+      "l": 43,
+      "snag": 4
+    },
+    {
+      "id": "eval_02_h18:4",
+      "win": true,
+      "died": false,
+      "l": 52,
+      "snag": 4
+    },
+    {
+      "id": "eval_01_h18:1",
+      "win": true,
+      "died": false,
+      "l": 26,
+      "snag": 1
+    },
+    {
+      "id": "eval_02_h18:3",
+      "win": true,
+      "died": false,
+      "l": 60,
+      "snag": 6
+    },
+    {
+      "id": "eval_02_h18:19",
+      "win": true,
+      "died": false,
+      "l": 79,
+      "snag": 7
+    },
+    {
+      "id": "eval_01_h18:3",
+      "win": true,
+      "died": false,
+      "l": 37,
+      "snag": 2
+    },
+    {
+      "id": "eval_01_h18:8",
+      "win": true,
+      "died": false,
+      "l": 81,
+      "snag": 3
+    },
+    {
+      "id": "eval_02_h18:14",
+      "win": true,
+      "died": false,
+      "l": 83,
+      "snag": 2
+    },
+    {
+      "id": "eval_02_h18:8",
+      "win": true,
+      "died": false,
+      "l": 88,
+      "snag": 2
+    },
+    {
+      "id": "eval_01_h18:20",
+      "win": false,
+      "died": true,
+      "l": 89,
+      "snag": 3
+    },
+    {
+      "id": "eval_02_h18:18",
+      "win": true,
+      "died": false,
+      "l": 114,
+      "snag": 3
+    },
+    {
+      "id": "eval_02_h18:12",
+      "win": true,
+      "died": false,
+      "l": 120,
+      "snag": 4
+    },
+    {
+      "id": "eval_02_h18:10",
+      "win": true,
+      "died": false,
+      "l": 132,
+      "snag": 4
+    },
+    {
+      "id": "eval_01_h18:9",
+      "win": true,
+      "died": false,
+      "l": 54,
+      "snag": 4
+    },
+    {
+      "id": "eval_02_h18:11",
+      "win": true,
+      "died": false,
+      "l": 151,
+      "snag": 4
+    },
+    {
+      "id": "eval_02_h18:17",
+      "win": false,
+      "died": false,
+      "l": 156,
+      "snag": 4
+    },
+    {
+      "id": "eval_01_h18:14",
+      "win": true,
+      "died": false,
+      "l": 158,
+      "snag": 3
+    },
+    {
+      "id": "eval_02_h18:16",
+      "win": false,
+      "died": false,
+      "l": 160,
+      "snag": 2
+    },
+    {
+      "id": "eval_02_h18:15",
+      "win": false,
+      "died": false,
+      "l": 160,
+      "snag": 2
+    },
+    {
+      "id": "eval_02_h18:7",
+      "win": true,
+      "died": false,
+      "l": 164,
+      "snag": 2
+    },
+    {
+      "id": "eval_02_h18:9",
+      "win": true,
+      "died": false,
+      "l": 88,
+      "snag": 3
+    },
+    {
+      "id": "eval_01_h18:10",
+      "win": true,
+      "died": false,
+      "l": 195,
+      "snag": 2
+    },
+    {
+      "id": "eval_02_h18:13",
+      "win": true,
+      "died": false,
+      "l": 92,
+      "snag": 2
+    },
+    {
+      "id": "eval_02_h18:24",
+      "win": true,
+      "died": false,
+      "l": 248,
+      "snag": 5
+    },
+    {
+      "id": "eval_01_h18:22",
+      "win": false,
+      "died": true,
+      "l": 150,
+      "snag": 4
+    },
+    {
+      "id": "eval_01_h18:12",
+      "win": false,
+      "died": false,
+      "l": 284,
+      "snag": 5
+    },
+    {
+      "id": "eval_02_h18:2",
+      "win": true,
+      "died": false,
+      "l": 307,
+      "snag": 5
+    },
+    {
+      "id": "eval_02_h18:22",
+      "win": false,
+      "died": false,
+      "l": 308,
+      "snag": 9
+    },
+    {
+      "id": "eval_02_h18:21",
+      "win": false,
+      "died": false,
+      "l": 308,
+      "snag": 6
+    },
+    {
+      "id": "eval_02_h18:23",
+      "win": false,
+      "died": false,
+      "l": 308,
+      "snag": 11
+    },
+    {
+      "id": "eval_01_h18:16",
+      "win": true,
+      "died": false,
+      "l": 294,
+      "snag": 3
+    },
+    {
+      "id": "eval_01_h18:18",
+      "win": true,
+      "died": false,
+      "l": 275,
+      "snag": 4
+    },
+    {
+      "id": "eval_01_h18:15",
+      "win": true,
+      "died": false,
+      "l": 231,
+      "snag": 2
+    },
+    {
+      "id": "eval_01_h18:19",
+      "win": false,
+      "died": true,
+      "l": 328,
+      "snag": 6
+    },
+    {
+      "id": "eval_02_h18:20",
+      "win": true,
+      "died": false,
+      "l": 437,
+      "snag": 6
+    },
+    {
+      "id": "eval_01_h18:11",
+      "win": false,
+      "died": false,
+      "l": 284,
+      "snag": 4
+    },
+    {
+      "id": "eval_01_h18:5",
+      "win": false,
+      "died": false,
+      "l": 464,
+      "snag": 16
+    },
+    {
+      "id": "eval_01_h18:21",
+      "win": false,
+      "died": false,
+      "l": 412,
+      "snag": 5
+    },
+    {
+      "id": "eval_01_h18:6",
+      "win": false,
+      "died": false,
+      "l": 512,
+      "snag": 13
+    },
+    {
+      "id": "eval_01_h18:17",
+      "win": false,
+      "died": true,
+      "l": 162,
+      "snag": 2
+    },
+    {
+      "id": "eval_01_h18:13",
+      "win": false,
+      "died": false,
+      "l": 404,
+      "snag": 18
+    },
+    {
+      "id": "eval_01_h18:7",
+      "win": false,
+      "died": false,
+      "l": 124,
+      "snag": 4
+    },
+    {
+      "id": "eval_01_h18:23",
+      "win": false,
+      "died": false,
+      "l": 320,
+      "snag": 5
+    }
+  ],
+  "by_world": {
+    "eval_01": {
+      "n": 24,
+      "success": 0.5,
+      "died": 0.1667,
+      "mean_win_length": 121.9
+    },
+    "eval_02": {
+      "n": 25,
+      "success": 0.76,
+      "died": 0.0,
+      "mean_win_length": 122.9
+    }
+  },
+  "by_band": {
+    "15-30": {
+      "n": 13,
+      "success": 0.6923,
+      "died": 0.0,
+      "mean_win_length": 38.0
+    },
+    "30-60": {
+      "n": 13,
+      "success": 1.0,
+      "died": 0.0,
+      "mean_win_length": 101.0
+    },
+    "60-120": {
+      "n": 23,
+      "success": 0.3913,
+      "died": 0.1739,
+      "mean_win_length": 238.1
+    }
+  },
+  "by_layer": {
+    "cavern": {
+      "n": 27,
+      "success": 0.4074,
+      "died": 0.1481,
+      "mean_win_length": 196.9
+    },
+    "surface": {
+      "n": 4,
+      "success": 1.0,
+      "died": 0.0,
+      "mean_win_length": 99.0
+    },
+    "underground": {
+      "n": 18,
+      "success": 0.8889,
+      "died": 0.0,
+      "mean_win_length": 77.2
+    }
+  }
+}

@@ -174,3 +174,9 @@
 04:42 deadend: rerun of v5pb_10m_s5 pb_h_blizzard_balloon
 04:47 v6 data: reach (missing jumps), climb sets
 05:03 done v6 data
+05:19 v6: start navigate_v6cand
+08:39 v6: training done, scorecard A
+08:49 v6: scorecard B
+09:09 v6: scorecard C (new equipment), navigate_v6cand and navigate_v5
+10:13 navigate_v5 chasm (new) failed
+10:13 done v6

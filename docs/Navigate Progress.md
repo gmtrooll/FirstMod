@@ -850,3 +850,63 @@ Evaluated with `-plannerbody` (tags `pb_*`; `navigate_v5` too), paired per seed.
 - **The kind of failure did not change.** The two arms fail on mostly the same no-gear scenarios (100 and 103 of about 121 shared), and most failures still end below the route. The bot used the channel a little (its first-layer weights grew from zero to about a third of the other channels'), and about 4% of training episodes ended early. Knowing a cell is a dead end does not teach the crossing or the drop.
 - **Continuing 10M steps adds little:** `v5pb` vs `navigate_v5` is +0.2 points overall. Better on the height and gear sets in both seeds; worse on two gap sets. The combined run trains from scratch.
 - `-plannerbody` alone moves `navigate_v5`'s 1,024 set with the Tsunami from 96.3 to 96.7 (the impossible squeeze routes). It stays in.
+
+## Oct 30: navigate_v6 candidate (running)
+
+`Training/experiments/queue_v6.sh`: `navigate_v6cand` trains from scratch, 40M steps, seed 1, on `navigate_v5`'s setup plus:
+- `-plannerbody`;
+- 9 new training loadouts (23 in all): rocket boots, Fledgling Wings, Flying Carpet, Tsunami + rocket boots, Lucky Horseshoe, Aglet + Anklet, Tabi, Climbing Claws, Claws + Tsunami;
+- held out: Spectre Boots, Carpet + Cloud, Tiger Climbing Gear and Tiger + Cloud, plus the earlier five.
+
+Climbing loadouts plan with the wall rule and train on climb sets (`navigate.climb_sets`, `<world>_c<J>g<G>`). About 7% of planned routes need climbing (no gear: 119–180 per training world; eval worlds 256–278).
+
+Loadout weights: Tsunami 5, no gear 6, the two climbing loadouts 2, the others 1. Category episodes (30% on the natural worlds) draw their own loadout, so the shares are lower than the weights suggest. The observation's `wall_slide` capability is now the climbing level (0.5 one item, 1 two).
+
+Scorecard A and B as for the dead-end test (`navigate_v5` has them with `-plannerbody`). C, the new equipment, for both models:
+- main sets per new loadout;
+- height sets `_h18`, `_h30`, `_h36`;
+- gap sets for the new pairs;
+- climb sets `pb_c_*`;
+- the chasm test with the new items.
+
+Review before the start (go, no blocking issues). Points to read the results by:
+- **Clean comparisons within v6:** claws, Tabi, horseshoe, carpet, Aglet + Anklet and Tiger use the same main-set list as no gear; Claws + Tsunami the same as the Tsunami. Claws below no gear on the same list would mean the wall rule's waypoints mislead.
+- **Tiger is not a fair held-out item:** its climbing input is 1.0, and training only shows 0.5. Report it apart.
+- `navigate_v5` never trained on any new item. The informative numbers are v6's held-out items against its trained ones.
+- v6 trains 40M steps against v5's 30M.
+
+Known approximations of the wall rule, left for after the run (fixing them changes the climb sets):
+- **Sloped and half blocks count as walls** (the game's `WorldGen.SolidTile` rejects them).
+- **The game checks the feet row and the row above in mid-air,** the planner the feet row and the row below.
+- **A drop down a cliff face counts as safe,** though the bot must press back toward the face to slide. About a quarter of the no-gear climb rows are descents, and 31–45 are deeper than 25 tiles. Watch deaths with claws against no gear.
+
+### Results: promoted, `navigate_v6cand` is `navigate_v6`
+
+Training took 3.3 hours (40M steps, about 3,200 steps/s), with a win rate of 90–93% at the end. Paired against `navigate_v5`, both with `-plannerbody`, repeats pooled per scenario. The counts are scenarios where v6 did better vs worse:
+
+| Set | `navigate_v6` | `navigate_v5` | v6 vs v5 |
+| --- | --- | --- | --- |
+| 1,024 set, Tsunami / no gear | 96.7 / 87.4 | 96.7 / 87.0 | 21 vs 22 / 45 vs 39 |
+| Bending routes / categories / templates | 95.3 / 94.5 / 95.1 | 94.7 / 93.5 / 95.6 | 44 vs 38 / 49 vs 33 / 4 vs 5 |
+| Hand-made tests | 99.8 | 99.8 | |
+| Earlier gear (B, all) | 78.3 | 76.8 | 614 vs 469 (z 4.4) |
+| — height, held-out loadouts | 92.7 | 90.7 | 66 vs 41 |
+| — gap sets, `gym_02` / natural | 76.6 / 49.4 | 74.5 / 49.4 | 344 vs 245 / 112 vs 112 |
+| New gear (C, all) | 72.0 | 51.1 | 3,808 vs 484; deaths 10.6% vs 20.0% |
+| — height: rocket boots / Tsunami + rockets / wings | 91.1 / 93.4 / 95.9 | 32.2 / 41.6 / 63.3 | |
+| — gap: carpet natural / `gym_02` | 68.3 / 76.7 | 29.5 / 36.8 | |
+| — climb sets: claws / Claws + Tsunami | 58.3 / 82.7 | 48.6 / 78.6 | |
+| Held-out Spectre Boots and Carpet + Cloud (all their sets) | 80.7 | 49.5 | |
+| — Spectre height / Carpet + Cloud gap, natural | 94.4 / 73.2 | 38.9 / 32.7 | |
+| Chasm test, earlier items / new items | 87.3% / 89.3% | 86.7% / 70.8% | |
+
+- **It learned the new gear without losing the old.** Everyday sets are within 0.5 points everywhere: overall 94.0 against 93.6, and the Tsunami loss v5 had against v4 is gone.
+- **The fair held-out items do as well as their trained relatives.** Spectre Boots (rockets + speed 6) beat rocket boots on the gym gaps (81.8 against 67.3). Carpet + Cloud crosses 55 of 68 chasm cells (v5: 33).
+- **The wall rule does not mislead:** on the same main-set list, v6 with claws scores 88.3 against 86.7 with no gear. The Tiger (climbing input 1.0, never seen in training) scores 86.7, the same as no gear.
+- One seed. The new-gear gains (+20 to +50 points per set) are far larger than the seed spread of the dead-end test. Single-set regressions of 5–15 points, especially on the gym, are within it.
+
+**Weak spots** (second review):
+1. **Climbing in natural terrain is barely learned.** On claws climb sets, eval_01 and eval_02 are at 41% and 39% (v5: 39% and 37%), against 95% on `gym_02` (v5: 70%); the 58% overall is a gym gain. Failures are mostly timeouts.
+   - The wall rule has since been corrected to match the game: only full blocks count as walls, checked at the feet row and the row above (`WorldGen.SolidTile`, `Player.WallslideMovement`). Checked on synthetic grids: cliffs and shafts as before, a sloped cliff face no longer climbable. It is built and installed; the climb sets still need regenerating with it.
+2. **Wings on the `gym_02` gap set:** 19.5% won, 46.8% died (v5: 9.6%, 59.9%). Deaths on held-out natural gap sets rose a little: the Bundle from 7.6% to 16.7%, Sandstorm + Balloon + Hermes from 21.3% to 30.3%.
+3. **Hermes Boots without an extra jump got worse:** the chasm test 4 of 16 against 10 of 16 (widths 6–10 all zero), and Balloon + Hermes gym gaps 21.3 against 37.5. With Tsunami + Hermes the gym gaps went up (+11.8). The run-up and take-off again.
