@@ -825,3 +825,28 @@ To build and review:
 5. **Loadouts:** the jump-item set + rocket boots, wings, carpet, horseshoe, Aglet/Anklet, Tabi, climbing gear and combinations; some held out per family. The Tsunami and no gear weighted up.
 6. **Scorecard** with wins, deaths and timeouts per set, the climbing and flight sets, and the dead-end share of failures.
 7. One run from scratch, 30–50M steps, then the reviewer on the raw results.
+
+## Oct 30: the dead-end test (two seeds): no gain, left out
+
+`Training/experiments/queue_deadend.sh`. Both arms continue `navigate_v5` for 10M steps, same setup, two seeds each (4 and 5):
+- `v5de_10m`, `v5de_10m_s5`: the dead-end bit (`-obs deadend=1`), episodes ended after 25 decisions in a dead end (`--dead-end 25`), and `--planner-body`;
+- `v5pb_10m`, `v5pb_10m_s5`: `--planner-body` only.
+
+Evaluated with `-plannerbody` (tags `pb_*`; `navigate_v5` too), paired per seed. The counts are scenarios where the dead-end arm did better vs worse, pooled over both seeds:
+
+| Set | Seed 4 (de / pb %) | Seed 5 | Pooled | `navigate_v5` |
+| --- | --- | --- | --- | --- |
+| 1,024 set, Tsunami | 96.7 / 96.7 | 96.5 / 97.0 | 40 vs 49 | 96.7 |
+| 1,024 set, no gear | 87.6 / 87.6 | 87.2 / 86.9 | 79 vs 65 | 87.0 |
+| Bending routes | 95.4 / 95.6 | 95.6 / 95.3 | 60 vs 53 | 94.7 |
+| Main sets, 5 loadouts | 93.8 / 94.8 | 93.2 / 94.5 | **28 vs 56 (z −3.1)** | 93.4 |
+| Height, held-out loadouts | 92.1 / 91.4 | 93.1 / 91.4 | 121 vs 92 (z 2.0) | 90.7 |
+| Gap sets, natural worlds | 48.8 / 49.6 | 50.8 / 50.1 | 235 vs 237 | 49.4 |
+| Gap sets, `gym_02` | 74.7 / 73.4 | 70.8 / 74.3 | **444 vs 550 (z −3.4)** | 74.5 |
+| `gym_02` crossings, no gear | 80.2 / 69.8 | 79.2 / 82.1 | 59 vs 43 | 76.9 |
+| Chasm test, routable cells | 88.3 / 84.6 | 80.7 / 84.6 | | 86.7 |
+
+- **No gain where dead ends cause the failures** (no gear, natural gap sets). The first seed's gym and chasm gains reversed with the second seed; the seed-4 control was weak on the gym (69.8%, against 82.1% for seed 5's control). A second review computed the same: overall −0.4 ± 0.2 points, and the seeds disagree in sign on most sets.
+- **The kind of failure did not change.** The two arms fail on mostly the same no-gear scenarios (100 and 103 of about 121 shared), and most failures still end below the route. The bot used the channel a little (its first-layer weights grew from zero to about a third of the other channels'), and about 4% of training episodes ended early. Knowing a cell is a dead end does not teach the crossing or the drop.
+- **Continuing 10M steps adds little:** `v5pb` vs `navigate_v5` is +0.2 points overall. Better on the height and gear sets in both seeds; worse on two gap sets. The combined run trains from scratch.
+- `-plannerbody` alone moves `navigate_v5`'s 1,024 set with the Tsunami from 96.3 to 96.7 (the impossible squeeze routes). It stays in.

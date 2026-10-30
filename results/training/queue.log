@@ -161,3 +161,16 @@
 17:39 done sets
 18:06 sets: height sets for train_07-12 again with 250 candidates (as train_01-06)
 18:14 done height sets 250
+20:35 deadend: start v5de_10m
+22:09 deadend: start v5pb_10m
+23:33 deadend: training done, scorecard A
+23:53 v5de_10m pb_bend_r2 failed
+00:05 deadend: scorecard B
+01:13 deadend: done scorecards; sets for the next equipment
+01:52 deadend: second seed (seed 5) of both arms
+04:11 v5pb_10m_s5 pb_h_blizzard_balloon failed
+04:39 done deadend
+04:41 deadend: rerun of v5de_10m pb_bend_r2
+04:42 deadend: rerun of v5pb_10m_s5 pb_h_blizzard_balloon
+04:47 v6 data: reach (missing jumps), climb sets
+05:03 done v6 data
