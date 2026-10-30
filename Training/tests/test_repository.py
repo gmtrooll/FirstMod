@@ -47,8 +47,8 @@ def test_main_scenario_set(path):
     world = path.stem
     assert (REPO / "worlds" / f"{world}.wld").exists(), f"{world}: the scenario set needs its world file in worlds/"
     rows = jsonl(path)
-    if world.startswith("gym_"):  # navigate.gym: the generated set (up to 1200) plus its chasm crossings
-        assert len(rows) >= 1000
+    if world.startswith("gym_"):  # navigate.gym (up to 1200 + chasm crossings) and navigate.climb_gym (small chambers: 933)
+        assert len(rows) >= 900
     else:
         assert len(rows) == 1200
     for key in ("start_x", "start_y", "target_x", "target_y", "path_distance", "band", "layer"):
