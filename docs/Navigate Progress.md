@@ -910,3 +910,57 @@ Training took 3.3 hours (40M steps, about 3,200 steps/s), with a win rate of 90�
    - The wall rule has since been corrected to match the game: only full blocks count as walls, checked at the feet row and the row above (`WorldGen.SolidTile`, `Player.WallslideMovement`). Checked on synthetic grids: cliffs and shafts as before, a sloped cliff face no longer climbable. It is built and installed; the climb sets still need regenerating with it.
 2. **Wings on the `gym_02` gap set:** 19.5% won, 46.8% died (v5: 9.6%, 59.9%). Deaths on held-out natural gap sets rose a little: the Bundle from 7.6% to 16.7%, Sandstorm + Balloon + Hermes from 21.3% to 30.3%.
 3. **Hermes Boots without an extra jump got worse:** the chasm test 4 of 16 against 10 of 16 (widths 6–10 all zero), and Balloon + Hermes gym gaps 21.3 against 37.5. With Tsunami + Hermes the gym gaps went up (+11.8). The run-up and take-off again.
+
+## Oct 30: why climbing in natural terrain fails
+
+**A third of the natural climb routes came from the old wall rule's slopes and half blocks.** Rechecked with the corrected rule (scratch `recheck_climb.py`, planner as in evaluation):
+
+| Climb set | Still planned (v6 / v5) | No longer planned (v6 / v5) |
+| --- | --- | --- |
+| eval_01, claws | 161 (47.2% / 44.1%) | 95 (31.6% / 30.5%) |
+| eval_02, claws | 191 (46.1% / 47.1%) | 87 (24.1% / 16.1%) |
+| eval_01, Claws + Tsunami | 56 (75.0% / 80.4%) | 30 |
+| eval_02, Claws + Tsunami | 93 (72.0% / 67.7%) | 31 |
+| `gym_02`, claws | 264 (94.7% / 69.7%) | 0 |
+| `gym_02`, Claws + Tsunami | 224 (99.6% / 93.3%) | 0 |
+
+- **On the routes that remain, v6 is no better than v5 in natural terrain, which never trained with climbing gear.** In the gym it is (95% against 70%).
+- **v5 solves 44–47% of routes "that need climbing"** without the skill. The base planner misses moves the bot can make, so these sets are diluted. It is the same gap as the start routes the planner calls unreachable (47.5% solved, Oct 29).
+
+**What goes wrong** (`navigate_v6`, claws, eval_01 + eval_02, recorded on the corrected build: 36.1%; `results/training/navigate_v6/failures_climb_claws/`):
+- 136 of 319 failures have no route under the corrected rule. These are the artefacts.
+- Of the rest: 88 fell below the route, 33 stuck below a climb, 30 wandering.
+- **In the pictures the route climbs a single wall** (10–40 tiles), and the bot reaches its foot and makes a tangle of short attempts without getting up. A single wall is the hard case of the climbing test: it needs 3–4 decisions of jump hold, and pressing back toward the wall after every wall jump. The gym's climbs are shafts and course walls, which v6 solves.
+
+**Proposed fix:** practice for single walls, the skill no training scenario asked for often enough. Climb routes were about 1% of v6's episodes, most of them shafts. A climbing gym (`navigate.gym` courses with a single wall of 8–60 tiles between a floor and a ledge, open on one side, plus shafts 2–6 wide, mirrored), its climb sets, and a higher weight for the climbing loadouts. The climb sets were regenerated with the corrected rule (Oct 30).
+
+## Oct 30: a climbing gym teaches single walls, not natural climbing
+
+`navigate.climb_gym`:
+- `gym_03` (training) and `gym_04` (held out) are rock worlds like the chasm gyms, with 354 courses each in three bands.
+- 60% of the courses are a single wall 8–60 tiles high between a lower floor and an upper ledge, mirrored at random. 40% are a shaft 2–6 wide and 10–60 deep.
+- About half of their planned routes need climbing: 1,774 of 3,600 for claws.
+
+`v6cg_10m` (`Training/experiments/queue_climbgym.sh`) is `navigate_v6` continued 10M steps with `gym_03` as a 14th world and the climbing loadouts' weight raised from 2 to 6. Evaluated against `navigate_v6` on the climb sets regenerated with the corrected wall rule. One seed, no control: only a large natural gain was to count (8–10 points).
+
+| Climb set | v6cg_10m | `navigate_v6` | Paired (better vs worse) |
+| --- | --- | --- | --- |
+| `gym_04` (held out), claws | **98.3** | 55.5 | 782 vs 4 (z 27.8) |
+| `gym_04`, Claws + Tsunami | 98.0 | 94.4 | 75 vs 13 |
+| `gym_02`, claws | 100.0 | 90.9 | 24 vs 0 |
+| **eval_01 + eval_02, claws** | **44.1** | 40.2 | 39 vs 22 (z 2.2) |
+| eval_01 + eval_02, Claws + Tsunami | 73.2 | 68.3 | 14 vs 6 |
+| eval_01 + eval_02, Tiger / Tiger + Cloud (held out) | 47.1 / 47.1 | 45.7 / 50.6 | 28 vs 22 / 8 vs 14 |
+| Main set, claws | 89.1 | 87.9 | 8 vs 5 |
+| 1,024 set, Tsunami / no gear (1 run) | 96.1 / 88.1 | 96.9 / 87.6 | 14 vs 22 / 22 vs 17 |
+
+- **Single walls are learned and transfer to new gym courses** (55% → 98%), so the skill itself is not the obstacle.
+- **Natural climbing moves by about 4 points,** below the bar.
+- **Steps alone do nothing for it:** `navigate_v6` at 40M against its 30M checkpoint is 40.2 against 40.6 on the natural claws set (and 90.9 against 99.2 on `gym_02`).
+
+**The remaining natural failures** (v6cg_10m, claws; `results/training/v6cg_10m/failures_climb_claws/`, 243 scenarios):
+- 121 fell below the route, 42 wandering, 34 stuck below a climb.
+- In the pictures the bot no longer fails at the wall. It loses the route before it: off a ledge or an air crossing, into a lower cave or floor, and then flounders there.
+- Natural climb routes mix a climb with ledges and air crossings. With the wall rule, a cell beside a wall also anchors sideways air moves (it counts as ground for the air gap). A wall jump does push the player 3 px/tick sideways, so this is roughly right, but it makes the planner more generous in the air near walls.
+- Next to check: how often climb routes contain long air segments, and the bot's success on routes that are pure climbs against climbs with crossings.
+- `v6cg_10m` is not promoted: its everyday sets are within noise of `navigate_v6`, and the gain is in gyms.

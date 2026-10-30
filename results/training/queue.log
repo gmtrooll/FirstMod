@@ -180,3 +180,12 @@
 09:09 v6: scorecard C (new equipment), navigate_v6cand and navigate_v5
 10:13 navigate_v5 chasm (new) failed
 10:13 done v6
+10:21 climb sets again with the corrected wall rule
+10:32 done climb sets 2
+10:33 climbgym: build gym_03 and its sets
+10:33 climbgym main set failed
+10:34 climbgym: build gym_03 and its sets
+11:08 climbgym: start v6cg_10m
+12:01 climbgym: evaluations
+12:12 v6cg_10m cg4_c_claws_tsunami failed
+12:18 done climbgym
