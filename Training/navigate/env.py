@@ -109,6 +109,14 @@ def loadout_scenarios(world: str, name: str, height: bool = False, gap: bool = F
             s["id"] = f"{world}{suffix}:{i}"
             s["loadout"] = code
             out.append(s)
+    # climbing gear: routes only the wall rule plans (navigate.climb_sets), with the gap sets
+    if gap and LOADOUT_ROWS.get(name, {}).get("climb", 0) > 0:
+        suffix = f"_c{jump}g{gap_tiles}"
+        require_set(world, suffix, "navigate.climb_sets", name)
+        for i, s in enumerate(scenario_files.load(world, suffix)):
+            s["id"] = f"{world}{suffix}:{i}"
+            s["loadout"] = code
+            out.append(s)
     return out
 DONE, WIN, DIED, TIMEOUT, NEW_EPISODE, DEAD_END = 1, 2, 4, 8, 16, 32  # DEAD_END: -envdeadend ended it
 BANDS = ["5-15", "15-30", "30-60", "60-120"]
@@ -191,7 +199,8 @@ class ScenarioSource:
 
     def __init__(self, world: str, curriculum: Curriculum, rng: random.Random, fixed_list: list = None,
                  replay: float = 0.0, stats: dict = None, loadouts: list = None, physics: bool = False, detour: float = 0.0,
-                 categories: float = 0.0, height: bool = False, gap: bool = False, category_gear: bool = False):
+                 categories: float = 0.0, height: bool = False, gap: bool = False, category_gear: bool = False,
+                 loadout_weights: dict = None):
         self.world = world
         self.detour = detour
         self.categories = categories
@@ -215,6 +224,8 @@ class ScenarioSource:
         self.stats = stats if stats is not None else {}
         # One scenario set per equipment variant; an episode first picks a variant uniformly, then a band.
         self.sets = []
+        # loadout_weights: name -> relative share of the episodes (default 1 each), e.g. more for the Tsunami and no gear
+        self.set_weights = [float((loadout_weights or {}).get(n, 1.0)) for n in (loadouts or ["tsunami"])] if loadout_weights else None
         for name in loadouts or ["tsunami"]:
             rows = loadout_scenarios(world, name, height=height, gap=gap) if fixed_list is None else []
             # Scenarios the movement graph cannot reach are kept: the graph still misses some moves (95.9% of the
@@ -231,7 +242,10 @@ class ScenarioSource:
             s = self.fixed[self.fixed_pos % len(self.fixed)]
             self.fixed_pos += 1
             return s
-        by_band = self.sets[self.rng.randrange(len(self.sets))] if len(self.sets) > 1 else self.by_band
+        if len(self.sets) > 1:
+            by_band = self.rng.choices(self.sets, weights=self.set_weights)[0] if self.set_weights else self.sets[self.rng.randrange(len(self.sets))]
+        else:
+            by_band = self.by_band
         band = self.curriculum.pick_band(self.rng)
         pool = by_band[band]
         if self.categories > 0 and self.by_category.get(band) and self.rng.random() < self.categories:
@@ -280,7 +294,7 @@ class NavigateVecEnv(VecEnv):
                  reward: RewardConfig = None, curriculum: Curriculum = None, seed: int = 0, fixed_scenarios: dict = None,
                  games: GameManager = None, launch_timeout: float = 300, mode: str = "server", extra_args: list = None,
                  replay: float = 0.0, loadouts: list = None, graph_dir: str = None, detour: float = 0.0, categories: float = 0.0,
-                 height: bool = False, gap: bool = False, category_gear: bool = False):
+                 height: bool = False, gap: bool = False, category_gear: bool = False, loadout_weights: dict = None):
         """graph_dir: physics movement graphs (navigate.movegraph); the progress reward then uses physics route
         distances (option C), only physically reachable scenarios are used, and time limits follow physics times."""
         """mode "client" launches game windows instead of headless servers (for watching; see navigate.watch)."""
@@ -291,6 +305,7 @@ class NavigateVecEnv(VecEnv):
         self.height = height
         self.gap = gap
         self.category_gear = category_gear
+        self.loadout_weights = loadout_weights
         self.loadouts = loadouts or ["tsunami"]
         self.physics = graph_dir is not None
         self.reward_cfg = reward or RewardConfig()
@@ -425,7 +440,8 @@ class NavigateVecEnv(VecEnv):
         fixed = fixed_scenarios.get(world) if fixed_scenarios else None
         source = ScenarioSource(world, self.curriculum, self.rng, fixed, replay=self.replay, stats=self.scenario_stats,
                                 loadouts=self.loadouts, physics=self.physics, detour=self.detour, categories=self.categories,
-                                height=self.height, gap=self.gap, category_gear=self.category_gear)
+                                height=self.height, gap=self.gap, category_gear=self.category_gear,
+                                loadout_weights=self.loadout_weights)
         server = Server(world, conn, bots, obs_bytes, spec, source)
         server.version = version
         if version < 2 and any(loadout_code(n) != 1 for n in self.loadouts):

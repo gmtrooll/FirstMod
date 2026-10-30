@@ -122,6 +122,8 @@ def main():
     p.add_argument("--planner-gear", action="store_true", help="planner air gap and safe fall per loadout (-plannergear; Training/loadouts.json)")
     p.add_argument("--planner-safe-ground", action="store_true", help="planner jumps only from ground the body may stand on (-plannersafeground)")
     p.add_argument("--gap", action="store_true", help="also train each loadout on its <world>_j<J>g<G> sets (routes needing more than a 5-tile air gap)")
+    p.add_argument("--loadout-weights", default="", help="relative episode shares per loadout, e.g. tsunami:3,none:3 "
+                   "(the others 1)")
     p.add_argument("--planner-body", action="store_true", help="planner drops keep one clear side column (-plannerbody: "
                    "the squeeze fix of Oct 20)")
     p.add_argument("--dead-end", type=int, default=0, help="end an episode after this many decisions in a row where the "
@@ -149,6 +151,7 @@ def main():
                                              # physics distances drop in one step when a jump lands: no 3-tile cap
                                              max_progress_per_step=60.0 if args.physics_reward else 3.0),
                          loadouts=args.loadouts.split(","), height=args.height, gap=args.gap, category_gear=args.category_gear,
+                         loadout_weights={k: float(v) for k, v in (w.split(":") for w in args.loadout_weights.split(",") if w)} or None,
                          extra_args=planner_args(args.planner_gear, args.planner_safe_ground, args.planner_body)
                          + (["-envdeadend", str(args.dead_end)] if args.dead_end else []),
                          graph_dir=str(Path(__file__).resolve().parents[1] / "movegraphs") if args.physics_reward else None)

@@ -457,7 +457,7 @@ namespace FirstMod_Sp.Common.Observation
             o[f++] = B(p.rocketBoots > 0);
             o[f++] = B(p.dashType > 0);
             o[f++] = B(p.carpet);
-            o[f++] = B(p.spikedBoots > 0);
+            o[f++] = Clip(p.spikedBoots / 2f, 0, 1);  // climbing: 0.5 one item (wall slide), 1 two (cling)
             o[f++] = B(p.autoJump);
             o[f++] = B(p.noFallDmg || p.wingsLogic > 0);
             o[f++] = p.extraFall / 30f;

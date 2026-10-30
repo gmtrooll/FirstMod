@@ -29,10 +29,18 @@ def main():
     p.add_argument("--worlds", nargs="+", required=True)
     p.add_argument("--port", type=int, default=7896)
     p.add_argument("--planner-safe-ground", action="store_true", help="plan as training with --planner-safe-ground does")
+    p.add_argument("--add-missing", action="store_true", help="keep the jumps already in <world>_reach.json and add only the "
+                   "missing ones (evaluation lists for a loadout come from these numbers: earlier results stay comparable)")
     args = p.parse_args()
-    jumps = sorted({r["jump_tiles"] for r in LOADOUT_ROWS.values()} - {6, 13})
+    all_jumps = sorted({r["jump_tiles"] for r in LOADOUT_ROWS.values()} - {6, 13})
     games = GameManager()
     for world in args.worlds:
+        path = SCENARIO_DIR / f"{world}_reach.json"
+        old = json.loads(path.read_text()) if args.add_missing and path.exists() else {}
+        jumps = [j for j in all_jumps if str(j) not in old]
+        if not jumps:
+            print(world, "nothing missing", flush=True)
+            continue
         rows = load(world, "")
         pairs = ", ".join(f"new[] {{ {s['start_x']}, {s['start_y']}, {s['target_x']}, {s['target_y']} }}" for s in rows)
         name = f"reach_{world}"
@@ -41,7 +49,8 @@ def main():
             out = games.call(name, "execute", timeout=3600, code=CODE.format(pairs=pairs, jumps=", ".join(map(str, jumps))))["result"]
         finally:
             games.stop(name)
-        (SCENARIO_DIR / f"{world}_reach.json").write_text(json.dumps(out))
+        out = {**old, **out}
+        path.write_text(json.dumps(out))
         print(world, {j: sum(1 for d in v if d >= 5) for j, v in out.items()}, f"of {len(rows)}", flush=True)
 
 
