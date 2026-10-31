@@ -1010,3 +1010,22 @@ A likely cause, not yet tested: the planner's route over a chasm is a flat line 
 - Limits (review): only the anchor's own column is checked for a ceiling, so a take-off under an overhang beside an open chasm still crosses flat; not meant to be combined with `-plannerstrictgap`.
 
 **The test** (`queue_lift.sh`): `v7l_10m` = `v6cg_10m`'s recipe (navigate_v6 + 10M steps, `gym_03`, seed 2) plus `--planner-lift`, so `v6cg_10m` is the control. Decision rule fixed before the results: keep the rule if wings or rocket boots win at least 10% on `gym_02` chasms 20+ wide and in the chasm test (from about 0); drop it if the 1,024 sets, the Tsunami gap set or claws climbing drop more than 1 point. Also: `v6cg_10m` evaluated with the lift planner (`evaluate --planner-lift`), to tell the waypoints alone from training on them.
+
+**Result: dropped** (`v7l_10m` vs `v6cg_10m`, and vs `navigate_v6`; scratch `compare_lift.py`). Wins on the gap sets, paired per scenario:
+
+| Set | v7l_10m (lift) | v6cg_10m (control) | navigate_v6 |
+| --- | --- | --- | --- |
+| Wings, `gym_02` | 21.4 | 13.0 | 19.5 |
+| Rocket boots, `gym_02` | 51.6 | 62.2 | 67.3 |
+| Spectre (held out), `gym_02` | 51.7 | 77.0 | 81.8 |
+| Carpet (rule unchanged), `gym_02` | 98.8 | 87.4 | 76.7 |
+| 1,024 set, Tsunami / no gear | 96.3 / 89.0 | 96.1 / 88.1 | |
+| Climb claws (corrected sets) | 63.6 | 65.3 | |
+
+- Chasm test: wings 1 of 4 at width 20 and none wider (v6: 2 of 4 at 16, 1 of 4 at 18); rocket boots and Spectre fall from 4 of 4 to 1-3 of 4 at 20-28.
+- The pre-registered rule says drop: claws climbing fell 1.7 points, and wings did not reach 10% at 20+ in the chasm test.
+- Wings, the target, are no better than `navigate_v6`: the lift run mostly made up for its control's own drop. Lift routes without lift training changed nothing for the control (13.9 vs 13.0).
+- The rule hurts rising flight that does not glide: rocket boots and the held-out Spectre Boots lose 16-30 points against `navigate_v6` on `gym_02`, beyond the run-to-run spread. Climbing 15 tiles first is the wrong route shape for them (that the cause is rocket time spent on the climb is a guess).
+- **Run-to-run noise on `gym_02`'s flight sets is 5-12 points** (carpet, whose rule did not change: 76.7, 87.4, 98.8 in three runs). Single-seed differences there below about 12 points are unresolved; the sign test's z counts scenarios, not runs.
+- `v6cg_10m` (the climbing-gym fine-tune) is not clearly better than `navigate_v6` either: carpet up, wings, rocket and Spectre down 4-7 points on `gym_02`.
+- The code stays behind `-plannerlift` (off). Next: grappling hooks, starting from `navigate_v6` (review).

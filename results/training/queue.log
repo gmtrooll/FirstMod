@@ -191,3 +191,8 @@
 12:18 done climbgym
 12:28 temperature test on navigate_v6
 12:39 done temperature test
+03:09 lift: start v7l_10m
+04:09 lift: evaluations
+04:42 lift s3: start v7l_10m_s3
+04:49 v7l_10m_s3 failed
+04:53 done lift
