@@ -998,3 +998,15 @@ One suspect: the evaluation samples every decision, and a 25-tile flight needs j
 **The bots fly low.** The recorded deaths (median per width group) take off at the edge, rise only 2–6 tiles above the floor (the scripted bot: 17), and get as far as the far wall: 14, 17, 22 and 28 tiles out for chasms 10–14, 15–19, 20–24 and 25–29 wide. So they glide into the far wall below its rim; landing floors are up to 10 tiles higher.
 
 A likely cause, not yet tested: the planner's route over a chasm is a flat line at take-off height (air moves along a row, within the gap of an anchor), so the waypoints point straight across. For a bottle hop that is right. With wings the way is up first, then a glide, and the bot follows the waypoints and never climbs. To test: a planner rule that makes flight loadouts cross from a higher row (or costs low air moves more), on the wings gap sets.
+
+## Oct 31: the lift rule (wide crossings climb first)
+
+**The planner's route was flat.** On a synthetic chasm (scratch `route_chasm.py`) the planner crossed 12-28 wide chasms with wings (jump 18, gap 15) at take-off height, and 30 wide with rocket boots: any cell within the gap of an anchor in the same row allows a sideways move, and the take-off row has anchors on both edges.
+
+**The rule** (`-plannerlift`, `train --planner-lift`; with `-plannergear`): a loadout with `lift_tiles` (wings 9, rocket boots 15, Tsunami + rocket 18, Spectre 15: half the jump height) gets an air gap per anchor that ramps from 5 at its ground to the full gap at `lift_tiles` above it. Where a ceiling stops the climb lower (height + headroom < `lift_tiles`), the full gap applies: the flight presses on along the ceiling. Bottle jumps and the Flying Carpet (which hovers level) are unchanged.
+- Synthetic chasms: the route now climbs at the edge (20 wide: 5 tiles, 25: 8, 28: 9), then glides down across.
+- Gap-set routes, with the rule vs without: `gym_02` loses none and its flight routes get 15-29% longer; natural worlds lose 0-4 per set (wings: 4 of 56 on `train_01`, 3 of 62 on `train_05`, 0 of 97 on `eval_01`). Without the ceiling exception, 12 of 56 were lost on `train_01`, all under low jagged cave roofs.
+- No other set can change: the ramp's minimum is 5, the gap they were generated with.
+- Limits (review): only the anchor's own column is checked for a ceiling, so a take-off under an overhang beside an open chasm still crosses flat; not meant to be combined with `-plannerstrictgap`.
+
+**The test** (`queue_lift.sh`): `v7l_10m` = `v6cg_10m`'s recipe (navigate_v6 + 10M steps, `gym_03`, seed 2) plus `--planner-lift`, so `v6cg_10m` is the control. Decision rule fixed before the results: keep the rule if wings or rocket boots win at least 10% on `gym_02` chasms 20+ wide and in the chasm test (from about 0); drop it if the 1,024 sets, the Tsunami gap set or claws climbing drop more than 1 point. Also: `v6cg_10m` evaluated with the lift planner (`evaluate --planner-lift`), to tell the waypoints alone from training on them.
