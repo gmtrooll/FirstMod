@@ -27,6 +27,8 @@ namespace FirstMod_Sp.Common.Env
             public int Code, JumpTiles, AirGapTiles = NavigateEnv.MaxAirGapTiles, SafeFallTiles = NavigateEnv.MaxSafeFallTiles;
             /// <summary>Climbing gear: 0 none, 1 one item (wall slide), 2 two items or Tiger Climbing Gear (cling).</summary>
             public int Climb;
+            /// <summary>Rising flight: height above the ground from which the full air gap applies (0 = none; -plannerlift).</summary>
+            public int LiftTiles;
             public string Name;
             public int[] Items = Array.Empty<int>();
             public float[] Features = new float[FeatureCount];
@@ -49,6 +51,7 @@ namespace FirstMod_Sp.Common.Env
                         if (o["air_gap_tiles"] != null) e.AirGapTiles = (int)o["air_gap_tiles"];
                         if (o["safe_fall_tiles"] != null) e.SafeFallTiles = (int)o["safe_fall_tiles"];
                         if (o["climb"] != null) e.Climb = (int)o["climb"];
+                        if (o["lift_tiles"] != null) e.LiftTiles = (int)o["lift_tiles"];
                         var items = new List<int>();
                         foreach (var n in o["items"] ?? new JArray()) {
                             if (!ItemID.Search.TryGetId((string)n, out int id)) throw new ArgumentException($"loadout {e.Name}: unknown item {n}");

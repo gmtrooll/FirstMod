@@ -126,6 +126,8 @@ def main():
                    "(the others 1)")
     p.add_argument("--planner-body", action="store_true", help="planner drops keep one clear side column (-plannerbody: "
                    "the squeeze fix of Oct 20)")
+    p.add_argument("--planner-lift", action="store_true", help="rising flight (lift_tiles in loadouts.json) crosses wide gaps "
+                   "from higher up (-plannerlift: Oct 31, wings flew low on flat chasm routes)")
     p.add_argument("--dead-end", type=int, default=0, help="end an episode after this many decisions in a row where the "
                    "route field has no route to the target (-envdeadend; 0 = off)")
     p.add_argument("--init-from", default=None, help="start from another run's weights: RUN or RUN/checkpoint.pt (new inputs "
@@ -152,7 +154,7 @@ def main():
                                              max_progress_per_step=60.0 if args.physics_reward else 3.0),
                          loadouts=args.loadouts.split(","), height=args.height, gap=args.gap, category_gear=args.category_gear,
                          loadout_weights={k: float(v) for k, v in (w.split(":") for w in args.loadout_weights.split(",") if w)} or None,
-                         extra_args=planner_args(args.planner_gear, args.planner_safe_ground, args.planner_body)
+                         extra_args=planner_args(args.planner_gear, args.planner_safe_ground, args.planner_body, args.planner_lift)
                          + (["-envdeadend", str(args.dead_end)] if args.dead_end else []),
                          graph_dir=str(Path(__file__).resolve().parents[1] / "movegraphs") if args.physics_reward else None)
     log = ProgressLog(run_dir, env)

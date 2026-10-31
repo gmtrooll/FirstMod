@@ -37,6 +37,7 @@ def test_loadout_table():
         if len(r["features"]) == 6:
             assert r["air_gap_tiles"] >= 1 and r["safe_fall_tiles"] >= 25, r["name"]
         assert r.get("climb", 0) in (0, 1, 2), r["name"]  # Oct 30: 1 wall slide, 2 cling (Tiger Climbing Gear)
+        assert 0 <= r.get("lift_tiles", 0) <= r["jump_tiles"], r["name"]  # Oct 31: rising flight (-plannerlift)
 
 
 MAIN_SETS = sorted(p for p in SCENARIOS.glob("*.jsonl") if "_" not in p.stem[p.stem.index("_") + 1:])

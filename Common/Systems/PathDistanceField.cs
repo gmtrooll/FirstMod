@@ -153,10 +153,16 @@ namespace FirstMod_Sp.Common.Systems
         /// counted from the last of them (Player.WallslideMovement: the slide resets fallStart; a jump while sliding
         /// is a full jump). Measured by navigate.climb_measure (Oct 29): single walls and shafts are climbable, a
         /// 60-tile slide is safe.</param>
+        /// <param name="liftTiles">Rising flight (wings, rocket boots; 0 = off): an anchor's air gap grows from
+        /// lowGapTiles at its ground to maxAirGapTiles at liftTiles above it (or where a ceiling stops the climb lower),
+        /// so a wide crossing in the open starts with a climb.
+        /// Without it the route over a chasm is a flat line at take-off height (any width up to twice the gap), and
+        /// the bot following it flew low into the far wall (Oct 30: navigate_v6 rose 2-6 tiles with wings, a scripted
+        /// flight 17, and crossed no chasm 20 or wider).</param>
         public static PathDistanceField Build(Func<int, int, PathTile> tileAt, float targetTileX, float targetTileY,
             int radius, int maxJumpTiles, float goalRadiusTiles, int maxAirGapTiles = int.MaxValue,
             Func<int, int, ushort> infoAt = null, int maxSafeFallTiles = int.MaxValue, bool consistentBody = false,
-            bool safeGround = false, bool strictGap = false, bool wallClimb = false)
+            bool safeGround = false, bool strictGap = false, bool wallClimb = false, int liftTiles = 0, int lowGapTiles = 5)
         {
             int size = radius * 2 + 1;
             int originX = (int)Math.Floor(targetTileX) - radius;
@@ -294,30 +300,42 @@ namespace FirstMod_Sp.Common.Systems
                 return Within(x, y) || T(x - 1, y) != PathTile.Solid && Within(x - 1, y) || T(x + 1, y) != PathTile.Solid && Within(x + 1, y);
             }
 
-            // Per cell: horizontal distance (same row) to the nearest passable cell within jump height of the ground
-            // (strictGap: the nearest cell the player can stay in).
+            // Per cell: whether a sideways move through it is within the air gap of a passable cell (same row) within
+            // jump height of the ground (strictGap: a cell the player can stay in). With liftTiles the gap of each such
+            // anchor depends on its height above the ground.
             bool Anchor(int x, int y, int i) => strictGap
                 ? heightAboveGround[i] == 0 || (I(x, y) & (InfoWater | InfoHoney | InfoWeb)) != 0
                 : Jumpable(i);
-            var nearJumpable = new int[n];
-            Array.Fill(nearJumpable, int.MaxValue);
-            if (maxAirGapTiles != int.MaxValue)
+            // Headroom: clear tiles above the head (same column; above the field counts as clear). Where a ceiling stops
+            // the climb below liftTiles, the flight presses on along it: the full gap. Only the anchor's own column is
+            // looked at: a take-off under an overhang beside an open chasm still crosses flat. Not meant for strictGap
+            // (its anchors stand on the ground, so every gap would be lowGapTiles).
+            var headroom = new int[n];
+            if (liftTiles > 0)
+                for (int x = 0; x < size; x++)
+                    for (int y = 0; y < size; y++)
+                        headroom[y * size + x] = y >= 3 && T(x, y - 3) == PathTile.Solid ? 0 : y == 0 ? int.MaxValue / 2 : headroom[(y - 1) * size + x] + 1;
+            int GapOf(int i) => liftTiles <= 0 || lowGapTiles >= maxAirGapTiles || heightAboveGround[i] + headroom[i] < liftTiles ? maxAirGapTiles
+                : lowGapTiles + (maxAirGapTiles - lowGapTiles) * Math.Min(heightAboveGround[i], liftTiles) / liftTiles;
+            var inGap = new bool[n];
+            if (maxAirGapTiles == int.MaxValue) Array.Fill(inGap, true);
+            else
             {
                 for (int y = 0; y < size; y++)
                 {
-                    int last = int.MinValue / 2;
+                    int reach = int.MinValue / 2;
                     for (int x = 0; x < size; x++)
                     {
                         int i = y * size + x;
-                        if (Passable(x, y) && Anchor(x, y, i)) last = x;
-                        nearJumpable[i] = x - last;
+                        if (Passable(x, y) && Anchor(x, y, i)) reach = Math.Max(reach, x + GapOf(i));
+                        inGap[i] = x <= reach;
                     }
-                    last = int.MaxValue / 2;
+                    reach = int.MaxValue / 2;
                     for (int x = size - 1; x >= 0; x--)
                     {
                         int i = y * size + x;
-                        if (Passable(x, y) && Anchor(x, y, i)) last = x;
-                        nearJumpable[i] = Math.Min(nearJumpable[i], last - x);
+                        if (Passable(x, y) && Anchor(x, y, i)) reach = Math.Min(reach, x - GapOf(i));
+                        inGap[i] |= x >= reach;
                     }
                 }
             }
@@ -360,7 +378,7 @@ namespace FirstMod_Sp.Common.Systems
                     int dx = idx % size, dy = idx / size;
 
                     // p left/right of d: horizontal edge p -> d, through air only near jumpable ground.
-                    if (maxAirGapTiles == int.MaxValue || nearJumpable[idx] <= maxAirGapTiles)
+                    if (inGap[idx])
                     {
                         TryRelax(dx - 1, dy);
                         TryRelax(dx + 1, dy);

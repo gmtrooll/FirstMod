@@ -492,6 +492,7 @@
   "jump_tiles": 30,
   "air_gap_tiles": 17,
   "safe_fall_tiles": 25,
+  "lift_tiles": 15,
   "features": [
    6.13,
    30.03,
@@ -518,6 +519,7 @@
   "jump_tiles": 18,
   "air_gap_tiles": 15,
   "safe_fall_tiles": 999,
+  "lift_tiles": 9,
   "features": [
    18.36,
    18.36,
@@ -571,6 +573,7 @@
   "jump_tiles": 36,
   "air_gap_tiles": 21,
   "safe_fall_tiles": 25,
+  "lift_tiles": 18,
   "features": [
    6.13,
    36.98,
@@ -703,6 +706,7 @@
   "jump_tiles": 30,
   "air_gap_tiles": 17,
   "safe_fall_tiles": 25,
+  "lift_tiles": 15,
   "features": [
    6.13,
    30.03,

@@ -42,16 +42,17 @@ LOADOUT_TABLE = Path(__file__).resolve().parents[1] / "loadouts.json"
 LOADOUT_ROWS = {r["name"]: r for r in json.loads(LOADOUT_TABLE.read_text())} if LOADOUT_TABLE.exists() else {}
 
 
-def planner_args(gear: bool = False, safe_ground: bool = False, body: bool = False) -> list:
-    """Server flags for the planner options (NavigateEnv: -plannergear, -plannersafeground, -plannerbody)."""
-    return (["-plannergear"] if gear else []) + (["-plannersafeground"] if safe_ground else []) + (["-plannerbody"] if body else [])
+def planner_args(gear: bool = False, safe_ground: bool = False, body: bool = False, lift: bool = False) -> list:
+    """Server flags for the planner options (NavigateEnv: -plannergear, -plannersafeground, -plannerbody, -plannerlift)."""
+    return ((["-plannergear"] if gear else []) + (["-plannersafeground"] if safe_ground else []) + (["-plannerbody"] if body else [])
+            + (["-plannerlift"] if lift else []))
 
 
-def run_planner_args(config: dict, gear: bool = False, safe_ground: bool = False, body: bool = False) -> list:
+def run_planner_args(config: dict, gear: bool = False, safe_ground: bool = False, body: bool = False, lift: bool = False) -> list:
     """The planner a run was trained with (its config.json), plus any option asked for on the command line. Every tool
     that runs a trained model uses this, so a new planner option cannot be forgotten in one of them."""
     return planner_args(gear or config.get("planner_gear", False), safe_ground or config.get("planner_safe_ground", False),
-                        body or config.get("planner_body", False))
+                        body or config.get("planner_body", False), lift or config.get("planner_lift", False))
 
 
 def loadout_code(name: str) -> int:

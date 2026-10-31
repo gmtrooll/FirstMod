@@ -146,6 +146,8 @@ def main():
                    "also for runs trained without it")
     p.add_argument("--planner-body", action="store_true", help="planner drops keep one clear side column (-plannerbody), "
                    "also when the run trained without it")
+    p.add_argument("--planner-lift", action="store_true", help="rising flight crosses wide gaps from higher up (-plannerlift), "
+                   "also for runs trained without it")
     p.add_argument("--record", action="store_true", help="servers write failed episodes (path + planned route) to failures_<world>.jsonl")
     args = p.parse_args()
 
@@ -167,7 +169,7 @@ def main():
         for old in run_dir.glob("failures_*.jsonl"):
             old.unlink()
         extra = ["-envrecord", str(run_dir / "failures")]
-    extra += run_planner_args(config, args.planner_gear, args.planner_safe_ground, args.planner_body)
+    extra += run_planner_args(config, args.planner_gear, args.planner_safe_ground, args.planner_body, args.planner_lift)
     env = NavigateVecEnv(args.worlds, bots_per_server=args.bots, port=args.port, obs=obs_spec,
                          curriculum=Curriculum(fixed=True), fixed_scenarios=lists, extra_args=extra,
                          frame_skip=config.get("frame_skip", 4), loadouts=[args.loadout])
