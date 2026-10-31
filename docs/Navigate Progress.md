@@ -1156,3 +1156,9 @@ Next, `v8cand` (`queue_v8.sh`): from `hook_20m`, 20M steps, `--special 0.3`.
 - Review: the per-width and per-set bars of the first rule would reject a model equal to the references most of the time. The rule now uses pooled chasm widths and set means (see the queue header). If v8cand fails, navigate_v7 is `hook_20m`, because `hook_special_20m` misses the hook bar.
 
 Why v7cand lost the 24-wide wings chasm (probe, 4 runs each): `hook_special_20m` holds jump for about 12 decisions from take-off, spends all its wing time, then keeps pressing jump in the glide (4 of 4 cross). `v7cand` lets go after 7 decisions with about 40% of its wing time unused and falls with jump released (0 of 4): the old failure. Probable cause, not tested: the carpet episodes taught it to save flight time, and that carries over to wings. v8cand therefore trains with wings weight 6 (6/63, about `hook_special_20m`'s share).
+
+`hook_special_20m`'s full scorecard against `hook_20m` (same build):
+- **Within noise:** mean of the 18 gear sets 93.4 vs 93.9; height sets 91.6 vs navigate_v6's 91.9; 1,024 and bend sets within 1.1 on every repeat.
+- **Better:** mean of the 16 gap sets 72.4 vs 66.1 (wings +32.6, Tsunami +6.0, carpet +3.7).
+- **Worse:** carpet + cloud gap -6.2 (z -4.7); Tiger Climbing Gear -2 to -4.
+- **Hook routes:** mean -5.6. This alone fails the fallback rule, so if v8cand fails, navigate_v7 is `hook_20m`.
