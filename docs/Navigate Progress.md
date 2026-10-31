@@ -1032,3 +1032,26 @@ A likely cause, not yet tested: the planner's route over a chasm is a flat line 
 | `gym_06` (813, held-out hook gym) | 38.9 / 6.8 | 11.7 / 10.9 |
 
 The 1,024 sets do not move (Tsunami 96.5 vs 96.9, no gear 87.3 vs 87.6). The full run, `hook_20m` (20M steps, `gym_05` added), is `queue_hook.sh`.
+
+## Oct 31: why wings fail on wide chasms: the bot lets go of jump in the glide
+
+**Baseline** (`navigate_v6`, chasm test, 16 repeats): wings 94% at 12-14, 44% at 16-18, 0% at 20 and wider; rocket boots 100% to 28, 56% at 32; Spectre 100% to 32; carpet 100% to 72.
+
+**What the policy does** (scratch `probe_wings_policy.py`, per-decision logs over the 16-28 chasms): it holds jump while the wing time lasts and rises about 17 tiles, then mostly releases jump in the descent (pattern `J...J.J.J`). The flights that win hold right throughout; the losers also drift left and right once they are falling.
+
+**What holding on is worth** (`navigate.glide_probe`, a scripted bot through the policy's 4-tick interface, wing time spent in every case):
+
+| Chasm width | Jump held after the wing time | Released | Pressed every other decision |
+| --- | --- | --- | --- |
+| 16 | crossed (12 tiles to spare) | crossed (2) | crossed (9) |
+| 20 | crossed (8) | died | crossed (5) |
+| 24 | crossed (4) | died | crossed (1) |
+| 28 | crossed (0.2) | died | died |
+
+Letting go caps the crossing at about 19 tiles: the policy's 20-wide wall. (So the lift rule addressed the wrong thing: the route was never the problem.)
+
+**Why it never learned to hold on:** in 10M steps the wings loadout saw about 90 episodes on its wide-chasm gap set. A loadout's gap, climb and hook sets are a few percent of its routes, and wings are 1/44 of the loadout weight. `--special P` (env.ScenarioSource): that share of the episodes left after categories and detours draws from the loadout's gap, climb and hook routes in the chosen band (height sets left out: solved at 91-100%). Test: `queue_special.sh` (`hook_special_20m` vs `hook_20m`, with wings weight 4, rocket boots and carpet 2; decision rule in its header).
+
+## Oct 31: natural climb routes are mostly one wall kick
+
+Claws climb sets of `eval_01` and `eval_02` (418 routes; scratch `climb_routes.py`), the planner route split into ground, wall and air cells, against `navigate_v6`'s wins: 264 routes use 1-5 wall cells (one kick inside a jump sequence) and win 44%; 86 use 6-14 and win 35%; the 27 with 15 or more win 47-60%. Nearly every route (414) also has an air run of 8 cells or more, so air segments do not separate wins from losses. The losses are spread over all kinds of route; no single rule fix stands out. The planner's wall rule lets any cell beside a two-tile face count as ground, which a brief touch mid-jump rarely achieves in the game; that is the next thing to check if climbing comes back.
