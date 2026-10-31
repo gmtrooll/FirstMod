@@ -263,6 +263,9 @@ class ScenarioSource:
             by_band = self.by_band
         band = self.curriculum.pick_band(self.rng)
         pool = by_band[band]
+        if not pool:  # no routes this long for this loadout in this world (a gym's walled courses): the nearest band with some
+            band = min((b for b in BANDS if by_band[b]), key=lambda b: abs(BANDS.index(b) - BANDS.index(band)))
+            pool = by_band[band]
         if self.categories > 0 and self.by_category.get(band) and self.rng.random() < self.categories:
             cats = self.by_category[band]
             s = self.rng.choice(cats[self.rng.choice(sorted(cats))])

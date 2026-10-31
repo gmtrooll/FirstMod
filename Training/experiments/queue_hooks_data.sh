@@ -13,24 +13,23 @@ NATURAL="train_01 train_02 train_03 train_04 train_05 train_06 train_07 train_08
 W=gym_05
 
 log "hooks data: build $W and gym_06"
-"$PY" -m navigate.hook_gym --world $W --seed 5501 > $OUT/hookgym_build.log 2>&1 || { log "hook gym build failed"; exit 1; }
-"$PY" -m navigate.hook_gym --world gym_06 --seed 5601 >> $OUT/hookgym_build.log 2>&1 || { log "hook gym_06 build failed"; exit 1; }
+"$PY" -m navigate.hook_gym --world $W --seed 5501 --port 7950 > $OUT/hookgym_build.log 2>&1 || { log "hook gym build failed"; exit 1; }
+"$PY" -m navigate.hook_gym --world gym_06 --seed 5601 --port 7950 >> $OUT/hookgym_build.log 2>&1 || { log "hook gym_06 build failed"; exit 1; }
 PYTHONPATH=../tools "$PY" -m terraria_mcp.scenarios --worlds $W --seeds 5501 --per-layer 400 > $OUT/hookgym_sets.log 2>&1 || { log "hook gym main set failed"; exit 1; }
 PYTHONPATH=../tools "$PY" -m terraria_mcp.scenarios --worlds $W --seeds 5501 --per-layer 400 --max-jump 6 --suffix _j6 >> $OUT/hookgym_sets.log 2>&1 || { log "hook gym j6 set failed"; exit 1; }
-"$PY" -m navigate.reach_sets --worlds $W --planner-safe-ground >> $OUT/hookgym_sets.log 2>&1 || { log "hook gym reach failed"; exit 1; }
-"$PY" -m navigate.height_sets --worlds $W --jumps 16 18 19 20 21 25 28 30 36 58 >> $OUT/hookgym_sets.log 2>&1 || { log "hook gym height failed"; exit 1; }
-"$PY" -m navigate.gap_sets --worlds $W --loadouts ${TRAIN//,/ } --candidates 150 --planner-safe-ground >> $OUT/hookgym_sets.log 2>&1 || { log "hook gym gap failed"; exit 1; }
-"$PY" -m navigate.climb_sets --worlds $W --loadouts claws claws_tsunami --candidates 300 --planner-safe-ground >> $OUT/hookgym_sets.log 2>&1 || { log "hook gym climb failed"; exit 1; }
+"$PY" -m navigate.reach_sets --port 7951 --worlds $W --planner-safe-ground >> $OUT/hookgym_sets.log 2>&1 || { log "hook gym reach failed"; exit 1; }
+"$PY" -m navigate.height_sets --port 7952 --worlds $W --jumps 16 18 19 20 21 25 28 30 36 58 >> $OUT/hookgym_sets.log 2>&1 || { log "hook gym height failed"; exit 1; }
+"$PY" -m navigate.gap_sets --port 7953 --worlds $W --loadouts ${TRAIN//,/ } --candidates 150 --planner-safe-ground >> $OUT/hookgym_sets.log 2>&1 || { log "hook gym gap failed"; exit 1; }
+"$PY" -m navigate.climb_sets --port 7954 --worlds $W --loadouts claws claws_tsunami --candidates 300 --planner-safe-ground >> $OUT/hookgym_sets.log 2>&1 || { log "hook gym climb failed"; exit 1; }
 log "hooks data: hook sets"
-"$PY" -m navigate.hook_sets --worlds $W $NATURAL gym_01 gym_03 --loadouts hook hook_tsunami --candidates 150 --planner-safe-ground >> $OUT/hookgym_sets.log 2>&1 || { log "hook sets (training) failed"; exit 1; }
-"$PY" -m navigate.hook_sets --worlds eval_01 eval_02 gym_02 gym_06 --loadouts hook hook_tsunami topaz_hook sapphire_tsunami --candidates 150 --seed 13500 --planner-safe-ground >> $OUT/hookgym_sets.log 2>&1 || { log "hook sets (evaluation) failed"; exit 1; }
-# every loadout needs rows in every band of the new gym (ScenarioSource.next), or training stops mid-run
+"$PY" -m navigate.hook_sets --port 7955 --worlds $W $NATURAL gym_01 gym_03 --loadouts hook hook_tsunami --candidates 150 --planner-safe-ground >> $OUT/hookgym_sets.log 2>&1 || { log "hook sets (training) failed"; exit 1; }
+"$PY" -m navigate.hook_sets --port 7955 --worlds eval_01 eval_02 gym_02 gym_06 --loadouts hook hook_tsunami topaz_hook sapphire_tsunami --candidates 150 --seed 13500 --planner-safe-ground >> $OUT/hookgym_sets.log 2>&1 || { log "hook sets (evaluation) failed"; exit 1; }
+# every loadout needs rows in some band of every world (ScenarioSource.next falls back to the nearest band with rows)
 "$PY" -c "
 from navigate.env import loadout_scenarios, BANDS
 for w in ['$W'] + '$NATURAL'.split():
     for l in '$TRAIN'.split(','):
         rows = loadout_scenarios(w, l, height=True, gap=True)
-        empty = [b for b in BANDS if not any(s['band'] == b for s in rows)]
-        assert not empty, f'{w} {l}: no rows in bands {empty}'
+        assert rows, f'{w} {l}: no rows'
 print('sets complete')" >> $OUT/hookgym_sets.log 2>&1 || { log "hook sets incomplete (see hookgym_sets.log)"; exit 1; }
 log "done hooks data"
