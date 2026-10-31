@@ -1127,3 +1127,30 @@ Chasm test with the new equipment (`chasm --tag ng`, 8 repeats per width, so one
 | Hook + carpet | hook_20m | 0.88 | 1 | 1 | 0.88 | 1 | 0.62 | 1 | 0.62 | 0.88 | 1 | 0.38 |
 
 Every loadout crosses widths 4-10 every time. Wide chasms with flight stay weak, as with the trained wings: hook_20m with Fledgling Wings alone scores 0.62 / 0.19 / 0.06 / 0 at 14 / 16 / 18 / 20 (16 repeats), so the hook + wings row is no worse. With rocket boots and with the carpet, adding a hook costs something: rocket boots alone score 0.94 at 24 and 0.75 at 28, and the carpet alone at least 0.81 at every width. The chasm test has no ceiling, so the hook has nothing to hold. Angel Wings (never trained) beat navigate_v6 from 16 to 28, while Fledgling + Hermes loses to navigate_v6 at 24-32.
+
+## Oct 31: the runway gym (`v7cand`) fails, and why
+
+`queue_v7.sh`: `hook_special_20m` + 15M steps (seed 5) with `gym_07` added (`navigate.gym --runup 30 90 --width 30 80`: long run-ups into wide chasms), carpet weight 5, hook weights back to 6 + 6. Chasm test, 16 repeats:
+
+| Loadout, widths | v7cand | hook_special_20m | hook_20m |
+| --- | --- | --- | --- |
+| Carpet 28 / 32 / 40 / 48 | 0.88 / 0.25 / 0 / 0.06 | 0.56 / 0.12 / 0.19 / 0 | 1.0 / 1.0 / 1.0 / 1.0 |
+| Wings 20 / 24 / 28 | 0.88 / 0 / 0 | 0.75 / 1.00 / 0.31 | 0 / 0 / 0 |
+
+Not promoted. The probe shows the same habit as `hook_special_20m`: take-off from a standstill (vx 0.1) at the start of the 65-tile run-up, then 90 decisions of carpet flight that end in the chasm. Why the gym did not help: gym crossings start anywhere on either side of the chasm, so only 85 of gym_07's 580 carpet rows punish an early take-off. Training tried them 117 times in 15M steps (35% won), under 0.1% of episodes. Elsewhere, carpet gap routes (about 4,000 episodes) never punish it.
+
+Quiet hook reruns (`_q`, one evaluation at a time), mean over natural and gym hook routes:
+
+| Model | hook | hook + Tsunami |
+| --- | --- | --- |
+| hook_20m | 61.0 | 80.3 |
+| hook_special_20m | 56.2 (z -3.8) | 72.6 (z -5.4) |
+| v7cand | 62.9 (z +1.7) | 81.6 (z +1.0) |
+
+Each model's quiet rerun matches its first run (within 2.4 points), so sharing the machine was not the cause. `hook_special_20m` really loses hook routes, and the restored hook weights win them back.
+
+Next, `v8cand` (`queue_v8.sh`): from `hook_20m`, 20M steps, `--special 0.3`.
+- `gym_07` crossings are regenerated from the far end of the run-up (`gym --crossings --far-start --per-side 8`). About 65% of carpet crossings then punish an early take-off, against 15% before.
+- `gym_07` has its own special share of 0.9 (`--special-world`) and two servers, in place of `train_12`.
+- Carpet weight 4.
+- Review: the per-width and per-set bars of the first rule would reject a model equal to the references most of the time. The rule now uses pooled chasm widths and set means (see the queue header). If v8cand fails, navigate_v7 is `hook_20m`, because `hook_special_20m` misses the hook bar.
