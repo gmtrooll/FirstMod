@@ -2,10 +2,12 @@
 # Oct 31: special-route practice. navigate_v6 crosses no wings chasm 20 or wider: it releases jump in the glide after the
 # wing time is spent (navigate.glide_probe: holding on crosses 28, letting go 19), and in 10M steps its wings saw about 90
 # wide-chasm episodes (a loadout's height, gap, climb and hook sets are a few percent of its routes). hook_special_20m =
-# queue_hook.sh's recipe (seed 4) + --special 0.3 (that share of the episodes on the loadout's special routes in the
-# chosen band); hook_20m is its control. Decision rule (before the results): keep --special if wings win >= 50% at
-# width 20 and >= 25% at 24 in the 16-repeat chasm test (navigate_v6: 0%), and the 1,024 sets and the bend set drop no
-# more than 1 point against hook_20m; gym_02 flight-set differences under 12 points are noise. Run from Training with
+# queue_hook.sh's recipe (seed 4) + --special 0.3 (that share of the episodes left after categories and detours, about
+# 15% of all, on the loadout's gap, climb and hook routes in the chosen band) + weights wings 4, rocket boots 2, carpet 2
+# (review: wings were 1/44 of the loadout weight; at 0% on wide chasms PPO needs successes to learn from); hook_20m is its
+# control. Decision rule (before the results): keep both if wings win >= 50% at width 20 and >= 25% at 24 in the
+# 16-repeat chasm test (navigate_v6: 0%), and the 1,024 sets and the bend set drop no more than 2 points against
+# hook_20m (the standard error of a difference there is about 1.3); gym_02 flight-set differences under 12 points are noise. Run from Training with
 # the same TML_TRAIN_SAVE_DIR as queue_hook.sh. Learner ports 5689/5786 (queue_hook.sh's evaluations use 5784).
 set -u
 cd "$(dirname "$0")/.."
@@ -22,7 +24,7 @@ log "special: start $RUN"
     train_10 train_11 train_12 gym_01 gym_05 --bots 16 --seed 4 --steps 20000000 --bf16 --overlap --micro-batch 2048 --target-kl 0.03 \
     --recurrent --obs grid=fovea,visibility=exposed,near=1,los=1,gear=1,hook=1 --hook --special 0.3 --detour 0.3 --categories 0.3 \
     --category-gear --height --gap --planner-gear --planner-safe-ground --planner-body --loadouts $TRAIN \
-    --loadout-weights tsunami:5,none:6,claws:2,claws_tsunami:2,hook:5,hook_tsunami:5 \
+    --loadout-weights tsunami:5,none:6,claws:2,claws_tsunami:2,hook:5,hook_tsunami:5,wings:4,rocket:2,carpet:2 \
     --init-from navigate_v6 --port 5689 > $OUT/$RUN.log 2>&1 || { log "$RUN failed"; exit 1; }
 log "special: evaluations"
 ev() {  # run tag args...
