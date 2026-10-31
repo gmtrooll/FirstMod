@@ -118,7 +118,21 @@ def loadout_scenarios(world: str, name: str, height: bool = False, gap: bool = F
             s["id"] = f"{world}{suffix}:{i}"
             s["loadout"] = code
             out.append(s)
+    # a grappling hook: routes only hook edges plan (navigate.hook_sets), with the gap sets
+    if gap and LOADOUT_ROWS.get(name, {}).get("hook"):
+        suffix = hook_suffix(name)
+        require_set(world, suffix, "navigate.hook_sets", name)
+        for i, s in enumerate(scenario_files.load(world, suffix)):
+            s["id"] = f"{world}{suffix}:{i}"
+            s["loadout"] = code
+            out.append(s)
     return out
+
+
+def hook_suffix(name: str) -> str:
+    """Hook set of a loadout: _k<jump>g<gap>r<hook range, whole tiles>."""
+    r = LOADOUT_ROWS[name]
+    return f"_k{r['jump_tiles']}g{r.get('air_gap_tiles', 5)}r{int(r.get('hook_range_tiles', 18.75))}"
 DONE, WIN, DIED, TIMEOUT, NEW_EPISODE, DEAD_END = 1, 2, 4, 8, 16, 32  # DEAD_END: -envdeadend ended it
 BANDS = ["5-15", "15-30", "30-60", "60-120"]
 
@@ -295,8 +309,9 @@ class NavigateVecEnv(VecEnv):
                  reward: RewardConfig = None, curriculum: Curriculum = None, seed: int = 0, fixed_scenarios: dict = None,
                  games: GameManager = None, launch_timeout: float = 300, mode: str = "server", extra_args: list = None,
                  replay: float = 0.0, loadouts: list = None, graph_dir: str = None, detour: float = 0.0, categories: float = 0.0,
-                 height: bool = False, gap: bool = False, category_gear: bool = False, loadout_weights: dict = None):
-        """graph_dir: physics movement graphs (navigate.movegraph); the progress reward then uses physics route
+                 height: bool = False, gap: bool = False, category_gear: bool = False, loadout_weights: dict = None,
+                 hook: bool = False):
+        """hook: a 4th action, the grappling hook (model.HOOK_SIZE values). graph_dir: physics movement graphs (navigate.movegraph); the progress reward then uses physics route
         distances (option C), only physically reachable scenarios are used, and time limits follow physics times."""
         """mode "client" launches game windows instead of headless servers (for watching; see navigate.watch)."""
         self.frame_skip = frame_skip
@@ -409,7 +424,7 @@ class NavigateVecEnv(VecEnv):
         if self.coarse_shape:
             spaces["coarse"] = gym.spaces.Box(0, 255, self.coarse_shape, np.uint8)
         n_envs = sum(s.bots for s in self.servers)
-        super().__init__(n_envs, gym.spaces.Dict(spaces), gym.spaces.MultiDiscrete([3, 3, 2]))
+        super().__init__(n_envs, gym.spaces.Dict(spaces), gym.spaces.MultiDiscrete([3, 3, 2] + ([9] if hook else [])))  # model.action_sizes
 
         self._obs = {k: np.zeros((n_envs,) + sp.shape, sp.dtype) for k, sp in spaces.items()}
         self._dist = np.zeros(n_envs, np.float32)
@@ -530,11 +545,13 @@ class NavigateVecEnv(VecEnv):
         return {k: v.copy() for k, v in self._obs.items()}
 
     def step_async(self, actions):
-        self._actions = np.asarray(actions, dtype=np.int64).reshape(self.num_envs, 3)
+        self._actions = np.asarray(actions, dtype=np.int64).reshape(self.num_envs, -1)
         offset = 0
         for s in self.servers:
             out = np.zeros(s.bots, command_dtype(s.queued_ints.shape[1]))
-            out["a"][:, :3] = self._actions[offset:offset + s.bots]
+            out["a"][:, :3] = self._actions[offset:offset + s.bots, :3]
+            if self._actions.shape[1] > 3:  # the hook head rides in the jump byte: jump | direction << 1
+                out["a"][:, 2] |= (self._actions[offset:offset + s.bots, 3] << 1).astype(out["a"].dtype)
             for b in [b for b in range(s.bots) if s.need_next[b]]:  # only bots whose episode just ended
                 nxt = s.source.next()
                 s.queued[b] = nxt

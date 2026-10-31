@@ -46,7 +46,7 @@ class Rollout:
         n = env.num_envs
         self.obs = {k: torch.zeros((n_steps, n) + sp.shape, dtype=torch.uint8 if sp.dtype == np.uint8 else torch.float32, device=device)
                     for k, sp in env.observation_space.spaces.items()}
-        self.actions = torch.zeros((n_steps, n, 3), dtype=torch.int64, device=device)
+        self.actions = torch.zeros((n_steps, n, len(env.action_space.nvec)), dtype=torch.int64, device=device)
         self.logp = torch.zeros((n_steps, n), device=device)
         self.values = torch.zeros((n_steps, n), device=device)
         self.rewards = torch.zeros((n_steps, n), device=device)
@@ -146,7 +146,7 @@ class PPO:
         returns = adv + buf.values
 
         flat_obs = {k: v.reshape((T * N,) + v.shape[2:]) for k, v in buf.obs.items()}
-        flat_actions = buf.actions.reshape(T * N, 3)
+        flat_actions = buf.actions.reshape(T * N, -1)
         flat_logp = buf.logp.reshape(-1)
         flat_adv = adv.reshape(-1)
         flat_ret = returns.reshape(-1)

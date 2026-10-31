@@ -19,7 +19,7 @@ import torch
 from torch import nn
 
 from navigate.env import BANDS, Curriculum, NavigateVecEnv, RewardConfig, planner_args
-from navigate.model import ActorCritic, RecurrentActorCritic, make_encoder
+from navigate.model import ActorCritic, RecurrentActorCritic, action_sizes, make_encoder
 from navigate.ppo import PPO, PPOConfig
 
 RESULTS = Path(__file__).resolve().parents[2] / "results" / "training"
@@ -128,6 +128,7 @@ def main():
                    "the squeeze fix of Oct 20)")
     p.add_argument("--planner-lift", action="store_true", help="rising flight (lift_tiles in loadouts.json) crosses wide gaps "
                    "from higher up (-plannerlift: Oct 31, wings flew low on flat chasm routes)")
+    p.add_argument("--hook", action="store_true", help="a 4th action head: the grappling hook (none or 8 aim directions)")
     p.add_argument("--dead-end", type=int, default=0, help="end an episode after this many decisions in a row where the "
                    "route field has no route to the target (-envdeadend; 0 = off)")
     p.add_argument("--init-from", default=None, help="start from another run's weights: RUN or RUN/checkpoint.pt (new inputs "
@@ -152,7 +153,7 @@ def main():
                          reward=RewardConfig(damage=args.damage_penalty,
                                              # physics distances drop in one step when a jump lands: no 3-tile cap
                                              max_progress_per_step=60.0 if args.physics_reward else 3.0),
-                         loadouts=args.loadouts.split(","), height=args.height, gap=args.gap, category_gear=args.category_gear,
+                         hook=args.hook, loadouts=args.loadouts.split(","), height=args.height, gap=args.gap, category_gear=args.category_gear,
                          loadout_weights={k: float(v) for k, v in (w.split(":") for w in args.loadout_weights.split(",") if w)} or None,
                          extra_args=planner_args(args.planner_gear, args.planner_safe_ground, args.planner_body, args.planner_lift)
                          + (["-envdeadend", str(args.dead_end)] if args.dead_end else []),
@@ -162,9 +163,11 @@ def main():
         coarse_shape = env.coarse_shape
         if args.algo == "custom":
             encoder = make_encoder(env.spec, env.fine_shape, coarse_shape, env.float_count, args.stride)
-            model = RecurrentActorCritic(encoder) if args.recurrent else ActorCritic(encoder)
+            sizes = action_sizes(args.hook)
+            model = RecurrentActorCritic(encoder, sizes=sizes) if args.recurrent else ActorCritic(encoder, sizes=sizes)
             if args.init_from:
                 init_from(model, args.init_from)
+                model.hook_prior()  # init_from zeroed the grown hook outputs
             cfg = PPOConfig(n_steps=args.n_steps, batch_size=args.batch, n_epochs=args.epochs, lr=args.lr,
                             gamma=args.gamma, ent_coef=args.ent, bf16=args.bf16, overlap=args.overlap,
                             micro_batch=args.micro_batch, target_kl=args.target_kl)

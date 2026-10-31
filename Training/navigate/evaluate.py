@@ -21,7 +21,7 @@ import numpy as np
 import torch
 
 from navigate.env import BANDS, Curriculum, NavigateVecEnv, detour_ratio, loadout_code, loadout_names, loadout_scenarios, run_planner_args
-from navigate.model import ActorCritic, RecurrentActorCritic, make_encoder
+from navigate.model import ActorCritic, RecurrentActorCritic, action_sizes, make_encoder
 from terraria_mcp import scenarios as scenario_files
 
 RESULTS = Path(__file__).resolve().parents[2] / "results" / "training"
@@ -76,7 +76,8 @@ class Policy:
             self.sb3 = SB3PPO.load(run_dir / "sb3_model", device=device)
             return
         encoder = make_encoder(env.spec, env.fine_shape, env.coarse_shape, env.float_count, config.get("stride", 1))
-        self.model = (RecurrentActorCritic(encoder) if config.get("recurrent") else ActorCritic(encoder)).to(device)
+        sizes = action_sizes(config.get("hook", False))
+        self.model = (RecurrentActorCritic(encoder, sizes=sizes) if config.get("recurrent") else ActorCritic(encoder, sizes=sizes)).to(device)
         self.model.load_state_dict(torch.load(run_dir / checkpoint, map_location=device, weights_only=False)["model"])
         self.model.eval()
         self.recurrent = getattr(self.model, "recurrent", False)

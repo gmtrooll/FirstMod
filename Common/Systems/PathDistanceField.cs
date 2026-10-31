@@ -70,18 +70,27 @@ namespace FirstMod_Sp.Common.Systems
         public readonly int OriginY;
         public readonly int Size;
         private readonly int[] _dist;
-        private readonly byte[] _next; // per cell: the BFS step toward the target (0 none, 1 right, 2 left, 3 down, 4 up)
+        private readonly byte[] _next; // per cell: the BFS step toward the target (0 none, 1 right, 2 left, 3 down, 4 up, 5 hook)
+        private readonly Dictionary<int, int> _hookNext; // cells whose step is a hook: the cell where the pull ends
 
         private static readonly int[] StepX = { 0, 1, -1, 0, 0 };
         private static readonly int[] StepY = { 0, 0, 0, 1, -1 };
+        public const byte StepHook = 5;
 
-        private PathDistanceField(int originX, int originY, int size, int[] dist, byte[] next)
+        /// <summary>The 8 hook directions of the policy's hook action (1 = right, then counter-clockwise; y down).</summary>
+        public static readonly float[] HookDirX = { 1, 0.7071f, 0, -0.7071f, -1, -0.7071f, 0, 0.7071f };
+        public static readonly float[] HookDirY = { 0, -0.7071f, -1, -0.7071f, 0, 0.7071f, 1, 0.7071f };
+        /// <summary>Body centre above the feet cell's bottom, in tiles (42 px body / 2 + feet offset; the seeds use 1.3).</summary>
+        private const float CentreAboveFeet = 1.3125f;
+
+        private PathDistanceField(int originX, int originY, int size, int[] dist, byte[] next, Dictionary<int, int> hookNext = null)
         {
             OriginX = originX;
             OriginY = originY;
             Size = size;
             _dist = dist;
             _next = next;
+            _hookNext = hookNext;
         }
 
         /// <summary>Whether the world tile lies inside the field (outside it, GetDistance says UNREACHABLE without knowing).</summary>
@@ -120,7 +129,15 @@ namespace FirstMod_Sp.Common.Systems
             if (start < 0) return false;
             int cell = start;
             for (int i = 0; i < steps && _next[cell] != 0; i++)
-                cell += StepY[_next[cell]] * Size + StepX[_next[cell]];
+            {
+                if (_next[cell] == StepHook)
+                {
+                    int end = _hookNext[cell];
+                    i += Math.Max(0, _dist[cell] - _dist[end] - 1);  // a pull counts as the tiles it covers
+                    cell = end;
+                }
+                else cell += StepY[_next[cell]] * Size + StepX[_next[cell]];
+            }
             waypointX = OriginX + cell % Size;
             waypointY = OriginY + cell / Size;
             return true;
@@ -159,10 +176,18 @@ namespace FirstMod_Sp.Common.Systems
         /// Without it the route over a chasm is a flat line at take-off height (any width up to twice the gap), and
         /// the bot following it flew low into the far wall (Oct 30: navigate_v6 rose 2-6 tiles with wings, a scripted
         /// flight 17, and crossed no chasm 20 or wider).</param>
+        /// <param name="hookRangeTiles">Grappling hook (0 = off): from every cell the body may be in, the hook flies from
+        /// the body centre in each of the 8 directions of the hook action, up to this range, and latches on the first
+        /// solid tile or platform it meets (Projectile.AI_007_GrapplingHooks_CanTileBeLatchedOnTo); the pull moves the
+        /// body centre straight toward it until the body would enter a tile (Player.GrappleMovement), and the cell
+        /// where it stops is the end of a hook edge, costed as its length plus one. The player hangs there with full
+        /// wing time and extra jumps, and no fall damage counts from above it (fallStart resets every hooked tick), so
+        /// falls are counted from the hang cell as from any other.</param>
         public static PathDistanceField Build(Func<int, int, PathTile> tileAt, float targetTileX, float targetTileY,
             int radius, int maxJumpTiles, float goalRadiusTiles, int maxAirGapTiles = int.MaxValue,
             Func<int, int, ushort> infoAt = null, int maxSafeFallTiles = int.MaxValue, bool consistentBody = false,
-            bool safeGround = false, bool strictGap = false, bool wallClimb = false, int liftTiles = 0, int lowGapTiles = 5)
+            bool safeGround = false, bool strictGap = false, bool wallClimb = false, int liftTiles = 0, int lowGapTiles = 5,
+            float hookRangeTiles = 0)
         {
             int size = radius * 2 + 1;
             int originX = (int)Math.Floor(targetTileX) - radius;
@@ -340,11 +365,70 @@ namespace FirstMod_Sp.Common.Systems
                 }
             }
 
+            // Hook edges, grouped by the cell where the pull ends (the reverse search walks them backwards).
+            int[] hookStart = null, hookFrom = null, hookCost = null;
+            int maxHookCost = 0;
+            if (hookRangeTiles > 0)
+            {
+                var ends = new List<(int end, int from, int cost)>();  // cost: the pull length plus one
+                for (int y = 0; y < size; y++)
+                    for (int x = 0; x < size; x++)
+                    {
+                        if (!Passable(x, y)) continue;
+                        for (int k = 0; k < 8; k++)
+                        {
+                            int end = HookEnd(x, y, k, out int edgeLength);
+                            if (end >= 0) ends.Add((end, y * size + x, edgeLength));
+                        }
+                    }
+                hookStart = new int[n + 1];
+                foreach (var e in ends) hookStart[e.end + 1]++;
+                for (int i = 0; i < n; i++) hookStart[i + 1] += hookStart[i];
+                hookFrom = new int[ends.Count];
+                hookCost = new int[ends.Count];
+                var fill = (int[])hookStart.Clone();
+                foreach (var e in ends)
+                {
+                    hookFrom[fill[e.end]] = e.from;
+                    hookCost[fill[e.end]++] = e.cost;
+                    maxHookCost = Math.Max(maxHookCost, e.cost);
+                }
+            }
+
+            // From feet cell (x, y), hook direction k: the cell where the pull stops, or -1 (nothing to latch on within
+            // range, or the pull ends where it started).
+            int HookEnd(int x, int y, int k, out int edgeCost)
+            {
+                edgeCost = 0;
+                float cx = x + 0.5f, cy = y + 1f - CentreAboveFeet, dx = HookDirX[k], dy = HookDirY[k];
+                float hit = -1;
+                for (float t = 0.5f; t <= hookRangeTiles; t += 0.25f)
+                {
+                    int tx = (int)Math.Floor(cx + dx * t), ty = (int)Math.Floor(cy + dy * t);
+                    if (tx < 0 || ty < 0 || tx >= size || ty >= size) return -1;
+                    if (T(tx, ty) != PathTile.Air) { hit = t; break; }
+                }
+                if (hit < 0) return -1;
+                int end = -1;
+                float reached = 0;
+                for (float t = 0.25f; t < hit; t += 0.25f)
+                {
+                    int fx = (int)Math.Floor(cx + dx * t), fy = (int)Math.Floor(cy + dy * t + CentreAboveFeet - 1f + 0.5f);
+                    if (fx < 0 || fy < 0 || fx >= size || fy >= size || !Passable(fx, fy)) break;
+                    end = fy * size + fx;
+                    reached = t;
+                }
+                if (end < 0 || end == y * size + x) return -1;
+                edgeCost = (int)Math.Ceiling(reached) + 1;
+                return end;
+            }
+
             var dist = new int[n];
             var next = new byte[n];
+            Dictionary<int, int> hookNext = hookRangeTiles > 0 ? new Dictionary<int, int>() : null;
             Array.Fill(dist, UNREACHABLE);
-            // Dial's algorithm: costs are small integers, so a ring of MaxCost + 1 buckets is a priority queue.
-            var buckets = new Queue<int>[MaxCost + 1];
+            // Dial's algorithm: costs are small integers, so a ring of (largest cost + 1) buckets is a priority queue.
+            var buckets = new Queue<int>[Math.Max(MaxCost, maxHookCost) + 1];
             for (int i = 0; i < buckets.Length; i++) buckets[i] = new Queue<int>();
             int pending = 0;
 
@@ -387,6 +471,18 @@ namespace FirstMod_Sp.Common.Systems
                     TryRelax(dx, dy - 1);
                     // p below d: jumping up into d, only within jump height of the ground.
                     if (Jumpable(idx)) TryRelax(dx, dy + 1);
+                    // p hooks into d.
+                    if (hookStart != null)
+                        for (int e = hookStart[idx]; e < hookStart[idx + 1]; e++)
+                        {
+                            int p = hookFrom[e], nd = current + hookCost[e];
+                            if (dist[p] != UNREACHABLE && dist[p] <= nd) continue;
+                            dist[p] = nd;
+                            next[p] = StepHook;
+                            hookNext[p] = idx;
+                            buckets[nd % buckets.Length].Enqueue(p);
+                            pending++;
+                        }
 
                     void TryRelax(int px, int py)
                     {
@@ -402,13 +498,14 @@ namespace FirstMod_Sp.Common.Systems
                         if (dist[p] != UNREACHABLE && dist[p] <= nd) return;
                         dist[p] = nd;
                         next[p] = (byte)(dx > px ? 1 : dx < px ? 2 : dy > py ? 3 : 4);
+                        hookNext?.Remove(p);
                         buckets[nd % buckets.Length].Enqueue(p);
                         pending++;
                     }
                 }
             }
 
-            return new PathDistanceField(originX, originY, size, dist, next);
+            return new PathDistanceField(originX, originY, size, dist, next, hookNext);
         }
     }
 }

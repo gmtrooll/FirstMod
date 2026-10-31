@@ -14,6 +14,12 @@ from torch import nn
 import torch.nn.functional as F
 
 ACTION_SIZES = (3, 3, 2)  # horizontal, vertical, jump
+HOOK_SIZE = 9  # grappling hook: 0 none, 1-8 fire toward one of 8 directions (45 degrees apart, 1 = right, counter-clockwise)
+HOOK_PRIOR = 5.0  # initial logit of "none": a new hook head fires about 5% of decisions, so a warm start acts as before
+
+
+def action_sizes(hook: bool = False) -> tuple:
+    return ACTION_SIZES + ((HOOK_SIZE,) if hook else ())
 
 
 def fine_channels(class_table: np.ndarray, flag_bits: int = 5) -> int:
@@ -84,13 +90,14 @@ class ActorCritic(nn.Module):
     """Encoder + separate 256-unit policy and value layers + one categorical head per action type
     (the same shape as SB3's MultiInputPolicy with net_arch=dict(pi=[256], vf=[256]), ReLU, orthogonal init)."""
 
-    def __init__(self, encoder: Encoder, hidden: int = 256):
+    def __init__(self, encoder: Encoder, hidden: int = 256, sizes: tuple = ACTION_SIZES):
         super().__init__()
         self.encoder = encoder
+        self.action_sizes = tuple(sizes)
         d = encoder.features_dim
         self.pi = nn.Sequential(nn.Linear(d, hidden), nn.ReLU())
         self.vf = nn.Sequential(nn.Linear(d, hidden), nn.ReLU())
-        self.action_head = nn.Linear(hidden, sum(ACTION_SIZES))
+        self.action_head = nn.Linear(hidden, sum(self.action_sizes))
         self.value_head = nn.Linear(hidden, 1)
         self._init_weights()
 
@@ -101,6 +108,7 @@ class ActorCritic(nn.Module):
                 nn.init.zeros_(module.bias)
         nn.init.orthogonal_(self.action_head.weight, gain=0.01)
         nn.init.zeros_(self.action_head.bias)
+        self.hook_prior()
         nn.init.orthogonal_(self.value_head.weight, gain=1.0)
         nn.init.zeros_(self.value_head.bias)
 
@@ -110,9 +118,15 @@ class ActorCritic(nn.Module):
         value = self.value_head(self.vf(f)).squeeze(-1)
         return logits, value
 
-    @staticmethod
-    def split(logits: torch.Tensor):
-        return torch.split(logits, ACTION_SIZES, dim=-1)
+    def hook_prior(self):
+        """A new hook head starts mostly at "none" (also after init_from, which zeroes grown outputs)."""
+        if len(self.action_sizes) > len(ACTION_SIZES):
+            with torch.no_grad():
+                self.action_head.bias[sum(ACTION_SIZES):] = 0.0
+                self.action_head.bias[sum(ACTION_SIZES)] = HOOK_PRIOR
+
+    def split(self, logits: torch.Tensor):
+        return torch.split(logits, self.action_sizes, dim=-1)
 
     def act(self, obs: dict, deterministic: bool = False, temperature: float = 1.0):
         logits, value = self(obs)
@@ -143,9 +157,9 @@ class RecurrentActorCritic(ActorCritic):
 
     recurrent = True
 
-    def __init__(self, encoder: Encoder, hidden: int = 256, memory: int = 256):
+    def __init__(self, encoder: Encoder, hidden: int = 256, memory: int = 256, sizes: tuple = ACTION_SIZES):
         self.memory = memory
-        super().__init__(encoder, hidden)
+        super().__init__(encoder, hidden, sizes)
         d = encoder.features_dim
         self.gru = nn.GRUCell(d, memory)
         # The policy and value layers see the encoder features and the memory.
@@ -184,7 +198,7 @@ class RecurrentActorCritic(ActorCritic):
         return torch.stack(actions, -1), torch.stack(logps, -1).sum(-1), value.float(), h
 
     def evaluate_sequences(self, obs: dict, actions: torch.Tensor, state0: torch.Tensor, starts: torch.Tensor):
-        """obs: dict of (T*B, ...) in time-major order, actions (T*B, 3), state0 (B, M), starts (T, B)."""
+        """obs: dict of (T*B, ...) in time-major order, actions (T*B, heads), state0 (B, M), starts (T, B)."""
         T, B = starts.shape
         f = self.encoder(obs)                      # all steps at once
         f_t = f.view(T, B, -1)
