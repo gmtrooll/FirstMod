@@ -32,11 +32,16 @@ OUT=../results/training
 log() { echo "$(date +%H:%M) $*" >> $OUT/queue.log; }
 PY=${PY:-/c/Python312/python}
 TRAIN="none,tsunami,cloud,sandstorm,fart,balloon,cloud_balloon,hermes,tsunami_hermes,balloon_hermes,cloud_fart,sandstorm_cloud,tsunami_fart_cloud,balloon_tsunami_sandstorm_cloud,rocket,wings,carpet,tsunami_rocket,horseshoe,aglet_anklet,tabi,claws,claws_tsunami,hook,hook_tsunami"
-RUN=${RUN:-v8cand}
+# RESUME_FROM=v8cand/model_10M.pt: continue a stopped training (Oct 31, PC restart at 10M steps) into v8cand_r for the
+# remaining steps (fresh optimizer, as every --init-from; the learning rate is constant), without redoing the data
+RESUME_FROM=${RESUME_FROM:-}
+if [ -n "$RESUME_FROM" ]; then RUN=${RUN:-v8cand_r}; INIT=$RESUME_FROM; STEPS=${STEPS:-10000000}; SEED=7
+else RUN=${RUN:-v8cand}; INIT=hook_20m; STEPS=${STEPS:-20000000}; SEED=6; fi
 W=gym_07
 START=$(wc -l < $OUT/queue.log)
 since() { tail -n +$((START + 1)) $OUT/queue.log; }
 until grep -q "done v7b" $OUT/queue.log; do sleep 60; done
+if [ -z "$RESUME_FROM" ]; then
 # keep v7cand's gym_07 crossing sets (its scenario_stats ids point into them)
 mkdir -p $OUT/v7cand/gym_07_sets && cp scenarios/${W}_j*g*.jsonl scenarios/${W}_x*.jsonl $OUT/v7cand/gym_07_sets/
 
@@ -52,14 +57,15 @@ from terraria_mcp.scenarios import load
 n = len(load('$W', '_j6g51'))
 assert n >= 300, f'carpet crossings: {n}'
 print('sets complete; carpet crossings', n)" >> $OUT/v8_data.log 2>&1 || { log "v8 sets incomplete (see v8_data.log)"; exit 1; }
+fi
 
-log "v8: start $RUN"
+log "v8: start $RUN (from $INIT, $STEPS steps)"
 "$PY" -m navigate.train --run $RUN --worlds train_01 train_02 train_03 train_04 train_05 train_06 train_07 train_08 train_09 \
-    train_10 train_11 gym_01 gym_05 gym_07 gym_07 --bots 16 --seed 6 --steps 20000000 --bf16 --overlap --micro-batch 2048 --target-kl 0.03 \
+    train_10 train_11 gym_01 gym_05 gym_07 gym_07 --bots 16 --seed $SEED --steps $STEPS --bf16 --overlap --micro-batch 2048 --target-kl 0.03 \
     --recurrent --obs grid=fovea,visibility=exposed,near=1,los=1,gear=1,hook=1 --hook --special 0.3 --special-world gym_07:0.9 \
     --detour 0.3 --categories 0.3 --category-gear --height --gap --planner-gear --planner-safe-ground --planner-body --loadouts $TRAIN \
     --loadout-weights tsunami:5,none:6,claws:2,claws_tsunami:2,hook:6,hook_tsunami:6,wings:6,rocket:2,carpet:4 \
-    --init-from hook_20m --port 5692 > $OUT/$RUN.log 2>&1 || { log "$RUN failed"; exit 1; }
+    --init-from $INIT --port 5692 > $OUT/$RUN.log 2>&1 || { log "$RUN failed"; exit 1; }
 
 log "v8: evaluations"
 ev() {  # run tag args...
