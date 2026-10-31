@@ -1110,3 +1110,20 @@ Review: `hook_special_20m` is the candidate once its missing sets are run. Fix t
 - **Height sets** (49 routes): 91.8-95.9, within noise of 98.0.
 
 Equipment described by measured numbers carries over to new items and new combinations.
+
+Chasm test with the new equipment (`chasm --tag ng`, 8 repeats per width, so one run is 0.125):
+
+| Loadout | Model | 14 | 16 | 20 | 24 | 28 | 32 | 40 | 48 | 56 | 64 | 72 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Angel Wings | hook_20m | 0.88 | 0.88 | 0.88 | 0.62 | 0.38 | 0.25 | 0.12 | 0 | 0.12 | 0 | 0 |
+| Angel Wings | navigate_v6 | 0.75 | 0.25 | 0.12 | 0.12 | 0.12 | 0.50 | 0 | 0.38 | 0 | 0 | 0 |
+| Angel + Hermes | hook_20m | 1 | 1 | 1 | 0.75 | 0.88 | 0.75 | 0.38 | 0.12 | 0 | 0 | 0 |
+| Angel + Hermes | navigate_v6 | 0.88 | 0.75 | 0.38 | 0.25 | 0.75 | 0 | 0.50 | 0.38 | 0.25 | 0.12 | 0.38 |
+| Fledgling + Hermes | hook_20m | 1 | 1 | 1 | 0.12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Fledgling + Hermes | navigate_v6 | 1 | 1 | 1 | 0.75 | 0.62 | 0.25 | 0 | 0 | 0 | 0 | 0 |
+| Claws + wings | hook_20m | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 0.88 | 0.75 |
+| Hook + wings | hook_20m | 0.25 | 0.12 | 0.12 | 0.12 | 0.25 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Hook + rocket boots | hook_20m | 1 | 1 | 0.88 | 0.62 | 0.25 | 0.38 | 0 | 0 | 0.25 | 0.25 | 0 |
+| Hook + carpet | hook_20m | 0.88 | 1 | 1 | 0.88 | 1 | 0.62 | 1 | 0.62 | 0.88 | 1 | 0.38 |
+
+Every loadout crosses widths 4-10 every time. Wide chasms with flight stay weak, as with the trained wings: hook_20m with Fledgling Wings alone scores 0.62 / 0.19 / 0.06 / 0 at 14 / 16 / 18 / 20 (16 repeats), so the hook + wings row is no worse. With rocket boots and with the carpet, adding a hook costs something: rocket boots alone score 0.94 at 24 and 0.75 at 28, and the carpet alone at least 0.81 at every width. The chasm test has no ceiling, so the hook has nothing to hold. Angel Wings (never trained) beat navigate_v6 from 16 to 28, while Fledgling + Hermes loses to navigate_v6 at 24-32.
