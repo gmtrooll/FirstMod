@@ -10,7 +10,9 @@
 # that need the loadout's equipment, from a standstill 30-90 tiles before the chasm. Review: carpet gap episodes elsewhere
 # (where an early take-off is harmless) would still outnumber the punishing ones about 8 to 1, so gym_07 gets a second
 # server in place of train_12 (a 16th server overfills the RAM; automation servers never autosave, so two can share
-# a world file) and carpet weight 4. Other weights as v7cand.
+# a world file) and carpet weight 4. Wings weight 6 (v7cand at 4/62: wings 0 at width 24; probe: it lets go of jump
+# with 40% of its wing time left, the old failure, where hook_special_20m at 4/49 holds on; 6/63 restores that share
+# against the carpet's lesson to save flight time). Other weights as v7cand.
 # Decision rule (before the results; every comparison on this build, evaluations one at a time on a quiet machine;
 # pooled bars, since per-width and per-set bars fail a model equal to the references most of the time):
 # promote v8cand to navigate_v7 if all hold:
@@ -56,7 +58,7 @@ log "v8: start $RUN"
     train_10 train_11 gym_01 gym_05 gym_07 gym_07 --bots 16 --seed 6 --steps 20000000 --bf16 --overlap --micro-batch 2048 --target-kl 0.03 \
     --recurrent --obs grid=fovea,visibility=exposed,near=1,los=1,gear=1,hook=1 --hook --special 0.3 --special-world gym_07:0.9 \
     --detour 0.3 --categories 0.3 --category-gear --height --gap --planner-gear --planner-safe-ground --planner-body --loadouts $TRAIN \
-    --loadout-weights tsunami:5,none:6,claws:2,claws_tsunami:2,hook:6,hook_tsunami:6,wings:4,rocket:2,carpet:4 \
+    --loadout-weights tsunami:5,none:6,claws:2,claws_tsunami:2,hook:6,hook_tsunami:6,wings:6,rocket:2,carpet:4 \
     --init-from hook_20m --port 5692 > $OUT/$RUN.log 2>&1 || { log "$RUN failed"; exit 1; }
 
 log "v8: evaluations"
