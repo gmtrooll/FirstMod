@@ -327,8 +327,9 @@ class NavigateVecEnv(VecEnv):
                  games: GameManager = None, launch_timeout: float = 300, mode: str = "server", extra_args: list = None,
                  replay: float = 0.0, loadouts: list = None, graph_dir: str = None, detour: float = 0.0, categories: float = 0.0,
                  height: bool = False, gap: bool = False, category_gear: bool = False, loadout_weights: dict = None,
-                 hook: bool = False, special: float = 0.0):
-        """hook: a 4th action, the grappling hook (model.HOOK_SIZE values). graph_dir: physics movement graphs (navigate.movegraph); the progress reward then uses physics route
+                 hook: bool = False, special: float = 0.0, special_worlds: dict = None):
+        """special_worlds: world -> its own special share (e.g. the runway gym's long crossings), else `special`.
+        hook: a 4th action, the grappling hook (model.HOOK_SIZE values). graph_dir: physics movement graphs (navigate.movegraph); the progress reward then uses physics route
         distances (option C), only physically reachable scenarios are used, and time limits follow physics times."""
         """mode "client" launches game windows instead of headless servers (for watching; see navigate.watch)."""
         self.frame_skip = frame_skip
@@ -340,6 +341,7 @@ class NavigateVecEnv(VecEnv):
         self.category_gear = category_gear
         self.loadout_weights = loadout_weights
         self.special = special
+        self.special_worlds = special_worlds or {}
         self.loadouts = loadouts or ["tsunami"]
         self.physics = graph_dir is not None
         self.reward_cfg = reward or RewardConfig()
@@ -395,10 +397,11 @@ class NavigateVecEnv(VecEnv):
                         raise TimeoutError(f"{len(worlds) - len(self.servers)} servers did not connect in {launch_timeout} s")
                     # A server that exited before connecting (e.g. its port was taken by another process launching at
                     # the same moment, Oct 20): launch it again, at most twice.
-                    connected = {s.world for s in self.servers}
+                    # counted per world: a world can have several servers (e.g. two runway gyms, Oct 31)
+                    connected = [s.world for s in self.servers]
                     for i, w in enumerate(worlds):
                         inst = self.games.instances.get(f"{'watch' if mode == 'client' else 'env'}{port}_{i}_{w}")
-                        if w in connected or inst is None or inst.running:
+                        if connected.count(w) >= worlds.count(w) or inst is None or inst.running:
                             continue
                         relaunched[w] = relaunched.get(w, 0) + 1
                         if relaunched[w] > 2:
@@ -475,7 +478,7 @@ class NavigateVecEnv(VecEnv):
         source = ScenarioSource(world, self.curriculum, self.rng, fixed, replay=self.replay, stats=self.scenario_stats,
                                 loadouts=self.loadouts, physics=self.physics, detour=self.detour, categories=self.categories,
                                 height=self.height, gap=self.gap, category_gear=self.category_gear,
-                                loadout_weights=self.loadout_weights, special=self.special)
+                                loadout_weights=self.loadout_weights, special=self.special_worlds.get(world, self.special))
         server = Server(world, conn, bots, obs_bytes, spec, source)
         server.version = version
         if version < 2 and any(loadout_code(n) != 1 for n in self.loadouts):
