@@ -6,7 +6,7 @@ Always pressing right. Crossed = standing beyond the far edge; died = fell onto 
 import sys
 from pathlib import Path
 
-REPO = Path(r"C:\Users\User\Documents\My Games\Terraria\hookwt\FirstMod_Sp")
+REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "tools"))
 sys.path.insert(0, str(REPO / "Training"))
 from terraria_mcp.game import GameManager  # noqa: E402
