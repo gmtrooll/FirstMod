@@ -136,8 +136,9 @@ def hook_suffix(name: str) -> str:
     return f"_k{r['jump_tiles']}g{r.get('air_gap_tiles', 5)}r{int(r.get('hook_range_tiles', 18.75))}"
 DONE, WIN, DIED, TIMEOUT, NEW_EPISODE, DEAD_END = 1, 2, 4, 8, 16, 32  # DEAD_END: -envdeadend ended it
 BANDS = ["5-15", "15-30", "30-60", "60-120"]
-# ids of the routes only a loadout's equipment makes possible: height, gap, climb and hook sets (env.loadout_scenarios)
-SPECIAL = re.compile(r"_(h\d+|j\d+g\d+|c\d+g\d+|k\d+g\d+r\d+):")
+# ids of the routes only a loadout's equipment makes possible and the policy is weakest on: gap, climb and hook sets
+# (env.loadout_scenarios). Height sets are left out: they were 70% of wings' special routes, and solved at 91-100%.
+SPECIAL = re.compile(r"_(j\d+g\d+|c\d+g\d+|k\d+g\d+r\d+):")
 
 
 @dataclass
@@ -215,8 +216,9 @@ class ScenarioSource:
     it from <world>_cat.jsonl (navigate.category_sets) and <world>_tmpl.jsonl when present (navigate.templates: honey_pit,
     honey_floor). Of 14,400 random scenarios none passed honey (Oct 20).
 
-    special > 0: that share of the episodes picks, within the chosen band, one of the loadout's special routes (its
-    height, gap, climb or hook sets: routes only its equipment makes possible), when it has any there. Without it they
+    special > 0: that share of the remaining episodes (after categories and detours) picks, within the chosen band, one
+    of the loadout's special routes (its gap, climb or hook sets: routes only its equipment makes possible), when it has
+    any there. Without it they
     are a few percent of a loadout's routes: navigate_v6's wings saw about 90 wide-chasm episodes in 10M steps, and
     released jump in the glide (Oct 31: a scripted glide that lets go crosses 19 tiles, one that holds on 28)."""
 
