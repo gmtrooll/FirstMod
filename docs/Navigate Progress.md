@@ -1076,3 +1076,37 @@ Letting go caps the crossing at about 19 tiles: the policy's 20-wide wall. (So t
 ## Oct 31: natural climb routes are mostly one wall kick
 
 Claws climb sets of `eval_01` and `eval_02` (418 routes; scratch `climb_routes.py`), the planner route split into ground, wall and air cells, against `navigate_v6`'s wins: 264 routes use 1-5 wall cells (one kick inside a jump sequence) and win 44%; 86 use 6-14 and win 35%; the 27 with 15 or more win 47-60%. Nearly every route (414) also has an air run of 8 cells or more, so air segments do not separate wins from losses. The losses are spread over all kinds of route; no single rule fix stands out. The planner's wall rule lets any cell beside a two-tile face count as ground, which a brief touch mid-jump rarely achieves in the game; that is the next thing to check if climbing comes back.
+
+## Oct 31: special-route practice (`hook_special_20m`)
+
+`queue_special.sh`: `hook_20m`'s recipe + `--special 0.3` + wings 4, rocket boots 2, carpet 2 (seed 4, from navigate_v6, 20M steps). Against `hook_20m`, paired:
+
+| Set | hook_special_20m | hook_20m |
+| --- | --- | --- |
+| Wings chasm (16 repeats), widths 20 / 24 / 28 | 0.75 / 1.00 / 0.31 | 0 / 0 / 0 (navigate_v6: 0 / 0 / 0) |
+| Wings gap set, gym_02 (1,172) | 60.6 | 21.8 (z +20.5) |
+| Carpet gap set, natural (621) | 86.2 | 75.5 (z +6.0) |
+| Tsunami gap set, gym_02 (248) | 78.2 | 63.3 (z +4.3) |
+| 1,024 Tsunami / no gear / bend | 96.1 / 88.3 / 95.5 | 96.5 / 87.7 / 95.3 |
+| Hook routes on the gyms (hook, hook + Tsunami, Sapphire) | 52.3 / 73.7 / 65.9 | 57.9 / 81.2 / 69.9 (z -3.1, -4.8, -2.5) |
+| Carpet chasm, widths 28 / 32 / 40 / 48 | 0.56 / 0.12 / 0.19 / 0 | 1.0 / 1.0 / 1.0 / 1.0 |
+
+The pre-registered rule (wings >= 50% at 20 and >= 25% at 24; 1,024 and bend sets within 2 points) is met. Two regressions it did not cover:
+- **Hook gyms:** down 4-7.5 points. The special evaluations shared the machine with three other queues, so `queue_v7.sh` reruns them quietly.
+- **Carpet chasm** (scratch `probe_chasm_policy.py`): `hook_special_20m` takes off near the start of the test's 65-tile run-up, almost from a standstill, and flies the carpet over the floor. The flight time runs out over the chasm. `hook_20m` runs to the edge and keeps about 60% of its carpet time. The carpet reaches about 92 tiles, so an early take-off fails from width 27; the first failing width is 28. Holding jump early costs wings nothing but wastes a carpet. In gym_01 (run-ups 6-72, chasms 3-40) a carpet never has to save flight time.
+
+`hook_20m`'s low wings height set (85.7) was noise: its quiet rerun gave 98.0. On the current build navigate_v6 scores 75.9 on the carpet gym_02 gap set, so `hook_20m`'s 99.7 comes from training.
+
+Review: `hook_special_20m` is the candidate once its missing sets are run. Fix the carpet in the next run: `gym_07` (`navigate.gym --runup 30 90 --width 30 80`, 95 courses, 580 carpet crossings) and carpet weight 5 (`queue_runway_data.sh`, `queue_v7.sh`, decision rule in its header).
+
+## Oct 31: equipment never worn in training
+
+`gear_measure --new` (loadouts 50-57, split test). Paired against navigate_v6 on the same routes:
+- **Main routes** (256 each): every new loadout scores 94.9-98.0 for `hook_20m`. Angel Wings are 3 points below navigate_v6; the hook with claws is 8.6 points above.
+- **Angel Wings** (100 ticks of flight at 6.25 px/tick; the jump feature is 2.7 times the trained maximum). On the Fledgling Wings' own gap set (1,373 routes), `hook_20m` wins 79.7 against 25.1 with Fledgling Wings. The out-of-range numbers do not break the policy: it uses the extra flight. On their own gap sets: 75.0 (navigate_v6 62.6).
+- **Wings + Hermes Boots:** Fledgling gap set 51.3 against 25.1 with the wings alone.
+- **Claws + wings:** 99.0 on the gym_02 Fledgling gap set. The chasm walls give the claws a hold, so this is not flight.
+- **Hook combinations, on routes only the hook makes possible:** with wings, 76.5 natural / 75.3 gyms; with rocket boots, 88.6 / 94.7; with carpet, 80.0 / 87.6. For comparison, the hook alone scores 66.6 / 57.9. The hook with claws (97.0 on the gyms) uses hook routes chosen without climbing, so the claws account for part of that.
+- **Height sets** (49 routes): 91.8-95.9, within noise of 98.0.
+
+Equipment described by measured numbers carries over to new items and new combinations.
