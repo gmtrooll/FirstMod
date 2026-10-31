@@ -1033,6 +1033,27 @@ A likely cause, not yet tested: the planner's route over a chasm is a flat line 
 
 The 1,024 sets do not move (Tsunami 96.5 vs 96.9, no gear 87.3 vs 87.6). The full run, `hook_20m` (20M steps, `gym_05` added), is `queue_hook.sh`.
 
+### Results: `hook_20m` against `navigate_v6`
+
+Hook-only routes, won % (paired scenarios where the two differ, sign-test z):
+
+| Loadout | Natural (`eval_01`, `eval_02`) | Hook gyms (`gym_02`, held-out `gym_06`) | Main set (256) |
+| --- | --- | --- | --- |
+| Grappling Hook | 66.6 vs 13.8 (438 vs 12) | 57.9 vs 10.0 (465 vs 3) | 94.1 vs 86.7 (z +3.2) |
+| Hook + Tsunami | 77.2 vs 22.0 | 81.2 vs 14.6 | 98.4 vs 94.1 |
+| Topaz Hook (held out) | 65.4 vs 16.9 | 54.0 vs 11.4 | 98.0 vs 85.9 (31 vs 0) |
+| Sapphire Hook + Tsunami (held out) | 84.4 vs 29.8 | 69.9 vs 18.7 | 99.6 vs 93.4 |
+
+No regression: 1,024 Tsunami set 96.5 vs 96.9 (z -0.8), no gear 87.7 vs 87.6, bend set 95.3 vs 95.1, gear sets within a point. Deaths on the no-gear set were 11 vs 1. navigate_v6's five runs of it gave 1-7, and 9 of the 11 come early in the episode. The scorecard repeats the set. Gap sets went up: rocket boots gym_02 +5.3 (z +4.1) and carpet gym_02 76.7 vs 99.8. The navigate_v6 gap files are the Oct 30 candidate's, made before the wall-rule fix, the lift rule and hook edges. Two runs that extended navigate_v6 without hooks also score 98.8 and 87.4 on carpet, so the jump is probably the extra training. `queue_v6_recheck.sh` reruns navigate_v6's carpet, rocket and Spectre sets on this build.
+
+Review: promote if the rest holds. Bounds fixed before those results:
+- height sets: no more than 3 points below navigate_v6;
+- held-out jump-item gap sets: no gym_02 drop beyond 5 points, and no natural paired z below -2;
+- 1,024 sets: no drop beyond 1.5 points;
+- 256 gear sets: no drop beyond 3 points.
+
+One seed per model; z of 11 and more on the hook routes.
+
 ## Oct 31: why wings fail on wide chasms: the bot lets go of jump in the glide
 
 **Baseline** (`navigate_v6`, chasm test, 16 repeats): wings 94% at 12-14, 44% at 16-18, 0% at 20 and wider; rocket boots 100% to 28, 56% at 32; Spectre 100% to 32; carpet 100% to 72.
