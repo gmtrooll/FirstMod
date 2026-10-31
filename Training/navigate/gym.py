@@ -40,12 +40,13 @@ OPEN, DEPTH = 65, 40       # open rows above a floor; chasm depth (spikes on its
 MARGIN = 60                # columns kept clear of the world edge
 CEILINGS = False           # see the module notes
 BAND_GAP = 10 + DEPTH + 2 + 10 + OPEN + 3   # rows between band floors (see build)
+RUNUP, WIDTH = (6, 72), (3, 40)   # course ranges (--runup, --width; gym_07 has long run-ups into wide chasms)
 
 
 def course(rng, x):
     """One course starting at column x (its left wall): parameters and the column after its right wall."""
-    run = rng.randint(6, 72)
-    width = rng.randint(3, 40)
+    run = rng.randint(*RUNUP)
+    width = rng.randint(*WIDTH)
     landing = rng.randint(10, 20)
     dh = 0 if rng.random() < 0.5 else rng.randint(-10, 10)   # landing floor this many rows higher (positive) or lower
     ceiling = rng.randint(4, 14) if rng.random() < 0.25 else 0   # drawn but not built (CEILINGS): keeps the course sequence
@@ -193,6 +194,7 @@ def crossings(world, seed, port, per_side, safe_ground):
 
 
 def main():
+    global RUNUP, WIDTH
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--world", required=True)
     p.add_argument("--seed", type=int, required=True)
@@ -200,7 +202,10 @@ def main():
     p.add_argument("--crossings", action="store_true", help="write the crossing sets instead of building the world")
     p.add_argument("--per-side", type=int, default=4, help="crossings per chasm and direction")
     p.add_argument("--planner-safe-ground", action="store_true", help="plan as training with --planner-safe-ground does")
+    p.add_argument("--runup", type=int, nargs=2, default=RUNUP, help="run-up length range of the courses (building)")
+    p.add_argument("--width", type=int, nargs=2, default=WIDTH, help="chasm width range of the courses (building)")
     args = p.parse_args()
+    RUNUP, WIDTH = tuple(args.runup), tuple(args.width)
     if args.crossings:
         crossings(args.world, args.seed, args.port, args.per_side, args.planner_safe_ground)
     else:
