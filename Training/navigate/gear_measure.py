@@ -77,6 +77,19 @@ EXTRA = [
     (39, "tsunami_rocket", ["TsunamiInABottle", "RocketBoots"], "candidate"),
     (40, "carpet_cloud", ["FlyingCarpet", "CloudinaBottle"], "candidate"),
 ]
+# Held-out generalization batch (Oct 31), measured with --new into a separate file: stronger wings (Angel Wings: 100 ticks
+# of flight at 6.25 px/tick against the Fledgling Wings' 25 at 3, WingStatsInitializer) and combinations never worn in
+# training. A hook does not change these measurements: the hook rows (hook_* names) are the same items plus a hook.
+NEW = [
+    (50, "angel", ["AngelWings"], "test"),
+    (51, "wings_hermes", ["CreativeWings", "HermesBoots"], "test"),
+    (52, "angel_hermes", ["AngelWings", "HermesBoots"], "test"),
+    (53, "claws_wings", ["ClimbingClaws", "CreativeWings"], "test"),
+    (54, "hook_wings", ["CreativeWings"], "test"),
+    (55, "hook_rocket", ["RocketBoots"], "test"),
+    (56, "hook_claws", ["ClimbingClaws"], "test"),
+    (57, "hook_carpet", ["FlyingCarpet"], "test"),
+]
 
 # Everything is built below the chasm test (navigate.chasm, rows 330-471) and the hand-made tests (rows 150-264). The
 # world is not meant to be saved, but a server saves it every 10 minutes of wall-clock time (Main.cs:19594) unless the
@@ -119,10 +132,11 @@ def main():
     p.add_argument("--port", type=int, default=7895)
     p.add_argument("--out", type=Path, default=None, help="write the table here instead of Training/loadouts.json")
     p.add_argument("--extra", action="store_true", help="measure the EXTRA candidates (needs --out)")
+    p.add_argument("--new", action="store_true", help="measure the NEW held-out batch (needs --out)")
     args = p.parse_args()
-    if args.extra and args.out is None:
-        p.error("--extra writes a separate table: give --out")
-    measured = EXTRA if args.extra else LOADOUTS
+    if (args.extra or args.new) and args.out is None:
+        p.error("--extra and --new write a separate table: give --out")
+    measured = NEW if args.new else EXTRA if args.extra else LOADOUTS
     n = len(measured)
     # bots: [hold jump x n][chain jumps x n][run x n][reach bots: one group of n per REACH_GROUPS entry]
     nb = (3 + len(REACH_GROUPS)) * n

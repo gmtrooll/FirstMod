@@ -1,0 +1,213 @@
+[
+ {
+  "code": 50,
+  "name": "angel",
+  "items": [
+   "AngelWings"
+  ],
+  "split": "test",
+  "jump_tiles": 53,
+  "air_gap_tiles": 68,
+  "safe_fall_tiles": 999,
+  "features": [
+   53.59,
+   53.59,
+   0,
+   3.0,
+   -1,
+   999
+  ],
+  "measured_run_speed": 2.96,
+  "measured_reach": [
+   -1,
+   -1,
+   135.88
+  ],
+  "takeoff_speed": 2.96
+ },
+ {
+  "code": 51,
+  "name": "wings_hermes",
+  "items": [
+   "CreativeWings",
+   "HermesBoots"
+  ],
+  "split": "test",
+  "jump_tiles": 18,
+  "air_gap_tiles": 25,
+  "safe_fall_tiles": 999,
+  "features": [
+   18.36,
+   18.36,
+   0,
+   6.0,
+   59.65,
+   999
+  ],
+  "measured_run_speed": 5.92,
+  "measured_reach": [
+   59.65,
+   57.78,
+   49.89
+  ],
+  "takeoff_speed": 6.02
+ },
+ {
+  "code": 52,
+  "name": "angel_hermes",
+  "items": [
+   "AngelWings",
+   "HermesBoots"
+  ],
+  "split": "test",
+  "jump_tiles": 53,
+  "air_gap_tiles": 68,
+  "safe_fall_tiles": 999,
+  "features": [
+   53.59,
+   53.59,
+   0,
+   6.0,
+   -1,
+   999
+  ],
+  "measured_run_speed": 5.92,
+  "measured_reach": [
+   -1,
+   -1,
+   136.38
+  ],
+  "takeoff_speed": 6.02
+ },
+ {
+  "code": 53,
+  "name": "claws_wings",
+  "items": [
+   "ClimbingClaws",
+   "CreativeWings"
+  ],
+  "split": "test",
+  "jump_tiles": 18,
+  "air_gap_tiles": 15,
+  "safe_fall_tiles": 999,
+  "features": [
+   18.36,
+   18.36,
+   0,
+   3.0,
+   30.0,
+   999
+  ],
+  "measured_run_speed": 2.96,
+  "measured_reach": [
+   30.0,
+   29.06,
+   29.06
+  ],
+  "takeoff_speed": 2.96
+ },
+ {
+  "code": 54,
+  "name": "hook_wings",
+  "items": [
+   "CreativeWings"
+  ],
+  "split": "test",
+  "jump_tiles": 18,
+  "air_gap_tiles": 15,
+  "safe_fall_tiles": 999,
+  "features": [
+   18.36,
+   18.36,
+   0,
+   3.0,
+   30.0,
+   999
+  ],
+  "measured_run_speed": 2.96,
+  "measured_reach": [
+   30.0,
+   29.06,
+   29.06
+  ],
+  "takeoff_speed": 2.96
+ },
+ {
+  "code": 55,
+  "name": "hook_rocket",
+  "items": [
+   "RocketBoots"
+  ],
+  "split": "test",
+  "jump_tiles": 30,
+  "air_gap_tiles": 17,
+  "safe_fall_tiles": 25,
+  "features": [
+   6.13,
+   30.03,
+   0,
+   3.0,
+   33.57,
+   25
+  ],
+  "measured_run_speed": 2.96,
+  "measured_reach": [
+   9.56,
+   33.57,
+   33.56
+  ],
+  "takeoff_speed": 2.96
+ },
+ {
+  "code": 56,
+  "name": "hook_claws",
+  "items": [
+   "ClimbingClaws"
+  ],
+  "split": "test",
+  "jump_tiles": 6,
+  "air_gap_tiles": 5,
+  "safe_fall_tiles": 25,
+  "features": [
+   6.13,
+   6.13,
+   0,
+   3.0,
+   9.56,
+   25
+  ],
+  "measured_run_speed": 2.96,
+  "measured_reach": [
+   9.56,
+   9.56,
+   9.57
+  ],
+  "takeoff_speed": 2.96
+ },
+ {
+  "code": 57,
+  "name": "hook_carpet",
+  "items": [
+   "FlyingCarpet"
+  ],
+  "split": "test",
+  "jump_tiles": 6,
+  "air_gap_tiles": 51,
+  "safe_fall_tiles": 25,
+  "features": [
+   6.13,
+   6.13,
+   0,
+   3.0,
+   92.09,
+   25
+  ],
+  "measured_run_speed": 2.96,
+  "measured_reach": [
+   92.09,
+   -1,
+   102.21
+  ],
+  "takeoff_speed": 2.96
+ }
+]
