@@ -1010,3 +1010,25 @@ A likely cause, not yet tested: the planner's route over a chasm is a flat line 
 - Limits (review): only the anchor's own column is checked for a ceiling, so a take-off under an overhang beside an open chasm still crosses flat; not meant to be combined with `-plannerstrictgap`.
 
 **The test** (`queue_lift.sh`): `v7l_10m` = `v6cg_10m`'s recipe (navigate_v6 + 10M steps, `gym_03`, seed 2) plus `--planner-lift`, so `v6cg_10m` is the control. Decision rule fixed before the results: keep the rule if wings or rocket boots win at least 10% on `gym_02` chasms 20+ wide and in the chasm test (from about 0); drop it if the 1,024 sets, the Tsunami gap set or claws climbing drop more than 1 point. Also: `v6cg_10m` evaluated with the lift planner (`evaluate --planner-lift`), to tell the waypoints alone from training on them.
+
+## Oct 31: grappling hooks
+
+**The game** (decompiled source; review): `QuickGrapple` fires on the press of `controlHook` toward the cursor (`Main.mouseX/Y`), only while `Main.myPlayer` is the owner (the mod already swaps it for bots, also around projectile AI). The Grappling Hook flies 300 px from the body centre (18.75 tiles), latches on the first solid tile or platform, and pulls at 11 px/tick until the body meets the tile; it is a single hook (refiring replaces it). While hooked the player has no control; a fresh jump press lets go. Every hooked tick resets `fallStart` and refreshes wing time and extra jumps.
+
+**Action:** a 4th head with 9 values (0 none, 1-8 the 8 directions, 45 degrees apart), sent in the jump byte's upper bits (jump | direction << 1), so the protocol and older models are unchanged. The hook is pressed on the decision's first tick, aimed at its range in that direction, and only passed on for loadouts with a hook (`hook` in `loadouts.json`, worn in `miscEquips[4]`). A new head starts at "none" about 95% of decisions (`model.HOOK_PRIOR`). `train --hook`; observation `hook=1` appends the hook's range, pull speed and whether a hook is flying, at the end of the vector (warm starts keep working).
+
+**Planner hook edges** (`PathDistanceField hookRangeTiles`, with `-plannergear` for hook loadouts): from every cell the body may be in, the hook flies from the body centre in each of the 8 directions to the first non-air tile within range; the pull ends at the last cell along the ray the body fits in; cost = its length + 1. Waypoints follow hook steps.
+
+**Measured** (`navigate.hook_measure`, a bot standing in the sky, a 3x3 block D tiles away in 5 directions): the hook latches up to the planner's range in every direction (a little beyond it straight up and left: the planner is slightly conservative), and every pull stops with the body against the block, as planned.
+
+**Data:** hook gyms `gym_05` (training) and `gym_06` (held out), `navigate.hook_gym`: roofed chasms (a deadly 40-deep chasm 10-30 wide under a rock roof 6-14 tiles up), cliffs 8-20 high, shafts 3-6 wide and 15-40 deep. Hook sets (`navigate.hook_sets`, routes only hook edges plan, `<world>_k<J>g<G>r<R>`): 320-450 per natural world for the Grappling Hook alone, 100-180 with the Tsunami, 650-840 per hook gym. Loadouts: `hook` and `hook_tsunami` (training); held out `topaz_hook` (20.6 tiles) and `sapphire_tsunami` (22.5 tiles), single hooks like the Grappling Hook (the Ivy Whip is not: several latch at once, which the planner does not model). A band without routes for a loadout in a world now falls back to the nearest band with routes (`gym_05` has no 60-120 routes for loadouts that cannot cross its walls).
+
+**Pilot** (`hook_pilot`: navigate_v6 + 5M steps with the hook head, the 13 worlds without `gym_05`, hook weights 5): held-out hook-only routes, the Grappling Hook alone:
+
+| World | hook_pilot won / died | navigate_v6 (no hook) |
+| --- | --- | --- |
+| `eval_01` (428) | 62.9 / 5.6 | 10.7 / 4.4 |
+| `eval_02` (378) | 63.0 / 5.8 | 17.2 / 4.8 |
+| `gym_06` (813, held-out hook gym) | 38.9 / 6.8 | 11.7 / 10.9 |
+
+The 1,024 sets do not move (Tsunami 96.5 vs 96.9, no gear 87.3 vs 87.6). The full run, `hook_20m` (20M steps, `gym_05` added), is `queue_hook.sh`.
