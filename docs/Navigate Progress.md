@@ -1154,3 +1154,5 @@ Next, `v8cand` (`queue_v8.sh`): from `hook_20m`, 20M steps, `--special 0.3`.
 - `gym_07` has its own special share of 0.9 (`--special-world`) and two servers, in place of `train_12`.
 - Carpet weight 4.
 - Review: the per-width and per-set bars of the first rule would reject a model equal to the references most of the time. The rule now uses pooled chasm widths and set means (see the queue header). If v8cand fails, navigate_v7 is `hook_20m`, because `hook_special_20m` misses the hook bar.
+
+Why v7cand lost the 24-wide wings chasm (probe, 4 runs each): `hook_special_20m` holds jump for about 12 decisions from take-off, spends all its wing time, then keeps pressing jump in the glide (4 of 4 cross). `v7cand` lets go after 7 decisions with about 40% of its wing time unused and falls with jump released (0 of 4): the old failure. Probable cause, not tested: the carpet episodes taught it to save flight time, and that carries over to wings. v8cand therefore trains with wings weight 6 (6/63, about `hook_special_20m`'s share).
