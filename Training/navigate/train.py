@@ -70,7 +70,7 @@ class ProgressLog:
               f"bands {row['open_bands']} {[row[f'win_{b}'] for b in BANDS]}", flush=True)
 
 
-def init_from(model: nn.Module, spec: str):
+def init_from(model: nn.Module, spec: str) -> list:
     """Start from another run's weights (spec: RUN or RUN/checkpoint.pt). A parameter that grew along its dimensions (new
     observation inputs) gets the old weights in its leading part and zeros elsewhere, so the start acts as the old policy
     as long as the new inputs were appended after the old ones; the optimizer starts fresh."""
@@ -92,6 +92,7 @@ def init_from(model: nn.Module, spec: str):
     print(f"init from {spec}: {copied} tensors copied, {len(grown)} grown, {len(skipped)} left as initialised", flush=True)
     for line in grown + [f"{k} (new or reshaped)" for k in skipped]:
         print("  " + line, flush=True)
+    return grown
 
 
 def main():
@@ -141,6 +142,8 @@ def main():
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--checkpoint-every", type=int, default=50, help="iterations")
     args = p.parse_args()
+    if args.hook and "hook=1" not in args.obs:
+        args.obs += ",hook=1"  # hook loadouts share the gear features of the same body without one: the policy must see the hook
 
     torch.manual_seed(args.seed)
     np.random.seed(args.seed)
@@ -166,8 +169,8 @@ def main():
             sizes = action_sizes(args.hook)
             model = RecurrentActorCritic(encoder, sizes=sizes) if args.recurrent else ActorCritic(encoder, sizes=sizes)
             if args.init_from:
-                init_from(model, args.init_from)
-                model.hook_prior()  # init_from zeroed the grown hook outputs
+                if any(g.startswith("action_head.") for g in init_from(model, args.init_from)):
+                    model.hook_prior()  # init_from zeroed the new hook outputs
             cfg = PPOConfig(n_steps=args.n_steps, batch_size=args.batch, n_epochs=args.epochs, lr=args.lr,
                             gamma=args.gamma, ent_coef=args.ent, bf16=args.bf16, overlap=args.overlap,
                             micro_batch=args.micro_batch, target_kl=args.target_kl)

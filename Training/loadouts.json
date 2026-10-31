@@ -875,13 +875,13 @@
  },
  {
   "code": 45,
-  "name": "amethyst_hook",
+  "name": "topaz_hook",
   "items": [],
   "split": "test",
   "jump_tiles": 6,
   "air_gap_tiles": 5,
   "safe_fall_tiles": 25,
-  "hook": "AmethystHook",
+  "hook": "TopazHook",
   "hook_range_tiles": 20.625,
   "hook_pull": 11.0,
   "features": [
@@ -895,7 +895,7 @@
  },
  {
   "code": 46,
-  "name": "ivy_tsunami",
+  "name": "sapphire_tsunami",
   "items": [
    "TsunamiInABottle"
   ],
@@ -903,8 +903,8 @@
   "jump_tiles": 13,
   "air_gap_tiles": 9,
   "safe_fall_tiles": 25,
-  "hook": "IvyWhip",
-  "hook_range_tiles": 25.0,
+  "hook": "SapphireHook",
+  "hook_range_tiles": 22.5,
   "hook_pull": 11.0,
   "features": [
    6.13,

@@ -368,13 +368,22 @@ namespace FirstMod_Sp.Common.Systems
             // Hook edges, grouped by the cell where the pull ends (the reverse search walks them backwards).
             int[] hookStart = null, hookFrom = null, hookCost = null;
             int maxHookCost = 0;
+            bool[] passable = null, open = null;
             if (hookRangeTiles > 0)
             {
+                passable = new bool[n];
+                open = new bool[n];
+                for (int y = 0; y < size; y++)
+                    for (int x = 0; x < size; x++)
+                    {
+                        passable[y * size + x] = Passable(x, y);
+                        open[y * size + x] = tiles[y * size + x] == PathTile.Air;
+                    }
                 var ends = new List<(int end, int from, int cost)>();  // cost: the pull length plus one
                 for (int y = 0; y < size; y++)
                     for (int x = 0; x < size; x++)
                     {
-                        if (!Passable(x, y)) continue;
+                        if (!passable[y * size + x]) continue;
                         for (int k = 0; k < 8; k++)
                         {
                             int end = HookEnd(x, y, k, out int edgeLength);
@@ -406,7 +415,7 @@ namespace FirstMod_Sp.Common.Systems
                 {
                     int tx = (int)Math.Floor(cx + dx * t), ty = (int)Math.Floor(cy + dy * t);
                     if (tx < 0 || ty < 0 || tx >= size || ty >= size) return -1;
-                    if (T(tx, ty) != PathTile.Air) { hit = t; break; }
+                    if (!open[ty * size + tx]) { hit = t; break; }
                 }
                 if (hit < 0) return -1;
                 int end = -1;
@@ -414,7 +423,7 @@ namespace FirstMod_Sp.Common.Systems
                 for (float t = 0.25f; t < hit; t += 0.25f)
                 {
                     int fx = (int)Math.Floor(cx + dx * t), fy = (int)Math.Floor(cy + dy * t + CentreAboveFeet - 1f + 0.5f);
-                    if (fx < 0 || fy < 0 || fx >= size || fy >= size || !Passable(fx, fy)) break;
+                    if (fx < 0 || fy < 0 || fx >= size || fy >= size || !passable[fy * size + fx]) break;
                     end = fy * size + fx;
                     reached = t;
                 }
