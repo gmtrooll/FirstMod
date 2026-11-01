@@ -32,6 +32,8 @@ namespace FirstMod_Sp.Common.Observation
         public Vector2? Waypoint;
         /// <summary>Near waypoint (a few route tiles ahead), when ObservationConfig.NearWaypoint is on.</summary>
         public Vector2? NearWaypoint;
+        /// <summary>The loadout's hook range (tiles) and pull speed (px per tick); 0 = no hook (ObservationConfig.Hook).</summary>
+        public float HookRangeTiles, HookPull;
 
         /// <summary>Visibility mode d: one bit per world tile, index y + x * maxTilesY.</summary>
         public ulong[] SeenBits;

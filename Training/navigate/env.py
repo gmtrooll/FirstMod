@@ -10,6 +10,7 @@ down), jump.
 import json
 import math
 import random
+import re
 import socket
 import struct
 import sys
@@ -118,9 +119,26 @@ def loadout_scenarios(world: str, name: str, height: bool = False, gap: bool = F
             s["id"] = f"{world}{suffix}:{i}"
             s["loadout"] = code
             out.append(s)
+    # a grappling hook: routes only hook edges plan (navigate.hook_sets), with the gap sets
+    if gap and LOADOUT_ROWS.get(name, {}).get("hook"):
+        suffix = hook_suffix(name)
+        require_set(world, suffix, "navigate.hook_sets", name)
+        for i, s in enumerate(scenario_files.load(world, suffix)):
+            s["id"] = f"{world}{suffix}:{i}"
+            s["loadout"] = code
+            out.append(s)
     return out
+
+
+def hook_suffix(name: str) -> str:
+    """Hook set of a loadout: _k<jump>g<gap>r<hook range, whole tiles>."""
+    r = LOADOUT_ROWS[name]
+    return f"_k{r['jump_tiles']}g{r.get('air_gap_tiles', 5)}r{int(r.get('hook_range_tiles', 18.75))}"
 DONE, WIN, DIED, TIMEOUT, NEW_EPISODE, DEAD_END = 1, 2, 4, 8, 16, 32  # DEAD_END: -envdeadend ended it
 BANDS = ["5-15", "15-30", "30-60", "60-120"]
+# ids of the routes only a loadout's equipment makes possible and the policy is weakest on: gap, climb and hook sets
+# (env.loadout_scenarios). Height sets are left out: they were 70% of wings' special routes, and solved at 91-100%.
+SPECIAL = re.compile(r"_(j\d+g\d+|c\d+g\d+|k\d+g\d+r\d+):")
 
 
 @dataclass
@@ -196,14 +214,21 @@ class ScenarioSource:
     categories > 0: that share of the episodes picks, within the chosen band, a movement category uniformly (water,
     honey, ice, honey_block, web, platform, door, switchback: Common/Scenarios/CategoryScenarios.cs) and a scenario of
     it from <world>_cat.jsonl (navigate.category_sets) and <world>_tmpl.jsonl when present (navigate.templates: honey_pit,
-    honey_floor). Of 14,400 random scenarios none passed honey (Oct 20)."""
+    honey_floor). Of 14,400 random scenarios none passed honey (Oct 20).
+
+    special > 0: that share of the remaining episodes (after categories and detours) picks, within the chosen band, one
+    of the loadout's special routes (its gap, climb or hook sets: routes only its equipment makes possible), when it has
+    any there. Without it they
+    are a few percent of a loadout's routes: navigate_v6's wings saw about 90 wide-chasm episodes in 10M steps, and
+    released jump in the glide (Oct 31: a scripted glide that lets go crosses 19 tiles, one that holds on 28)."""
 
     def __init__(self, world: str, curriculum: Curriculum, rng: random.Random, fixed_list: list = None,
                  replay: float = 0.0, stats: dict = None, loadouts: list = None, physics: bool = False, detour: float = 0.0,
                  categories: float = 0.0, height: bool = False, gap: bool = False, category_gear: bool = False,
-                 loadout_weights: dict = None):
+                 loadout_weights: dict = None, special: float = 0.0):
         self.world = world
         self.detour = detour
+        self.special = special
         self.categories = categories
         self.by_category = {}  # band -> category -> scenarios
         if categories > 0 and fixed_list is None:
@@ -234,6 +259,7 @@ class ScenarioSource:
             # for an episode whose start is off the graph.
             self.sets.append({b: [s for s in rows if s["band"] == b] for b in BANDS})
             self.sets[-1]["detours"] = {b: [s for s in rows if s["band"] == b and detour_ratio(s) >= DETOUR_RATIO] for b in BANDS}
+            self.sets[-1]["special"] = {b: [s for s in rows if s["band"] == b and SPECIAL.search(s["id"])] for b in BANDS}
         self.by_band = self.sets[0]
         self.fixed = list(fixed_list) if fixed_list is not None else None
         self.fixed_pos = 0
@@ -249,12 +275,17 @@ class ScenarioSource:
             by_band = self.by_band
         band = self.curriculum.pick_band(self.rng)
         pool = by_band[band]
+        if not pool:  # no routes this long for this loadout in this world (a gym's walled courses): the nearest band with some
+            band = min((b for b in BANDS if by_band[b]), key=lambda b: abs(BANDS.index(b) - BANDS.index(band)))
+            pool = by_band[band]
         if self.categories > 0 and self.by_category.get(band) and self.rng.random() < self.categories:
             cats = self.by_category[band]
             s = self.rng.choice(cats[self.rng.choice(sorted(cats))])
             return dict(s, loadout=self.rng.choice(self.category_loadouts)) if self.category_loadouts else s
         if self.detour > 0 and by_band["detours"][band] and self.rng.random() < self.detour:
             return self.rng.choice(by_band["detours"][band])
+        if self.special > 0 and by_band["special"][band] and self.rng.random() < self.special:
+            return self.rng.choice(by_band["special"][band])
         if self.replay > 0 and self.rng.random() < self.replay:
             weights = []
             for s in pool:
@@ -295,8 +326,10 @@ class NavigateVecEnv(VecEnv):
                  reward: RewardConfig = None, curriculum: Curriculum = None, seed: int = 0, fixed_scenarios: dict = None,
                  games: GameManager = None, launch_timeout: float = 300, mode: str = "server", extra_args: list = None,
                  replay: float = 0.0, loadouts: list = None, graph_dir: str = None, detour: float = 0.0, categories: float = 0.0,
-                 height: bool = False, gap: bool = False, category_gear: bool = False, loadout_weights: dict = None):
-        """graph_dir: physics movement graphs (navigate.movegraph); the progress reward then uses physics route
+                 height: bool = False, gap: bool = False, category_gear: bool = False, loadout_weights: dict = None,
+                 hook: bool = False, special: float = 0.0, special_worlds: dict = None):
+        """special_worlds: world -> its own special share (e.g. the runway gym's long crossings), else `special`.
+        hook: a 4th action, the grappling hook (model.HOOK_SIZE values). graph_dir: physics movement graphs (navigate.movegraph); the progress reward then uses physics route
         distances (option C), only physically reachable scenarios are used, and time limits follow physics times."""
         """mode "client" launches game windows instead of headless servers (for watching; see navigate.watch)."""
         self.frame_skip = frame_skip
@@ -307,6 +340,8 @@ class NavigateVecEnv(VecEnv):
         self.gap = gap
         self.category_gear = category_gear
         self.loadout_weights = loadout_weights
+        self.special = special
+        self.special_worlds = special_worlds or {}
         self.loadouts = loadouts or ["tsunami"]
         self.physics = graph_dir is not None
         self.reward_cfg = reward or RewardConfig()
@@ -362,10 +397,11 @@ class NavigateVecEnv(VecEnv):
                         raise TimeoutError(f"{len(worlds) - len(self.servers)} servers did not connect in {launch_timeout} s")
                     # A server that exited before connecting (e.g. its port was taken by another process launching at
                     # the same moment, Oct 20): launch it again, at most twice.
-                    connected = {s.world for s in self.servers}
+                    # counted per world: a world can have several servers (e.g. two runway gyms, Oct 31)
+                    connected = [s.world for s in self.servers]
                     for i, w in enumerate(worlds):
                         inst = self.games.instances.get(f"{'watch' if mode == 'client' else 'env'}{port}_{i}_{w}")
-                        if w in connected or inst is None or inst.running:
+                        if connected.count(w) >= worlds.count(w) or inst is None or inst.running:
                             continue
                         relaunched[w] = relaunched.get(w, 0) + 1
                         if relaunched[w] > 2:
@@ -409,7 +445,7 @@ class NavigateVecEnv(VecEnv):
         if self.coarse_shape:
             spaces["coarse"] = gym.spaces.Box(0, 255, self.coarse_shape, np.uint8)
         n_envs = sum(s.bots for s in self.servers)
-        super().__init__(n_envs, gym.spaces.Dict(spaces), gym.spaces.MultiDiscrete([3, 3, 2]))
+        super().__init__(n_envs, gym.spaces.Dict(spaces), gym.spaces.MultiDiscrete([3, 3, 2] + ([9] if hook else [])))  # model.action_sizes
 
         self._obs = {k: np.zeros((n_envs,) + sp.shape, sp.dtype) for k, sp in spaces.items()}
         self._dist = np.zeros(n_envs, np.float32)
@@ -442,7 +478,7 @@ class NavigateVecEnv(VecEnv):
         source = ScenarioSource(world, self.curriculum, self.rng, fixed, replay=self.replay, stats=self.scenario_stats,
                                 loadouts=self.loadouts, physics=self.physics, detour=self.detour, categories=self.categories,
                                 height=self.height, gap=self.gap, category_gear=self.category_gear,
-                                loadout_weights=self.loadout_weights)
+                                loadout_weights=self.loadout_weights, special=self.special_worlds.get(world, self.special))
         server = Server(world, conn, bots, obs_bytes, spec, source)
         server.version = version
         if version < 2 and any(loadout_code(n) != 1 for n in self.loadouts):
@@ -530,11 +566,13 @@ class NavigateVecEnv(VecEnv):
         return {k: v.copy() for k, v in self._obs.items()}
 
     def step_async(self, actions):
-        self._actions = np.asarray(actions, dtype=np.int64).reshape(self.num_envs, 3)
+        self._actions = np.asarray(actions, dtype=np.int64).reshape(self.num_envs, -1)
         offset = 0
         for s in self.servers:
             out = np.zeros(s.bots, command_dtype(s.queued_ints.shape[1]))
-            out["a"][:, :3] = self._actions[offset:offset + s.bots]
+            out["a"][:, :3] = self._actions[offset:offset + s.bots, :3]
+            if self._actions.shape[1] > 3:  # the hook head rides in the jump byte: jump | direction << 1
+                out["a"][:, 2] |= (self._actions[offset:offset + s.bots, 3] << 1).astype(out["a"].dtype)
             for b in [b for b in range(s.bots) if s.need_next[b]]:  # only bots whose episode just ended
                 nxt = s.source.next()
                 s.queued[b] = nxt

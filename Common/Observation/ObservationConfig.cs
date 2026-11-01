@@ -55,6 +55,8 @@ namespace FirstMod_Sp.Common.Observation
         /// 1: single-jump apex, total apex with every extra jump, extra jumps, top run speed (Oct 21); 2: also the reach of
         /// a run-up jump and the longest safe fall (Oct 27). 0: off.</summary>
         public static int Gear;
+        /// <summary>Hook features at the end of the float vector (ObservationBuilder.HookFeatureNames). Off by default.</summary>
+        public static bool Hook;
         /// <summary>Refresh the overview every N observations of a bot (cached in between).</summary>
         public static int CoarseEvery = 4;
         public const int EntitySlots = 16;
@@ -107,12 +109,15 @@ namespace FirstMod_Sp.Common.Observation
                 case "deadend":
                     DeadEnd = value == "1" || value.Equals("true", StringComparison.OrdinalIgnoreCase);
                     break;
+                case "hook":
+                    Hook = value == "1" || value.Equals("true", StringComparison.OrdinalIgnoreCase);
+                    break;
                 case "gear":
                     Gear = value.Equals("true", StringComparison.OrdinalIgnoreCase) ? 1 : value.Equals("false", StringComparison.OrdinalIgnoreCase) ? 0 : int.Parse(value);
                     if (Gear < 0 || Gear > 2) throw new ArgumentException("gear must be 0, 1 or 2");
                     break;
                 default:
-                    throw new ArgumentException($"unknown observation setting '{key}' (grid, visibility, light, coarse_every, entities, waypoint, near, los, blocked, gear, deadend)");
+                    throw new ArgumentException($"unknown observation setting '{key}' (grid, visibility, light, coarse_every, entities, waypoint, near, los, blocked, gear, deadend, hook)");
             }
         }
 
@@ -127,6 +132,7 @@ namespace FirstMod_Sp.Common.Observation
             Blocked = false;
             DeadEnd = false;
             Gear = 0;
+            Hook = false;
             CoarseEvery = 4;
             if (Program.LaunchParameters.TryGetValue("-obs", out string spec) && !string.IsNullOrWhiteSpace(spec)) Apply(spec);
         }

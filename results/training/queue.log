@@ -196,3 +196,58 @@
 04:42 lift s3: start v7l_10m_s3
 04:49 v7l_10m_s3 failed
 04:53 done lift
+04:53 hooks data: build gym_05 and gym_06
+05:33 hooks data: hook sets
+05:46 hook: start hook_20m
+07:35 hook: evaluations
+07:36 special: start hook_special_20m
+08:13 hook_20m pb_bignone failed
+08:32 done hook
+08:34 hook scorecard: A
+08:44 hook scorecard: B
+09:13 hook scorecard: C
+09:37 special: evaluations
+09:37 v6 recheck: start
+09:45 navigate_v6 pb_g_rocket_hk failed
+09:47 done v6 recheck
+09:48 newgear data: start
+09:51 done hook scorecard
+09:52 hook_special_20m hk_k_topaz_hook failed
+09:56 done newgear data
+09:57 newgear eval: start (hook_20m navigate_v6)
+10:04 hook_20m ng_gear_angel_hermes failed
+10:25 hook_special_20m pb_g_sandstorm_balloon_hermes failed
+10:26 done special
+10:35 runway data: build gym_07
+10:35 runway build failed
+10:35 navigate_v6 ng_gear_wings_hermes failed
+10:39 runway data: build gym_07
+10:52 done runway data
+10:54 done newgear eval
+10:57 done topaz rerun
+10:57 v7: start v7cand
+12:19 v7: evaluations (decision sets)
+12:27 v7b: evaluations
+12:55 v7b: scorecard
+12:55 hook scorecard: A
+13:03 hook scorecard: B
+13:23 hook scorecard: C
+13:53 done hook scorecard
+13:53 done v7b
+13:53 v8: far-start crossings on gym_07
+13:55 v8: far-start crossings on gym_07
+14:03 v8: start v8cand
+15:04 v8cand stopped at 10M steps (PC restart); resume: RESUME_FROM=v8cand/model_10M.pt bash experiments/queue_v8.sh
+16:00 v8: start v8cand_r (from v8cand/model_10M.pt, 10000000 steps)
+03:34 v8: start v8cand_r (from v8cand/model_10M.pt, 10000000 steps)
+04:29 v8: evaluations
+04:30 v8: chasm pass carpet pooled 0.96 min 0.88 wings pooled 1.00
+04:55 hook scorecard: A
+05:03 hook scorecard: B
+05:22 hook scorecard: C
+05:50 done hook scorecard
+05:50 done v8
+05:50 v8b: held-out equipment on v8cand_r
+05:54 v8cand_r ng_gear_hook_claws failed
+06:13 v8b: reruns
+06:14 done v8b

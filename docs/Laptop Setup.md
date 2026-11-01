@@ -38,7 +38,7 @@ It checks each requirement and says what is missing. It then:
 4. creates `tools/.venv` for the MCP server;
 5. installs torch (the CPU build on a machine without NVIDIA) and the evaluation packages;
 6. builds and installs the mod;
-7. runs a check: `navigate_v6` on 32 held-out scenarios.
+7. runs a check: `navigate_v7` on 32 held-out scenarios.
 
 It is safe to run again.
 
@@ -48,20 +48,20 @@ All commands from the `Training` folder. **Steam must be running** for anything 
 
 | Show | Command |
 | --- | --- |
-| The best model on a world it never saw | `python -m navigate.watch --run navigate_v6` |
-| Only long routes (60–120 tiles) | `python -m navigate.watch --run navigate_v6 --band 60-120` |
-| The bot follows you: walk around with your character | `python -m navigate.watch --run navigate_v6 --mode follow` |
-| Routes that bend away from the target | `python -m navigate.watch --run navigate_v6 --set _bend` |
-| Movement categories (honey, water, ice, cobwebs, doors…) | `python -m navigate.watch --run navigate_v6 --set _cat` |
+| The best model on a world it never saw | `python -m navigate.watch --run navigate_v7` |
+| Only long routes (60–120 tiles) | `python -m navigate.watch --run navigate_v7 --band 60-120` |
+| The bot follows you: walk around with your character | `python -m navigate.watch --run navigate_v7 --mode follow` |
+| Routes that bend away from the target | `python -m navigate.watch --run navigate_v7 --set _bend` |
+| Movement categories (honey, water, ice, cobwebs, doors…) | `python -m navigate.watch --run navigate_v7 --set _cat` |
 | Unseen gear: Bundle of Balloons on routes that need its height | `python -m navigate.watch --run gear3_10m --loadout bundle --set _h59` |
 | The same without the gear description, for contrast | `python -m navigate.watch --run nogear2_10m --loadout bundle --set _h59` |
 | Another unseen item: Blizzard in a Bottle | `python -m navigate.watch --run gear3_10m --loadout blizzard --set _h14` |
-| A score on the spot (headless, 1–2 minutes) | `python -m navigate.evaluate --run navigate_v6 --per-band 16 --tag demo` |
-| Hand-made ledge tests, old vs new | `python -m navigate.handmade --run grid_ctrl_10m --repeats 4` then the same with `navigate_v6` |
+| A score on the spot (headless, 1–2 minutes) | `python -m navigate.evaluate --run navigate_v7 --per-band 16 --tag demo` |
+| Hand-made ledge tests, old vs new | `python -m navigate.handmade --run grid_ctrl_10m --repeats 4` then the same with `navigate_v7` |
 
 In the game window: keys 1–9 put the camera on a bot, 0 on your own character. Yellow sparkles mark targets, blue ones route waypoints. The terminal prints each episode's result and the running success rate.
 
-Models in the repository (Git LFS, fetched by the clone): `navigate_v6` (best), `navigate_v5` (previous best), `navigate_v4` (Tsunami and no gear only), `grid_ctrl_10m` (before the line-of-sight waypoint), `gear3_10m` and `nogear2_10m` (equipment). The earlier models (`navigate_v1`–`v3`) are not in the repository; their results are. Loadout names are in `Training/loadouts.json`.
+Models in the repository (Git LFS, fetched by the clone): `navigate_v7` (best), `navigate_v6` (previous best), `navigate_v5`, `navigate_v4` (Tsunami and no gear only), `grid_ctrl_10m` (before the line-of-sight waypoint), `gear3_10m` and `nogear2_10m` (equipment). The earlier models (`navigate_v1`–`v3`) are not in the repository; their results are. Loadout names are in `Training/loadouts.json`.
 
 The documents to show: `docs/Navigate Progress.md` (full history), `docs/Movement Equipment.md`, `docs/Terraria Agent Architecture and Plan.md`. The handbook and the supervisor brief are claude.ai artifacts and open in a browser.
 

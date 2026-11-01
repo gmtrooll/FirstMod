@@ -69,7 +69,12 @@ namespace FirstMod_Sp.Common.Observation
 
         public static int FineBytes => ObservationConfig.FineW * ObservationConfig.FineH * 4;
         public static int CoarseBytes => ObservationConfig.HasCoarse ? ObservationConfig.CoarseW * ObservationConfig.CoarseH * 4 : 0;
-        public static int FloatCount => SelfNames.Length + CapabilityNames.Length + GoalNames.Length + ObservationConfig.EntitySlots * EntityFeatureNames.Length;
+        /// <summary>Hook range and pull speed of the loadout, and whether a hook is flying out (ObservationConfig.Hook);
+        /// last in the float vector, after the entities.</summary>
+        public static readonly string[] HookFeatureNames = { "gear_hook_range", "gear_hook_pull", "hook_flying" };
+        public static string[] HookNames => ObservationConfig.Hook ? HookFeatureNames : Array.Empty<string>();
+        public static int FloatCount => SelfNames.Length + CapabilityNames.Length + GoalNames.Length + ObservationConfig.EntitySlots * EntityFeatureNames.Length
+            + HookNames.Length;
         public static int TotalBytes => FineBytes + CoarseBytes + FloatCount * sizeof(float);
 
         // ---------- scratch area (region around the bot, with a 1-tile margin) ----------
@@ -84,6 +89,7 @@ namespace FirstMod_Sp.Common.Observation
         private static byte[] lit = Array.Empty<byte>();     // bit 0 sky light, bit 1 the bot's light
         private static int[] queue = Array.Empty<int>();
         private static readonly int[] hooksByOwner = new int[256];
+        private static readonly int[] hooksFlyingByOwner = new int[256];
         private static uint hooksForTick = uint.MaxValue;
 
         /// <summary>Build the observation of `player` into `dest` (TotalBytes long). Returns bytes written.</summary>
@@ -136,6 +142,12 @@ namespace FirstMod_Sp.Common.Observation
             f = WriteSelf(floats, f, player, op);
             f = WriteCapabilities(floats, f, player, op);
             WriteGoal(floats, f, player, op);
+            if (ObservationConfig.Hook) {
+                int h = FloatCount - HookFeatureNames.Length;
+                floats[h] = op.HookRangeTiles / 20f;
+                floats[h + 1] = op.HookPull / 16f;
+                floats[h + 2] = HooksFlying(player.whoAmI) > 0 ? 1 : 0;
+            }
             return floatOffset + FloatCount * sizeof(float);
         }
 
@@ -519,14 +531,26 @@ namespace FirstMod_Sp.Common.Observation
         /// <summary>Hooks are counted from projectiles (latched hooks: aiStyle 7, ai[0] == 2); Player.grapCount is
         /// already cleared when the player update ends (Player.cs:27079). One pass per tick for all bots.</summary>
         private static int HooksLatched(int owner) {
-            if (hooksForTick != Main.GameUpdateCount) {
-                hooksForTick = Main.GameUpdateCount;
-                Array.Clear(hooksByOwner);
-                foreach (Projectile proj in Main.projectile) {
-                    if (proj.active && proj.aiStyle == 7 && proj.ai[0] == 2f && proj.owner >= 0 && proj.owner < 256) hooksByOwner[proj.owner]++;
-                }
-            }
+            CountHooks();
             return hooksByOwner[owner];
+        }
+
+        /// <summary>Hooks flying out (ai[0] == 0), not yet latched or retracting.</summary>
+        private static int HooksFlying(int owner) {
+            CountHooks();
+            return hooksFlyingByOwner[owner];
+        }
+
+        private static void CountHooks() {
+            if (hooksForTick == Main.GameUpdateCount) return;
+            hooksForTick = Main.GameUpdateCount;
+            Array.Clear(hooksByOwner);
+            Array.Clear(hooksFlyingByOwner);
+            foreach (Projectile proj in Main.projectile) {
+                if (!proj.active || proj.aiStyle != 7 || proj.owner < 0 || proj.owner >= 256) continue;
+                if (proj.ai[0] == 2f) hooksByOwner[proj.owner]++;
+                else if (proj.ai[0] == 0f) hooksFlyingByOwner[proj.owner]++;
+            }
         }
 
         // ---------- entities ----------

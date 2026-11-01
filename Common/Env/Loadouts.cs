@@ -29,6 +29,10 @@ namespace FirstMod_Sp.Common.Env
             public int Climb;
             /// <summary>Rising flight: height above the ground from which the full air gap applies (0 = none; -plannerlift).</summary>
             public int LiftTiles;
+            /// <summary>Grappling hook item (miscEquips[4]; ItemID.None = no hook: the hook action does nothing), its range
+            /// in tiles (centre to hook, Projectile.AI_007: 300 px for the Grappling Hook) and pull speed (px per tick).</summary>
+            public int HookItem;
+            public float HookRangeTiles, HookPull;
             public string Name;
             public int[] Items = Array.Empty<int>();
             public float[] Features = new float[FeatureCount];
@@ -52,6 +56,11 @@ namespace FirstMod_Sp.Common.Env
                         if (o["safe_fall_tiles"] != null) e.SafeFallTiles = (int)o["safe_fall_tiles"];
                         if (o["climb"] != null) e.Climb = (int)o["climb"];
                         if (o["lift_tiles"] != null) e.LiftTiles = (int)o["lift_tiles"];
+                        if (o["hook"] != null) {
+                            if (!ItemID.Search.TryGetId((string)o["hook"], out e.HookItem)) throw new ArgumentException($"loadout {e.Name}: unknown hook {o["hook"]}");
+                            e.HookRangeTiles = (float)(o["hook_range_tiles"] ?? 18.75f);
+                            e.HookPull = (float)(o["hook_pull"] ?? 11f);
+                        }
                         var items = new List<int>();
                         foreach (var n in o["items"] ?? new JArray()) {
                             if (!ItemID.Search.TryGetId((string)n, out int id)) throw new ArgumentException($"loadout {e.Name}: unknown item {n}");
@@ -70,13 +79,17 @@ namespace FirstMod_Sp.Common.Env
 
         public static int JumpTiles(int code) => Get(code).JumpTiles;
 
-        /// <summary>Wear exactly the loadout's items in accessory slots 3-7 (the rest empty).</summary>
+        /// <summary>Wear exactly the loadout's items in accessory slots 3-7 (the rest empty) and its hook in the hook
+        /// slot. Bots also carry a Grappling Hook in inventory[4] (BotManagerSystem); the hook action is only passed
+        /// on for loadouts with a hook (NavigateEnv), so that one is never fired.</summary>
         public static void Equip(Player p, int code) {
-            int[] items = Get(code).Items;
+            Entry e = Get(code);
+            int[] items = e.Items;
             for (int i = 0; i < Slots; i++) {
                 int want = i < items.Length ? items[i] : ItemID.None;
                 if (p.armor[FirstSlot + i].type != want) p.armor[FirstSlot + i].SetDefaults(want);
             }
+            if (p.miscEquips[4].type != e.HookItem) p.miscEquips[4].SetDefaults(e.HookItem);
         }
     }
 }

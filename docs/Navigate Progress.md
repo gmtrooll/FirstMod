@@ -1029,3 +1029,193 @@ A likely cause, not yet tested: the planner's route over a chasm is a flat line 
 - **Run-to-run noise on `gym_02`'s flight sets is 5-12 points** (carpet, whose rule did not change: 76.7, 87.4, 98.8 in three runs). Single-seed differences there below about 12 points are unresolved; the sign test's z counts scenarios, not runs.
 - `v6cg_10m` (the climbing-gym fine-tune) is not clearly better than `navigate_v6` either: carpet up, wings, rocket and Spectre down 4-7 points on `gym_02`.
 - The code stays behind `-plannerlift` (off). Next: grappling hooks, starting from `navigate_v6` (review).
+
+## Oct 31: grappling hooks
+
+**The game** (decompiled source; review): `QuickGrapple` fires on the press of `controlHook` toward the cursor (`Main.mouseX/Y`), only while `Main.myPlayer` is the owner (the mod already swaps it for bots, also around projectile AI). The Grappling Hook flies 300 px from the body centre (18.75 tiles), latches on the first solid tile or platform, and pulls at 11 px/tick until the body meets the tile; it is a single hook (refiring replaces it). While hooked the player has no control; a fresh jump press lets go. Every hooked tick resets `fallStart` and refreshes wing time and extra jumps.
+
+**Action:** a 4th head with 9 values (0 none, 1-8 the 8 directions, 45 degrees apart), sent in the jump byte's upper bits (jump | direction << 1), so the protocol and older models are unchanged. The hook is pressed on the decision's first tick, aimed at its range in that direction, and only passed on for loadouts with a hook (`hook` in `loadouts.json`, worn in `miscEquips[4]`). A new head starts at "none" about 95% of decisions (`model.HOOK_PRIOR`). `train --hook`; observation `hook=1` appends the hook's range, pull speed and whether a hook is flying, at the end of the vector (warm starts keep working).
+
+**Planner hook edges** (`PathDistanceField hookRangeTiles`, with `-plannergear` for hook loadouts): from every cell the body may be in, the hook flies from the body centre in each of the 8 directions to the first non-air tile within range; the pull ends at the last cell along the ray the body fits in; cost = its length + 1. Waypoints follow hook steps.
+
+**Measured** (`navigate.hook_measure`, a bot standing in the sky, a 3x3 block D tiles away in 5 directions): the hook latches up to the planner's range in every direction (a little beyond it straight up and left: the planner is slightly conservative), and every pull stops with the body against the block, as planned.
+
+**Data:** hook gyms `gym_05` (training) and `gym_06` (held out), `navigate.hook_gym`: roofed chasms (a deadly 40-deep chasm 10-30 wide under a rock roof 6-14 tiles up), cliffs 8-20 high, shafts 3-6 wide and 15-40 deep. Hook sets (`navigate.hook_sets`, routes only hook edges plan, `<world>_k<J>g<G>r<R>`): 320-450 per natural world for the Grappling Hook alone, 100-180 with the Tsunami, 650-840 per hook gym. Loadouts: `hook` and `hook_tsunami` (training); held out `topaz_hook` (20.6 tiles) and `sapphire_tsunami` (22.5 tiles), single hooks like the Grappling Hook (the Ivy Whip is not: several latch at once, which the planner does not model). A band without routes for a loadout in a world now falls back to the nearest band with routes (`gym_05` has no 60-120 routes for loadouts that cannot cross its walls).
+
+**Pilot** (`hook_pilot`: navigate_v6 + 5M steps with the hook head, the 13 worlds without `gym_05`, hook weights 5): held-out hook-only routes, the Grappling Hook alone:
+
+| World | hook_pilot won / died | navigate_v6 (no hook) |
+| --- | --- | --- |
+| `eval_01` (428) | 62.9 / 5.6 | 10.7 / 4.4 |
+| `eval_02` (378) | 63.0 / 5.8 | 17.2 / 4.8 |
+| `gym_06` (813, held-out hook gym) | 38.9 / 6.8 | 11.7 / 10.9 |
+
+The 1,024 sets do not move (Tsunami 96.5 vs 96.9, no gear 87.3 vs 87.6). The full run, `hook_20m` (20M steps, `gym_05` added), is `queue_hook.sh`.
+
+### Results: `hook_20m` against `navigate_v6`
+
+Hook-only routes, won % (paired scenarios where the two differ, sign-test z):
+
+| Loadout | Natural (`eval_01`, `eval_02`) | Hook gyms (`gym_02`, held-out `gym_06`) | Main set (256) |
+| --- | --- | --- | --- |
+| Grappling Hook | 66.6 vs 13.8 (438 vs 12) | 57.9 vs 10.0 (465 vs 3) | 94.1 vs 86.7 (z +3.2) |
+| Hook + Tsunami | 77.2 vs 22.0 | 81.2 vs 14.6 | 98.4 vs 94.1 |
+| Topaz Hook (held out) | 65.4 vs 16.9 | 54.0 vs 11.4 | 98.0 vs 85.9 (31 vs 0) |
+| Sapphire Hook + Tsunami (held out) | 84.4 vs 29.8 | 69.9 vs 18.7 | 99.6 vs 93.4 |
+
+No regression: 1,024 Tsunami set 96.5 vs 96.9 (z -0.8), no gear 87.7 vs 87.6, bend set 95.3 vs 95.1, gear sets within a point. Deaths on the no-gear set were 11 vs 1. navigate_v6's five runs of it gave 1-7, and 9 of the 11 come early in the episode. The scorecard repeats the set. Gap sets went up: rocket boots gym_02 +5.3 (z +4.1) and carpet gym_02 76.7 vs 99.8. The navigate_v6 gap files are the Oct 30 candidate's, made before the wall-rule fix, the lift rule and hook edges. Two runs that extended navigate_v6 without hooks also score 98.8 and 87.4 on carpet, so the jump is probably the extra training. `queue_v6_recheck.sh` reruns navigate_v6's carpet, rocket and Spectre sets on this build.
+
+Review: promote if the rest holds. Bounds fixed before those results:
+- height sets: no more than 3 points below navigate_v6;
+- held-out jump-item gap sets: no gym_02 drop beyond 5 points, and no natural paired z below -2;
+- 1,024 sets: no drop beyond 1.5 points;
+- 256 gear sets: no drop beyond 3 points.
+
+One seed per model; z of 11 and more on the hook routes.
+
+## Oct 31: why wings fail on wide chasms: the bot lets go of jump in the glide
+
+**Baseline** (`navigate_v6`, chasm test, 16 repeats): wings 94% at 12-14, 44% at 16-18, 0% at 20 and wider; rocket boots 100% to 28, 56% at 32; Spectre 100% to 32; carpet 100% to 72.
+
+**What the policy does** (scratch `probe_wings_policy.py`, per-decision logs over the 16-28 chasms): it holds jump while the wing time lasts and rises about 17 tiles, then mostly releases jump in the descent (pattern `J...J.J.J`). The flights that win hold right throughout; the losers also drift left and right once they are falling.
+
+**What holding on is worth** (`navigate.glide_probe`, a scripted bot through the policy's 4-tick interface, wing time spent in every case):
+
+| Chasm width | Jump held after the wing time | Released | Pressed every other decision |
+| --- | --- | --- | --- |
+| 16 | crossed (12 tiles to spare) | crossed (2) | crossed (9) |
+| 20 | crossed (8) | died | crossed (5) |
+| 24 | crossed (4) | died | crossed (1) |
+| 28 | crossed (0.2) | died | died |
+
+Letting go caps the crossing at about 19 tiles: the policy's 20-wide wall. (So the lift rule addressed the wrong thing: the route was never the problem.)
+
+**Why it never learned to hold on:** in 10M steps the wings loadout saw about 90 episodes on its wide-chasm gap set. A loadout's gap, climb and hook sets are a few percent of its routes, and wings are 1/44 of the loadout weight. `--special P` (env.ScenarioSource): that share of the episodes left after categories and detours draws from the loadout's gap, climb and hook routes in the chosen band (height sets left out: solved at 91-100%). Test: `queue_special.sh` (`hook_special_20m` vs `hook_20m`, with wings weight 4, rocket boots and carpet 2; decision rule in its header).
+
+## Oct 31: natural climb routes are mostly one wall kick
+
+Claws climb sets of `eval_01` and `eval_02` (418 routes; scratch `climb_routes.py`), the planner route split into ground, wall and air cells, against `navigate_v6`'s wins: 264 routes use 1-5 wall cells (one kick inside a jump sequence) and win 44%; 86 use 6-14 and win 35%; the 27 with 15 or more win 47-60%. Nearly every route (414) also has an air run of 8 cells or more, so air segments do not separate wins from losses. The losses are spread over all kinds of route; no single rule fix stands out. The planner's wall rule lets any cell beside a two-tile face count as ground, which a brief touch mid-jump rarely achieves in the game; that is the next thing to check if climbing comes back.
+
+## Oct 31: special-route practice (`hook_special_20m`)
+
+`queue_special.sh`: `hook_20m`'s recipe + `--special 0.3` + wings 4, rocket boots 2, carpet 2 (seed 4, from navigate_v6, 20M steps). Against `hook_20m`, paired:
+
+| Set | hook_special_20m | hook_20m |
+| --- | --- | --- |
+| Wings chasm (16 repeats), widths 20 / 24 / 28 | 0.75 / 1.00 / 0.31 | 0 / 0 / 0 (navigate_v6: 0 / 0 / 0) |
+| Wings gap set, gym_02 (1,172) | 60.6 | 21.8 (z +20.5) |
+| Carpet gap set, natural (621) | 86.2 | 75.5 (z +6.0) |
+| Tsunami gap set, gym_02 (248) | 78.2 | 63.3 (z +4.3) |
+| 1,024 Tsunami / no gear / bend | 96.1 / 88.3 / 95.5 | 96.5 / 87.7 / 95.3 |
+| Hook routes on the gyms (hook, hook + Tsunami, Sapphire) | 52.3 / 73.7 / 65.9 | 57.9 / 81.2 / 69.9 (z -3.1, -4.8, -2.5) |
+| Carpet chasm, widths 28 / 32 / 40 / 48 | 0.56 / 0.12 / 0.19 / 0 | 1.0 / 1.0 / 1.0 / 1.0 |
+
+The pre-registered rule (wings >= 50% at 20 and >= 25% at 24; 1,024 and bend sets within 2 points) is met. Two regressions it did not cover:
+- **Hook gyms:** down 4-7.5 points. The special evaluations shared the machine with three other queues, so `queue_v7.sh` reruns them quietly.
+- **Carpet chasm** (scratch `probe_chasm_policy.py`): `hook_special_20m` takes off near the start of the test's 65-tile run-up, almost from a standstill, and flies the carpet over the floor. The flight time runs out over the chasm. `hook_20m` runs to the edge and keeps about 60% of its carpet time. The carpet reaches about 92 tiles, so an early take-off fails from width 27; the first failing width is 28. Holding jump early costs wings nothing but wastes a carpet. In gym_01 (run-ups 6-72, chasms 3-40) a carpet never has to save flight time.
+
+`hook_20m`'s low wings height set (85.7) was noise: its quiet rerun gave 98.0. On the current build navigate_v6 scores 75.9 on the carpet gym_02 gap set, so `hook_20m`'s 99.7 comes from training.
+
+Review: `hook_special_20m` is the candidate once its missing sets are run. Fix the carpet in the next run: `gym_07` (`navigate.gym --runup 30 90 --width 30 80`, 95 courses, 580 carpet crossings) and carpet weight 5 (`queue_runway_data.sh`, `queue_v7.sh`, decision rule in its header).
+
+## Oct 31: equipment never worn in training
+
+`gear_measure --new` (loadouts 50-57, split test). Paired against navigate_v6 on the same routes:
+- **Main routes** (256 each): every new loadout scores 94.9-98.0 for `hook_20m`. Angel Wings are 3 points below navigate_v6; the hook with claws is 8.6 points above.
+- **Angel Wings** (100 ticks of flight at 6.25 px/tick; the jump feature is 2.7 times the trained maximum). On the Fledgling Wings' own gap set (1,373 routes), `hook_20m` wins 79.7 against 25.1 with Fledgling Wings. The out-of-range numbers do not break the policy: it uses the extra flight. On their own gap sets: 75.0 (navigate_v6 62.6).
+- **Wings + Hermes Boots:** Fledgling gap set 51.3 against 25.1 with the wings alone.
+- **Claws + wings:** 99.0 on the gym_02 Fledgling gap set. The chasm walls give the claws a hold, so this is not flight.
+- **Hook combinations, on routes only the hook makes possible:** with wings, 76.5 natural / 75.3 gyms; with rocket boots, 88.6 / 94.7; with carpet, 80.0 / 87.6. For comparison, the hook alone scores 66.6 / 57.9. The hook with claws (97.0 on the gyms) uses hook routes chosen without climbing, so the claws account for part of that.
+- **Height sets** (49 routes): 91.8-95.9, within noise of 98.0.
+
+Equipment described by measured numbers carries over to new items and new combinations.
+
+Chasm test with the new equipment (`chasm --tag ng`, 8 repeats per width, so one run is 0.125):
+
+| Loadout | Model | 14 | 16 | 20 | 24 | 28 | 32 | 40 | 48 | 56 | 64 | 72 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Angel Wings | hook_20m | 0.88 | 0.88 | 0.88 | 0.62 | 0.38 | 0.25 | 0.12 | 0 | 0.12 | 0 | 0 |
+| Angel Wings | navigate_v6 | 0.75 | 0.25 | 0.12 | 0.12 | 0.12 | 0.50 | 0 | 0.38 | 0 | 0 | 0 |
+| Angel + Hermes | hook_20m | 1 | 1 | 1 | 0.75 | 0.88 | 0.75 | 0.38 | 0.12 | 0 | 0 | 0 |
+| Angel + Hermes | navigate_v6 | 0.88 | 0.75 | 0.38 | 0.25 | 0.75 | 0 | 0.50 | 0.38 | 0.25 | 0.12 | 0.38 |
+| Fledgling + Hermes | hook_20m | 1 | 1 | 1 | 0.12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Fledgling + Hermes | navigate_v6 | 1 | 1 | 1 | 0.75 | 0.62 | 0.25 | 0 | 0 | 0 | 0 | 0 |
+| Claws + wings | hook_20m | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 0.88 | 0.75 |
+| Hook + wings | hook_20m | 0.25 | 0.12 | 0.12 | 0.12 | 0.25 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Hook + rocket boots | hook_20m | 1 | 1 | 0.88 | 0.62 | 0.25 | 0.38 | 0 | 0 | 0.25 | 0.25 | 0 |
+| Hook + carpet | hook_20m | 0.88 | 1 | 1 | 0.88 | 1 | 0.62 | 1 | 0.62 | 0.88 | 1 | 0.38 |
+
+Every loadout crosses widths 4-10 every time. Wide chasms with flight stay weak, as with the trained wings: hook_20m with Fledgling Wings alone scores 0.62 / 0.19 / 0.06 / 0 at 14 / 16 / 18 / 20 (16 repeats), so the hook + wings row is no worse. With rocket boots and with the carpet, adding a hook costs something: rocket boots alone score 0.94 at 24 and 0.75 at 28, and the carpet alone at least 0.81 at every width. The chasm test has no ceiling, so the hook has nothing to hold. Angel Wings (never trained) beat navigate_v6 from 16 to 28, while Fledgling + Hermes loses to navigate_v6 at 24-32.
+
+## Oct 31: the runway gym (`v7cand`) fails, and why
+
+`queue_v7.sh`: `hook_special_20m` + 15M steps (seed 5) with `gym_07` added (`navigate.gym --runup 30 90 --width 30 80`: long run-ups into wide chasms), carpet weight 5, hook weights back to 6 + 6. Chasm test, 16 repeats:
+
+| Loadout, widths | v7cand | hook_special_20m | hook_20m |
+| --- | --- | --- | --- |
+| Carpet 28 / 32 / 40 / 48 | 0.88 / 0.25 / 0 / 0.06 | 0.56 / 0.12 / 0.19 / 0 | 1.0 / 1.0 / 1.0 / 1.0 |
+| Wings 20 / 24 / 28 | 0.88 / 0 / 0 | 0.75 / 1.00 / 0.31 | 0 / 0 / 0 |
+
+Not promoted. The probe shows the same habit as `hook_special_20m`: take-off from a standstill (vx 0.1) at the start of the 65-tile run-up, then 90 decisions of carpet flight that end in the chasm. Why the gym did not help: gym crossings start anywhere on either side of the chasm, so only 85 of gym_07's 580 carpet rows punish an early take-off. Training tried them 117 times in 15M steps (35% won), under 0.1% of episodes. Elsewhere, carpet gap routes (about 4,000 episodes) never punish it.
+
+Quiet hook reruns (`_q`, one evaluation at a time), mean over natural and gym hook routes:
+
+| Model | hook | hook + Tsunami |
+| --- | --- | --- |
+| hook_20m | 61.0 | 80.3 |
+| hook_special_20m | 56.2 (z -3.8) | 72.6 (z -5.4) |
+| v7cand | 62.9 (z +1.7) | 81.6 (z +1.0) |
+
+Each model's quiet rerun matches its first run (within 2.4 points), so sharing the machine was not the cause. `hook_special_20m` really loses hook routes, and the restored hook weights win them back.
+
+Next, `v8cand` (`queue_v8.sh`): from `hook_20m`, 20M steps, `--special 0.3`.
+- `gym_07` crossings are regenerated from the far end of the run-up (`gym --crossings --far-start --per-side 8`). About 65% of carpet crossings then punish an early take-off, against 15% before.
+- `gym_07` has its own special share of 0.9 (`--special-world`) and two servers, in place of `train_12`.
+- Carpet weight 4.
+- Review: the per-width and per-set bars of the first rule would reject a model equal to the references most of the time. The rule now uses pooled chasm widths and set means (see the queue header). If v8cand fails, navigate_v7 is `hook_20m`, because `hook_special_20m` misses the hook bar.
+
+Why v7cand lost the 24-wide wings chasm (probe, 4 runs each): `hook_special_20m` holds jump for about 12 decisions from take-off, spends all its wing time, then keeps pressing jump in the glide (4 of 4 cross). `v7cand` lets go after 7 decisions with about 40% of its wing time unused and falls with jump released (0 of 4): the old failure. Probable cause, not tested: the carpet episodes taught it to save flight time, and that carries over to wings. v8cand therefore trains with wings weight 6 (6/63, about `hook_special_20m`'s share).
+
+`hook_special_20m`'s full scorecard against `hook_20m` (same build):
+- **Within noise:** mean of the 18 gear sets 93.4 vs 93.9; height sets 91.6 vs navigate_v6's 91.9; 1,024 and bend sets within 1.1 on every repeat.
+- **Better:** mean of the 16 gap sets 72.4 vs 66.1 (wings +32.6, Tsunami +6.0, carpet +3.7).
+- **Worse:** carpet + cloud gap -6.2 (z -4.7); Tiger Climbing Gear -2 to -4.
+- **Hook routes:** mean -5.6. This alone fails the fallback rule, so if v8cand fails, navigate_v7 is `hook_20m`.
+
+## Nov 1: `v8cand` passes, promoted to `navigate_v7`
+
+`queue_v8.sh` as planned above. One change: a PC restart stopped training at 10M steps. The remaining 10M steps ran from `v8cand/model_10M.pt` into `v8cand_r` (seed 7, fresh optimizer, constant learning rate; `RESUME_FROM`). The second part trained at about 3,000 steps/s and ended with a training win rate of 0.88-0.92. Evaluations ran one at a time on this build.
+
+Every bar of the rule in the queue header passes. An independent review recomputed each bar from the raw files, under both readings where the rule is ambiguous (first run or scorecard rerun, repeats pooled or not), and found the same:
+
+| Bar | `v8cand_r` | Reference | Needed |
+| --- | --- | --- | --- |
+| Carpet chasm, widths 28-72 pooled (lowest width) | 0.96 (0.88) | hook_20m 0.95 (0.81) | 0.85 (0.5) |
+| Wings chasm, widths 20 + 24 | 1.00 | hook_special_20m 0.88, hook_20m 0 | 0.6 |
+| Wings gap set, `gym_02` | 86.9 | hook_20m 21.8 | 55 |
+| Carpet gap set, natural | 91.3 (rerun 87.3) | hook_20m 75.5 | 75.5 |
+| Hook routes, mean of the four `_q` sets | 73.0 | hook_20m 68.8 | 66.8 |
+| 1,024 Tsunami / no gear / bend | 96.4 / 87.9 / 95.9 | 96.5 / 87.7 / 95.3 | within 1.5 |
+| Mean of the 18 gear sets | 93.8 | hook_20m 93.9 | within 2 |
+| Mean of the 11 height sets | 91.8 | navigate_v6 91.9 | within 3 |
+
+Chasm test, 16 repeats (all three models on this build except navigate_v6):
+
+| Loadout | Model | 20 | 24 | 28 | 32 | 40 | 48 | 56 | 64 | 72 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Wings | v8cand_r | 1 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Wings | hook_20m | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Carpet | v8cand_r | 1 | 1 | 1 | 0.94 | 0.88 | 0.94 | 1 | 1 | 0.94 |
+| Carpet | hook_20m | 1 | 1 | 1 | 1 | 1 | 1 | 0.81 | 1 | 0.81 |
+| Rocket boots | v8cand_r | 1 | 1 | 1 | 0.81 | 0 | 0 | 0 | 0 | 0 |
+| Rocket boots | hook_20m | 0.94 | 0.94 | 0.75 | 0.31 | 0 | 0 | 0 | 0 | 0 |
+
+`v8cand_r` is the first model that crosses wide chasms with both the carpet and the wings (earlier models lost one to fix the other; the take-off and glide behaviour behind this is not probed yet). Fledgling Wings now reach 28 tiles every time (all models fail at 32). Rocket boots gain too (0.81 against 0.31 at 32).
+
+Other sets, paired against `hook_20m` and `navigate_v6`:
+- **Gap sets** (16 loadouts): mean 76.9 against 66.1 and 61.7, deaths 8.9% against 14.7% and 16.5%. On `gym_02` 83.0 against 69.9, natural 63.8 against 59.6. Largest gains: wings +56, Blizzard +19, Tsunami + rocket boots +16, Blizzard + Balloon +15, rocket boots +13, Tsunami + Hermes +12, carpet + cloud +10 (held out). None loses more than 2.
+- **Hook routes:** gyms 70.8 against 65.5, natural 77.0 against 74.2; on main routes with hooks 97.9 against 97.6.
+- **Everyday sets:** categories 93.5 (94.3), templates 94.5 (96.2, 183 routes), hand-made tests 96.9 (94.3; navigate_v6 99.8 on its older build). The hook models miss the same tall climb cases.
+- **Climbing gear is the one consistent loss:** Tiger climb set -2.7 (z -2.3), Tiger main routes -3.9 (z -2.0), claws main routes -2.3 (z -1.5). Each is level with navigate_v6, and the size is within run-to-run noise. With 69 paired sets, two or three at |z| near 2 are expected by chance.
+
+Promoted: `navigate_v7` is `v8cand_r`. The hook work moves to main with it, since the model needs `-obs hook=1` and the hook action head.

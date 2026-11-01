@@ -40,12 +40,13 @@ OPEN, DEPTH = 65, 40       # open rows above a floor; chasm depth (spikes on its
 MARGIN = 60                # columns kept clear of the world edge
 CEILINGS = False           # see the module notes
 BAND_GAP = 10 + DEPTH + 2 + 10 + OPEN + 3   # rows between band floors (see build)
+RUNUP, WIDTH = (6, 72), (3, 40)   # course ranges (--runup, --width; gym_07 has long run-ups into wide chasms)
 
 
 def course(rng, x):
     """One course starting at column x (its left wall): parameters and the column after its right wall."""
-    run = rng.randint(6, 72)
-    width = rng.randint(3, 40)
+    run = rng.randint(*RUNUP)
+    width = rng.randint(*WIDTH)
     landing = rng.randint(10, 20)
     dh = 0 if rng.random() < 0.5 else rng.randint(-10, 10)   # landing floor this many rows higher (positive) or lower
     ceiling = rng.randint(4, 14) if rng.random() < 0.25 else 0   # drawn but not built (CEILINGS): keeps the course sequence
@@ -133,7 +134,10 @@ def band_of(d):
     return "5-15" if d < 15 else "15-30" if d < 30 else "30-60" if d < 60 else "60-120"
 
 
-def crossings(world, seed, port, per_side, safe_ground):
+def crossings(world, seed, port, per_side, safe_ground, far_start=False):
+    """far_start: every crossing starts at the far end of the run-up (its 3 columns next to the wall) and ends anywhere on
+    the landing side, instead of anywhere to anywhere both ways. A carpet that takes off at the start of a long run-up
+    runs out of flight time over the chasm (Oct 31: in uniform gym_07 crossings 85 of 580 carpet rows punish it)."""
     from navigate.env import LOADOUT_ROWS, planner_args
     rng = random.Random(seed + 7)
     d = json.loads((SCENARIO_DIR / f"{world}_courses.json").read_text())
@@ -145,6 +149,10 @@ def crossings(world, seed, port, per_side, safe_ground):
         lf, rf = (floor, floor - dh) if not c["mirror"] else (floor - dh, floor)
         left = [(x, lf - 1) for x in range(x0 + 2, cx - 1)]
         right = [(x, rf - 1) for x in range(cx + w + 1, x1 - 1)]
+        if far_start:   # the run-up is on the left unless mirrored; 2 * per_side crossings per course, as both ways
+            starts, ends = (right[-3:], left) if c["mirror"] else (left[:3], right)
+            pairs += [(ci, rng.choice(starts), rng.choice(ends)) for _ in range(2 * per_side)]
+            continue
         for _ in range(per_side):
             a, b = rng.choice(left), rng.choice(right)
             pairs += [(ci, a, b), (ci, b, a)]
@@ -193,16 +201,21 @@ def crossings(world, seed, port, per_side, safe_ground):
 
 
 def main():
+    global RUNUP, WIDTH
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--world", required=True)
     p.add_argument("--seed", type=int, required=True)
     p.add_argument("--port", type=int, default=7893)
     p.add_argument("--crossings", action="store_true", help="write the crossing sets instead of building the world")
     p.add_argument("--per-side", type=int, default=4, help="crossings per chasm and direction")
+    p.add_argument("--far-start", action="store_true", help="crossings start at the far end of the run-up (crossings)")
     p.add_argument("--planner-safe-ground", action="store_true", help="plan as training with --planner-safe-ground does")
+    p.add_argument("--runup", type=int, nargs=2, default=RUNUP, help="run-up length range of the courses (building)")
+    p.add_argument("--width", type=int, nargs=2, default=WIDTH, help="chasm width range of the courses (building)")
     args = p.parse_args()
+    RUNUP, WIDTH = tuple(args.runup), tuple(args.width)
     if args.crossings:
-        crossings(args.world, args.seed, args.port, args.per_side, args.planner_safe_ground)
+        crossings(args.world, args.seed, args.port, args.per_side, args.planner_safe_ground, args.far_start)
     else:
         build(args.world, args.seed, args.port)
 

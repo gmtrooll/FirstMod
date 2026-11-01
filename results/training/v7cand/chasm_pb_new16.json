@@ -1,0 +1,307 @@
+{
+  "run": "v7cand",
+  "checkpoint": "model.pt",
+  "planner_gear": true,
+  "repeats": 16,
+  "widths": [
+    4,
+    6,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18,
+    20,
+    24,
+    28,
+    32,
+    40,
+    48,
+    56,
+    64,
+    72
+  ],
+  "success": {
+    "rocket": {
+      "4": {
+        "success": 1.0,
+        "planned": true
+      },
+      "6": {
+        "success": 1.0,
+        "planned": true
+      },
+      "8": {
+        "success": 1.0,
+        "planned": true
+      },
+      "10": {
+        "success": 1.0,
+        "planned": true
+      },
+      "12": {
+        "success": 1.0,
+        "planned": true
+      },
+      "14": {
+        "success": 1.0,
+        "planned": true
+      },
+      "16": {
+        "success": 1.0,
+        "planned": true
+      },
+      "18": {
+        "success": 1.0,
+        "planned": true
+      },
+      "20": {
+        "success": 1.0,
+        "planned": true
+      },
+      "24": {
+        "success": 0.875,
+        "planned": true
+      },
+      "28": {
+        "success": 0.75,
+        "planned": true
+      },
+      "32": {
+        "success": 0.188,
+        "planned": true
+      },
+      "40": {
+        "success": 0.0,
+        "planned": false
+      },
+      "48": {
+        "success": 0.0,
+        "planned": false
+      },
+      "56": {
+        "success": 0.0,
+        "planned": false
+      },
+      "64": {
+        "success": 0.0,
+        "planned": false
+      },
+      "72": {
+        "success": 0.0,
+        "planned": false
+      }
+    },
+    "wings": {
+      "4": {
+        "success": 1.0,
+        "planned": true
+      },
+      "6": {
+        "success": 1.0,
+        "planned": true
+      },
+      "8": {
+        "success": 1.0,
+        "planned": true
+      },
+      "10": {
+        "success": 1.0,
+        "planned": true
+      },
+      "12": {
+        "success": 1.0,
+        "planned": true
+      },
+      "14": {
+        "success": 1.0,
+        "planned": true
+      },
+      "16": {
+        "success": 1.0,
+        "planned": true
+      },
+      "18": {
+        "success": 0.875,
+        "planned": true
+      },
+      "20": {
+        "success": 0.875,
+        "planned": true
+      },
+      "24": {
+        "success": 0.0,
+        "planned": true
+      },
+      "28": {
+        "success": 0.0,
+        "planned": true
+      },
+      "32": {
+        "success": 0.0,
+        "planned": false
+      },
+      "40": {
+        "success": 0.0,
+        "planned": false
+      },
+      "48": {
+        "success": 0.0,
+        "planned": false
+      },
+      "56": {
+        "success": 0.0,
+        "planned": false
+      },
+      "64": {
+        "success": 0.0,
+        "planned": false
+      },
+      "72": {
+        "success": 0.0,
+        "planned": false
+      }
+    },
+    "carpet": {
+      "4": {
+        "success": 1.0,
+        "planned": true
+      },
+      "6": {
+        "success": 1.0,
+        "planned": true
+      },
+      "8": {
+        "success": 1.0,
+        "planned": true
+      },
+      "10": {
+        "success": 1.0,
+        "planned": true
+      },
+      "12": {
+        "success": 1.0,
+        "planned": true
+      },
+      "14": {
+        "success": 1.0,
+        "planned": true
+      },
+      "16": {
+        "success": 1.0,
+        "planned": true
+      },
+      "18": {
+        "success": 1.0,
+        "planned": true
+      },
+      "20": {
+        "success": 1.0,
+        "planned": true
+      },
+      "24": {
+        "success": 0.938,
+        "planned": true
+      },
+      "28": {
+        "success": 0.875,
+        "planned": true
+      },
+      "32": {
+        "success": 0.25,
+        "planned": true
+      },
+      "40": {
+        "success": 0.0,
+        "planned": true
+      },
+      "48": {
+        "success": 0.062,
+        "planned": true
+      },
+      "56": {
+        "success": 0.0,
+        "planned": true
+      },
+      "64": {
+        "success": 0.0,
+        "planned": true
+      },
+      "72": {
+        "success": 0.0,
+        "planned": true
+      }
+    },
+    "spectre": {
+      "4": {
+        "success": 1.0,
+        "planned": true
+      },
+      "6": {
+        "success": 1.0,
+        "planned": true
+      },
+      "8": {
+        "success": 1.0,
+        "planned": true
+      },
+      "10": {
+        "success": 1.0,
+        "planned": true
+      },
+      "12": {
+        "success": 1.0,
+        "planned": true
+      },
+      "14": {
+        "success": 1.0,
+        "planned": true
+      },
+      "16": {
+        "success": 1.0,
+        "planned": true
+      },
+      "18": {
+        "success": 1.0,
+        "planned": true
+      },
+      "20": {
+        "success": 0.938,
+        "planned": true
+      },
+      "24": {
+        "success": 1.0,
+        "planned": true
+      },
+      "28": {
+        "success": 0.938,
+        "planned": true
+      },
+      "32": {
+        "success": 1.0,
+        "planned": true
+      },
+      "40": {
+        "success": 0.0,
+        "planned": false
+      },
+      "48": {
+        "success": 0.0,
+        "planned": false
+      },
+      "56": {
+        "success": 0.0,
+        "planned": false
+      },
+      "64": {
+        "success": 0.0,
+        "planned": false
+      },
+      "72": {
+        "success": 0.0,
+        "planned": false
+      }
+    }
+  }
+}
