@@ -1162,3 +1162,41 @@ Why v7cand lost the 24-wide wings chasm (probe, 4 runs each): `hook_special_20m`
 - **Better:** mean of the 16 gap sets 72.4 vs 66.1 (wings +32.6, Tsunami +6.0, carpet +3.7).
 - **Worse:** carpet + cloud gap -6.2 (z -4.7); Tiger Climbing Gear -2 to -4.
 - **Hook routes:** mean -5.6. This alone fails the fallback rule, so if v8cand fails, navigate_v7 is `hook_20m`.
+
+## Nov 1: `v8cand` passes, promoted to `navigate_v7`
+
+`queue_v8.sh` as planned above. One change: a PC restart stopped training at 10M steps. The remaining 10M steps ran from `v8cand/model_10M.pt` into `v8cand_r` (seed 7, fresh optimizer, constant learning rate; `RESUME_FROM`). The second part trained at about 3,000 steps/s and ended with a training win rate of 0.88-0.92. Evaluations ran one at a time on this build.
+
+Every bar of the rule in the queue header passes. An independent review recomputed each bar from the raw files, under both readings where the rule is ambiguous (first run or scorecard rerun, repeats pooled or not), and found the same:
+
+| Bar | `v8cand_r` | Reference | Needed |
+| --- | --- | --- | --- |
+| Carpet chasm, widths 28-72 pooled (lowest width) | 0.96 (0.88) | hook_20m 0.95 (0.81) | 0.85 (0.5) |
+| Wings chasm, widths 20 + 24 | 1.00 | hook_special_20m 0.88, hook_20m 0 | 0.6 |
+| Wings gap set, `gym_02` | 86.9 | hook_20m 21.8 | 55 |
+| Carpet gap set, natural | 91.3 (rerun 87.3) | hook_20m 75.5 | 75.5 |
+| Hook routes, mean of the four `_q` sets | 73.0 | hook_20m 68.8 | 66.8 |
+| 1,024 Tsunami / no gear / bend | 96.4 / 87.9 / 95.9 | 96.5 / 87.7 / 95.3 | within 1.5 |
+| Mean of the 18 gear sets | 93.8 | hook_20m 93.9 | within 2 |
+| Mean of the 11 height sets | 91.8 | navigate_v6 91.9 | within 3 |
+
+Chasm test, 16 repeats (all three models on this build except navigate_v6):
+
+| Loadout | Model | 20 | 24 | 28 | 32 | 40 | 48 | 56 | 64 | 72 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Wings | v8cand_r | 1 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Wings | hook_20m | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Carpet | v8cand_r | 1 | 1 | 1 | 0.94 | 0.88 | 0.94 | 1 | 1 | 0.94 |
+| Carpet | hook_20m | 1 | 1 | 1 | 1 | 1 | 1 | 0.81 | 1 | 0.81 |
+| Rocket boots | v8cand_r | 1 | 1 | 1 | 0.81 | 0 | 0 | 0 | 0 | 0 |
+| Rocket boots | hook_20m | 0.94 | 0.94 | 0.75 | 0.31 | 0 | 0 | 0 | 0 | 0 |
+
+`v8cand_r` is the first model that crosses wide chasms with both the carpet and the wings (earlier models lost one to fix the other; the take-off and glide behaviour behind this is not probed yet). Fledgling Wings now reach 28 tiles every time (all models fail at 32). Rocket boots gain too (0.81 against 0.31 at 32).
+
+Other sets, paired against `hook_20m` and `navigate_v6`:
+- **Gap sets** (16 loadouts): mean 76.9 against 66.1 and 61.7, deaths 8.9% against 14.7% and 16.5%. On `gym_02` 83.0 against 69.9, natural 63.8 against 59.6. Largest gains: wings +56, Blizzard +19, Tsunami + rocket boots +16, Blizzard + Balloon +15, rocket boots +13, Tsunami + Hermes +12, carpet + cloud +10 (held out). None loses more than 2.
+- **Hook routes:** gyms 70.8 against 65.5, natural 77.0 against 74.2; on main routes with hooks 97.9 against 97.6.
+- **Everyday sets:** categories 93.5 (94.3), templates 94.5 (96.2, 183 routes), hand-made tests 96.9 (94.3; navigate_v6 99.8 on its older build). The hook models miss the same tall climb cases.
+- **Climbing gear is the one consistent loss:** Tiger climb set -2.7 (z -2.3), Tiger main routes -3.9 (z -2.0), claws main routes -2.3 (z -1.5). Each is level with navigate_v6, and the size is within run-to-run noise. With 69 paired sets, two or three at |z| near 2 are expected by chance.
+
+Promoted: `navigate_v7` is `v8cand_r`. The hook work moves to main with it, since the model needs `-obs hook=1` and the hook action head.

@@ -63,7 +63,9 @@ def test_main_scenario_set(path):
 def test_height_sets(path):
     jump = int(path.stem.rsplit("_h", 1)[1])
     rows = jsonl(path)
-    assert rows and all(r["max_jump"] == jump for r in rows)
+    # gym_07 (the runway gym) is flat: no route needs more than 13 tiles, but env.require_set wants the files
+    assert rows or path.stem.startswith("gym_07_")
+    assert all(r["max_jump"] == jump for r in rows)
 
 
 @pytest.mark.parametrize("run", sorted(p.parent.name for p in RESULTS.glob("*/model.pt")))

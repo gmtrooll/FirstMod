@@ -6,7 +6,7 @@ Before running it (see docs/Laptop Setup.md):
   - this repository cloned to Documents/My Games/Terraria/tModLoader/ModSources/FirstMod_Sp;
   - Python 3.12 and the .NET 8 SDK.
 
-    python tools/setup_machine.py            # everything, then a short evaluation of navigate_v6 as a check
+    python tools/setup_machine.py            # everything, then a short evaluation of navigate_v7 as a check
     python tools/setup_machine.py --no-check # skip the check
 Safe to run again: existing worlds are kept unless they differ from the repository's (then --force replaces them).
 """
@@ -136,8 +136,8 @@ def main():
 
     # 6. Check: a short held-out evaluation of the best model (launches two headless servers)
     if not args.no_check:
-        say(OK, "checking: navigate_v6 on 32 held-out scenarios (about 2 minutes)")
-        r = subprocess.run([sys.executable, "-m", "navigate.evaluate", "--run", "navigate_v6", "--per-band", "4", "--tag", "setup_check",
+        say(OK, "checking: navigate_v7 on 32 held-out scenarios (about 2 minutes)")
+        r = subprocess.run([sys.executable, "-m", "navigate.evaluate", "--run", "navigate_v7", "--per-band", "4", "--tag", "setup_check",
                             "--bots", "8", "--port", "5795"], cwd=REPO / "Training", capture_output=True, text=True)
         line = next((l for l in r.stdout.splitlines() if '"success"' in l), "")
         say(OK if r.returncode == 0 else FAIL, f"evaluation {'ran' if r.returncode == 0 else 'failed'} {line.strip()}" + ("" if r.returncode == 0 else "\n" + r.stderr[-800:]))
@@ -147,7 +147,7 @@ def main():
     if problems:
         say(WARN, f"done with {problems} problem(s) above")
     else:
-        say(OK, "done. Watch the best model: cd Training; python -m navigate.watch --run navigate_v6   (Steam must be running)")
+        say(OK, "done. Watch the best model: cd Training; python -m navigate.watch --run navigate_v7   (Steam must be running)")
     return 1 if problems else 0
 
 
