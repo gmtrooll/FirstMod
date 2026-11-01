@@ -1253,3 +1253,29 @@ Chasm test with them (8 repeats): Angel Wings cross every width up to 72 (hook_2
 For single-jump loadouts, the routes that only the loose gap allows are much harder (Frog Leg's nearly impossible). With an extra jump they are not, because the mid-air jump really does relaunch. Landing higher than the take-off also hurts single-jump loadouts: 12-20% won against 30-60% on flat crossings.
 - In the Oct 29 test the strict gap was too strict for no-gear main routes (its removed routes were solved 58%). So a rule would be per loadout: the strict gap without an extra jump, perhaps only for gap-set crossings. It changes the planner's sets, so scores before and after are not comparable. Not done; for the user to decide.
 - Even on strict-routable routes, Balloon + Hermes and Aglet + Anklet win only about 40%, so something else is left: rising landings, ceilings the planner ignores, or rounding (their extra gap tile comes from rounding 7.09 and 6.12 down, leaving 0.1 tiles of slack).
+
+## Nov 1: second seed of `navigate_v7`'s recipe (`v8cand_s2`)
+
+`queue_v8_s2.sh`: the same training arguments as `queue_v8.sh`, but seed 8 and 20M steps in one piece from `hook_20m` (`v8cand_r` was 10M from `v8cand` (seed 6) then 10M resumed with a fresh optimizer). It used the same code and scenario sets. Then the decision-rule sets, and afterwards the 18 gear and 11 height sets with `queue_hook_scorecard.sh`'s commands (`pb_gear_bundle` failed to start and was rerun). An independent review recomputed everything from the raw files and found no integrity problems: same ids and counts in every run, and the evaluated model is the final checkpoint.
+
+Every bar of the rule passes for `v8cand_s2` too. Paired, win %; p from a sign test on discordant routes:
+
+| Set | v8cand_s2 | v8cand_r (navigate_v7) | hook_20m | s2 - r |
+| --- | --- | --- | --- | --- |
+| 1,024 Tsunami / no gear / bend | 96.0 / 88.3 / 95.6 | 96.4 / 87.9 / 95.9 | 96.5 / 87.7 / 95.3 | within 0.4 |
+| Wings gap set (`gym_02`) | 83.4 | 86.9 | 21.8 | -3.4 (p .001) |
+| Carpet gap set | 96.4 | 96.9 | 92.0 | -0.6 |
+| Hook `_q` sets: hook / hook + Tsunami / topaz / sapphire + Tsunami | 65.8 / 86.8 / 63.2 / 81.0 | 67.0 / 81.5 / 63.3 / 80.3 | 61.0 / 80.3 / 58.7 / 75.0 | hook + Tsunami +5.2 (p < .001), others within 1.2 |
+| Mean of the 18 gear sets | 94.4 | 93.8 | 93.9 | +0.6 (pooled z +2.1) |
+| Mean of the 11 height sets | 92.9 | 91.8 | navigate_v6 91.9 | +1.1 (z +0.6) |
+| Wings chasm 20 + 24 / 28 (of 16) | 31/32 / 2 | 32/32 / 16 | 0/32 / 0 | |
+| Carpet chasm 28-72 pooled | 0.93 | 0.96 | 0.95 | |
+
+What reproduces: the gain over `hook_20m` in both seeds at almost the same size. Wings gap set about +55, carpet gap set +4.5, wings chasm at 20-24 from 0 to about 1.0, three of the four hook sets +4.5 to +6. Both seeds stay level on the everyday sets. Seed 2 is also level on the Tiger sets (gear 89.1 against 90.2), so `v8cand_r`'s -3.9 there was that seed.
+
+What does not:
+- **Wings chasm at 28 tiles:** 2/16 for seed 2, so `v8cand_r`'s 16/16 is its seed, not the recipe (hook_special_20m: 5/16). 28 is the edge for Fledgling Wings. The recipe's claim is 24.
+- **Hook + Tsunami:** +6.5 over `hook_20m` in seed 2 only (`v8cand_r` +1.2, not significant).
+- **Carpet chasm:** no gain; `hook_20m` was already at 0.95.
+
+The seeds differ by more than evaluation noise (same model run twice: within ±1.5) in two places, in opposite directions: wings `gym_02` (r ahead by 3.4) and hook + Tsunami (s2 ahead by 5.2). Neither model is better everywhere. `navigate_v7` stays `v8cand_r`; seed 2's gear sets are slightly higher, but it loses the 28-tile wings crossing. Two seeds show the gains repeat; they cannot measure the seed spread (`hook_20m` is one seed as well). `v8cand_r` was picked after its results, so seed 2 is the less biased estimate of the recipe.
