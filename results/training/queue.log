@@ -251,3 +251,9 @@
 05:54 v8cand_r ng_gear_hook_claws failed
 06:13 v8b: reruns
 06:14 done v8b
+06:50 v8 s2: start v8cand_s2 (from hook_20m, 20000000 steps, seed 8)
+08:38 v8 s2: evaluations
+08:55 done v8 s2
+08:56 s2 gear/height sets
+08:58 v8cand_s2 pb_gear_bundle failed
+09:14 done s2 gear/height
