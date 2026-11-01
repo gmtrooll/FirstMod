@@ -1219,3 +1219,37 @@ Other sets, paired against `hook_20m` and `navigate_v6`:
 - **Climbing gear is the one consistent loss:** Tiger climb set -2.7 (z -2.3), Tiger main routes -3.9 (z -2.0), claws main routes -2.3 (z -1.5). Each is level with navigate_v6, and the size is within run-to-run noise. With 69 paired sets, two or three at |z| near 2 are expected by chance.
 
 Promoted: `navigate_v7` is `v8cand_r`. The hook work moves to main with it, since the model needs `-obs hook=1` and the hook action head.
+
+**Equipment never worn in training** (`queue_v8b.sh`: the sets of the Oct 31 held-out test), `v8cand_r` against `hook_20m`, paired:
+
+| Set | v8cand_r | hook_20m | navigate_v6 |
+| --- | --- | --- | --- |
+| Angel Wings, own gap sets / Fledgling gap set | 97.3 / 94.8 | 75.0 / 79.7 | 62.6 / 68.1 |
+| Fledgling Wings + Hermes, own gap sets / Fledgling gap set | 80.8 / 86.1 | 37.0 / 51.3 | 31.8 / 46.2 |
+| Claws + wings, climb set | 85.0 | 79.2 | 79.2 |
+| Hook + carpet / + claws / + rocket boots / + wings, hook routes | 94.2 / 86.0 / 93.0 / 76.1 | 83.9 / 83.0 / 93.9 / 75.7 | |
+| Main routes, 8 loadouts (mean) | 97.0 | 96.4 | |
+
+Chasm test with them (8 repeats): Angel Wings cross every width up to 72 (hook_20m: 0.38 at 28, 0-0.12 from 40), Fledgling + Hermes up to 48 (hook_20m: 0.12 at 24, then 0), and the hook + wings 1.0 to 28 (hook_20m 0.12-0.25 at every width). What it learned with the trained wings carries over to wings it never wore. Losses: Angel Wings' main routes are 3.1 below navigate_v6 (z -2.8), as hook_20m's were; the hook + claws main routes -2.0. One set (`ng_gear_hook_claws`) failed to start in the queue and was rerun by hand (95.7).
+
+`navigate_v7` passes the setup check on the default install (`tModLoader-Train`, built from main, worlds `gym_05`-`gym_07` copied): 32 of 32, also with the hook.
+
+## Nov 1: why speed-item gap routes stay weak in natural terrain
+
+`navigate_v7`'s weakest sets are natural-world gap routes of loadouts without an extra jump: Balloon + Hermes 21-32%, Aglet + Anklet 24-35%, Frog Leg 32-47% (on `gym_02`, 55-62%). Across the three hooks-build models, 61% of the natural Balloon + Hermes routes were never won.
+
+**First guess, not supported: the take-off from a standstill.** The planner's gap is measured after a 40-tick (4-tile) run-up. Measured again from a standstill (scratch `standing_reach.py`, gear_measure with 0, 8 and 40 ticks of run-up), every loadout reaches 3.4-3.7 tiles less, as the kinematics predict (v²/2a = 3.5 tiles). Most widest crossings on these routes take off near the start with little floor behind (scratch `gap_runup.py`). But the review found the same run-up statistics in the Tsunami set, which does not suffer. Routes with no run-up win at about their set's mean, and 8 ticks (0.16 tiles of floor) already recover 1.3 tiles of reach. At most 10-25% of the never-won routes fit this explanation.
+
+**What does separate them: mid-air anchors.** Without `-plannerstrictgap` (off in training and evaluation), any cell within jump height of the ground anchors a sideways air move, so a route can chain through the air from bump to bump. Re-planned with the strict gap (scratch `strict_check.py`; wins pooled over v8cand_r, hook_20m, hook_special_20m):
+
+| Natural gap set | Routable with the strict gap | Win, routable / only without it |
+| --- | --- | --- |
+| Frog Leg (no extra jump) | 59% | 69.5 / **8.0** |
+| Balloon + Hermes (no extra jump) | 36% | 36.4 / **19.3** |
+| Aglet + Anklet (no extra jump) | 31% | 41.1 / **29.0** |
+| Tsunami + Hermes (extra jump) | 59% | 52.3 / 46.6 |
+| Tsunami (extra jump) | 52% | 53.9 / 54.5 |
+
+For single-jump loadouts, the routes that only the loose gap allows are much harder (Frog Leg's nearly impossible). With an extra jump they are not, because the mid-air jump really does relaunch. Landing higher than the take-off also hurts single-jump loadouts: 12-20% won against 30-60% on flat crossings.
+- In the Oct 29 test the strict gap was too strict for no-gear main routes (its removed routes were solved 58%). So a rule would be per loadout: the strict gap without an extra jump, perhaps only for gap-set crossings. It changes the planner's sets, so scores before and after are not comparable. Not done; for the user to decide.
+- Even on strict-routable routes, Balloon + Hermes and Aglet + Anklet win only about 40%, so something else is left: rising landings, ceilings the planner ignores, or rounding (their extra gap tile comes from rounding 7.09 and 6.12 down, leaving 0.1 tiles of slack).
