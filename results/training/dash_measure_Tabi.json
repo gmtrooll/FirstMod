@@ -1,0 +1,68 @@
+[
+ {
+  "tap": null,
+  "reach": 9.57,
+  "top_speed": 3.08,
+  "planner_gap": 5
+ },
+ {
+  "tap": -2,
+  "reach": 22.6,
+  "top_speed": 16.9,
+  "planner_gap": 11
+ },
+ {
+  "tap": -1,
+  "reach": 27.05,
+  "top_speed": 16.9,
+  "planner_gap": 14
+ },
+ {
+  "tap": 0,
+  "reach": 31.94,
+  "top_speed": 16.9,
+  "planner_gap": 16
+ },
+ {
+  "tap": 1,
+  "reach": 31.63,
+  "top_speed": 16.9,
+  "planner_gap": 16
+ },
+ {
+  "tap": 2,
+  "reach": 31.41,
+  "top_speed": 16.9,
+  "planner_gap": 16
+ },
+ {
+  "tap": 3,
+  "reach": 31.06,
+  "top_speed": 16.9,
+  "planner_gap": 16
+ },
+ {
+  "tap": 4,
+  "reach": 30.53,
+  "top_speed": 16.9,
+  "planner_gap": 15
+ },
+ {
+  "tap": 5,
+  "reach": 29.41,
+  "top_speed": 16.9,
+  "planner_gap": 15
+ },
+ {
+  "tap": 6,
+  "reach": 27.86,
+  "top_speed": 16.9,
+  "planner_gap": 14
+ },
+ {
+  "tap": 8,
+  "reach": 23.54,
+  "top_speed": 16.9,
+  "planner_gap": 12
+ }
+]

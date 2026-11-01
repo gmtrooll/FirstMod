@@ -651,7 +651,7 @@
   ],
   "split": "train",
   "jump_tiles": 6,
-  "air_gap_tiles": 5,
+  "air_gap_tiles": 16,
   "safe_fall_tiles": 25,
   "features": [
    6.13,
@@ -667,7 +667,8 @@
    9.56,
    9.57
   ],
-  "takeoff_speed": 2.96
+  "takeoff_speed": 2.96,
+  "dash_reach": 31.94
  },
  {
   "code": 36,

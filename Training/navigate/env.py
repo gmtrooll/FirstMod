@@ -130,6 +130,40 @@ def loadout_scenarios(world: str, name: str, height: bool = False, gap: bool = F
     return out
 
 
+_TAGS = {}
+# sets sampled on their own (categories, templates) or kept for evaluation (bend): not in a loadout's tagged pool
+UNTAGGED_SETS = re.compile(r"_(cat|tmpl|bend):")
+
+
+def route_tags(world: str) -> dict:
+    if world not in _TAGS:
+        path = scenario_files.SCENARIO_DIR / f"{world}_tags.json"
+        if not path.exists():
+            raise FileNotFoundError(f"{path.name} is missing; generate it with navigate.route_tags")
+        _TAGS[world] = json.loads(path.read_text())
+    return _TAGS[world]
+
+
+def tagged_scenarios(world: str, name: str) -> list:
+    """With route tags (navigate.route_tags): every route of the world's sets that the loadout's ability makes routable
+    (planner length >= 5), with that length, instead of its own sets only. "special" marks the routes its base (its
+    jump with the old 5-tile air gap and 25-tile safe fall) cannot route: the ones that need its reach, fall protection,
+    climbing or hook, as its gap, climb and hook sets did, and now also routes from other loadouts' sets that it can do.
+    The id is the route's id in the first set that has it (the main set when it is there)."""
+    from navigate.route_tags import ability, base_of
+    t = route_tags(world)
+    r = LOADOUT_ROWS[name]
+    d, base = t["dist"][ability(r)], t["dist"][base_of(r)]
+    out = []
+    for i, (sx, sy, tx, ty) in enumerate(t["routes"]):
+        ids = [x for x in t["ids"][i] if not UNTAGGED_SETS.search(x)]
+        if d[i] < 5 or not ids:
+            continue
+        out.append(dict(start_x=sx, start_y=sy, target_x=tx, target_y=ty, world=world, id=ids[0], loadout=r["code"],
+                        layer=t["layers"][i], path_distance=d[i], band=band_of(d[i]), special=base[i] < 0))
+    return out
+
+
 def hook_suffix(name: str) -> str:
     """Hook set of a loadout: _k<jump>g<gap>r<hook range, whole tiles>."""
     r = LOADOUT_ROWS[name]
@@ -225,7 +259,7 @@ class ScenarioSource:
     def __init__(self, world: str, curriculum: Curriculum, rng: random.Random, fixed_list: list = None,
                  replay: float = 0.0, stats: dict = None, loadouts: list = None, physics: bool = False, detour: float = 0.0,
                  categories: float = 0.0, height: bool = False, gap: bool = False, category_gear: bool = False,
-                 loadout_weights: dict = None, special: float = 0.0):
+                 loadout_weights: dict = None, special: float = 0.0, tags: bool = False):
         self.world = world
         self.detour = detour
         self.special = special
@@ -253,13 +287,15 @@ class ScenarioSource:
         # loadout_weights: name -> relative share of the episodes (default 1 each), e.g. more for the Tsunami and no gear
         self.set_weights = [float((loadout_weights or {}).get(n, 1.0)) for n in (loadouts or ["tsunami"])] if loadout_weights else None
         for name in loadouts or ["tsunami"]:
-            rows = loadout_scenarios(world, name, height=height, gap=gap) if fixed_list is None else []
+            rows = [] if fixed_list is not None else tagged_scenarios(world, name) if tags else loadout_scenarios(world, name, height=height, gap=gap)
             # Scenarios the movement graph cannot reach are kept: the graph still misses some moves (95.9% of the
             # scenarios bots solve are reachable in it, train_01, Oct 19), and the mod falls back to the grid distance
             # for an episode whose start is off the graph.
             self.sets.append({b: [s for s in rows if s["band"] == b] for b in BANDS})
             self.sets[-1]["detours"] = {b: [s for s in rows if s["band"] == b and detour_ratio(s) >= DETOUR_RATIO] for b in BANDS}
-            self.sets[-1]["special"] = {b: [s for s in rows if s["band"] == b and SPECIAL.search(s["id"])] for b in BANDS}
+            # tagged routes say themselves (their id may come from another loadout's set)
+            self.sets[-1]["special"] = {b: [s for s in rows if s["band"] == b and (s["special"] if "special" in s else SPECIAL.search(s["id"]))]
+                                        for b in BANDS}
         self.by_band = self.sets[0]
         self.fixed = list(fixed_list) if fixed_list is not None else None
         self.fixed_pos = 0
@@ -327,7 +363,7 @@ class NavigateVecEnv(VecEnv):
                  games: GameManager = None, launch_timeout: float = 300, mode: str = "server", extra_args: list = None,
                  replay: float = 0.0, loadouts: list = None, graph_dir: str = None, detour: float = 0.0, categories: float = 0.0,
                  height: bool = False, gap: bool = False, category_gear: bool = False, loadout_weights: dict = None,
-                 hook: bool = False, special: float = 0.0, special_worlds: dict = None):
+                 hook: bool = False, special: float = 0.0, special_worlds: dict = None, tags: bool = False):
         """special_worlds: world -> its own special share (e.g. the runway gym's long crossings), else `special`.
         hook: a 4th action, the grappling hook (model.HOOK_SIZE values). graph_dir: physics movement graphs (navigate.movegraph); the progress reward then uses physics route
         distances (option C), only physically reachable scenarios are used, and time limits follow physics times."""
@@ -342,6 +378,7 @@ class NavigateVecEnv(VecEnv):
         self.loadout_weights = loadout_weights
         self.special = special
         self.special_worlds = special_worlds or {}
+        self.tags = tags
         self.loadouts = loadouts or ["tsunami"]
         self.physics = graph_dir is not None
         self.reward_cfg = reward or RewardConfig()
@@ -478,7 +515,7 @@ class NavigateVecEnv(VecEnv):
         source = ScenarioSource(world, self.curriculum, self.rng, fixed, replay=self.replay, stats=self.scenario_stats,
                                 loadouts=self.loadouts, physics=self.physics, detour=self.detour, categories=self.categories,
                                 height=self.height, gap=self.gap, category_gear=self.category_gear,
-                                loadout_weights=self.loadout_weights, special=self.special_worlds.get(world, self.special))
+                                loadout_weights=self.loadout_weights, special=self.special_worlds.get(world, self.special), tags=self.tags)
         server = Server(world, conn, bots, obs_bytes, spec, source)
         server.version = version
         if version < 2 and any(loadout_code(n) != 1 for n in self.loadouts):

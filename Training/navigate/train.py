@@ -133,6 +133,9 @@ def main():
                    "gap, climb, hook sets) in the chosen band (ScenarioSource special; 0 = their natural share)")
     p.add_argument("--special-world", nargs="*", default=[], help="world:share pairs, a world's own special share "
                    "(e.g. gym_07:0.9: the runway gym's server mostly on its long crossings)")
+    p.add_argument("--tags", action="store_true", help="route tags (navigate.route_tags): each loadout trains on every route "
+                   "of the world's sets its planner ability makes routable, and its special routes are those its base (its jump, "
+                   "5-tile gap, 25-tile fall) cannot route; replaces --height and --gap's per-loadout sets")
     p.add_argument("--hook", action="store_true", help="a 4th action head: the grappling hook (none or 8 aim directions)")
     p.add_argument("--dead-end", type=int, default=0, help="end an episode after this many decisions in a row where the "
                    "route field has no route to the target (-envdeadend; 0 = off)")
@@ -160,7 +163,7 @@ def main():
                          reward=RewardConfig(damage=args.damage_penalty,
                                              # physics distances drop in one step when a jump lands: no 3-tile cap
                                              max_progress_per_step=60.0 if args.physics_reward else 3.0),
-                         hook=args.hook, special=args.special, special_worlds={w: float(v) for w, v in (x.split(":") for x in args.special_world)}, loadouts=args.loadouts.split(","), height=args.height, gap=args.gap, category_gear=args.category_gear,
+                         hook=args.hook, special=args.special, special_worlds={w: float(v) for w, v in (x.split(":") for x in args.special_world)}, tags=args.tags, loadouts=args.loadouts.split(","), height=args.height, gap=args.gap, category_gear=args.category_gear,
                          loadout_weights={k: float(v) for k, v in (w.split(":") for w in args.loadout_weights.split(",") if w)} or None,
                          extra_args=planner_args(args.planner_gear, args.planner_safe_ground, args.planner_body, args.planner_lift)
                          + (["-envdeadend", str(args.dead_end)] if args.dead_end else []),

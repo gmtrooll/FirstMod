@@ -20,7 +20,8 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from navigate.env import BANDS, Curriculum, NavigateVecEnv, detour_ratio, loadout_code, loadout_names, loadout_scenarios, run_planner_args
+from navigate.env import (BANDS, Curriculum, NavigateVecEnv, detour_ratio, loadout_code, loadout_names, loadout_scenarios, run_planner_args,
+                          tagged_scenarios)
 from navigate.model import ActorCritic, RecurrentActorCritic, action_sizes, make_encoder
 from terraria_mcp import scenarios as scenario_files
 
@@ -29,9 +30,10 @@ EVAL_WORLDS = ["eval_01", "eval_02"]
 
 
 def fixed_lists(worlds, per_band: int, seed: int = 12345, loadout: str = "tsunami", min_detour: float = 0.0,
-                scenario_set: str = "") -> dict:
+                scenario_set: str = "", tagged: str = "") -> dict:
     """per_band scenarios per band per world (fixed seed); with min_detour, instead every scenario whose route is at
-    least that many times the straight-line distance."""
+    least that many times the straight-line distance. tagged: from the route tags (env.tagged_scenarios) instead of the
+    loadout's sets, "all" its routable routes or "special" only those its base cannot route."""
     rng = random.Random(seed)
     code = loadout_code(loadout)
     out = {}
@@ -43,6 +45,10 @@ def fixed_lists(worlds, per_band: int, seed: int = 12345, loadout: str = "tsunam
             for i, s in enumerate(rows):
                 s["id"] = f"{w}{scenario_set}:{i}"
                 s["loadout"] = code
+        elif tagged:
+            rows = [s for s in tagged_scenarios(w, loadout) if tagged == "all" or s["special"]]
+            if not rows:  # no such routes in this world (e.g. no wide gaps for this jump)
+                continue
         else:
             rows = loadout_scenarios(w, loadout)
         if scenario_set:  # a separate test set (e.g. _bend): all of it
@@ -140,6 +146,9 @@ def main():
     p.add_argument("--checkpoint", default="model.pt", help="model file in the run folder, e.g. model_20M.pt")
     p.add_argument("--obs-extra", default="", help="observation settings added to the run's, e.g. los=1")
     p.add_argument("--set", default="", help="evaluate all scenarios of Training/scenarios/<world><set>.jsonl, e.g. _bend")
+    p.add_argument("--tagged", choices=["all", "special"], default="", help="per-band sample from the route tags "
+                   "(navigate.route_tags) instead of the loadout's sets: all routes its ability routes, or only those its base "
+                   "(its jump, 5-tile gap, 25-tile fall) cannot")
     p.add_argument("--min-detour", type=float, default=0.0, help="evaluate all scenarios with route/straight >= this instead")
     p.add_argument("--planner-gear", action="store_true", help="planner air gap and safe fall per loadout (-plannergear), "
                    "also for runs trained without it (runs trained with it always get it)")
@@ -157,7 +166,7 @@ def main():
     obs_spec = config.get("obs", "grid=fovea,visibility=exposed") + ("," + args.obs_extra if args.obs_extra else "")
     if args.loadout != "tsunami" and not args.tag:
         args.tag = args.loadout
-    lists = fixed_lists(args.worlds, args.per_band, loadout=args.loadout, min_detour=args.min_detour, scenario_set=args.set)
+    lists = fixed_lists(args.worlds, args.per_band, loadout=args.loadout, min_detour=args.min_detour, scenario_set=args.set, tagged=args.tagged)
     # a world without scenarios for the set (a missing or empty gap set) would hang its server: leave it out
     lists = {w: rows for w, rows in lists.items() if rows}
     args.worlds = [w for w in args.worlds if w in lists]
