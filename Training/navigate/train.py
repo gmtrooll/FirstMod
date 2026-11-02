@@ -131,6 +131,8 @@ def main():
                    "from higher up (-plannerlift: Oct 31, wings flew low on flat chasm routes)")
     p.add_argument("--special", type=float, default=0.0, help="share of episodes on the loadout's special routes (height, "
                    "gap, climb, hook sets) in the chosen band (ScenarioSource special; 0 = their natural share)")
+    p.add_argument("--world-weights", nargs="*", default=[], help="world=name:weight,... loadout weights replacing "
+                   "--loadout-weights' in that world (e.g. gym_08=flipper:20,none:1: water gear mostly in the water gym)")
     p.add_argument("--special-world", nargs="*", default=[], help="world:share pairs, a world's own special share "
                    "(e.g. gym_07:0.9: the runway gym's server mostly on its long crossings)")
     p.add_argument("--tags", action="store_true", help="route tags (navigate.route_tags): each loadout trains on every route "
@@ -163,7 +165,9 @@ def main():
                          reward=RewardConfig(damage=args.damage_penalty,
                                              # physics distances drop in one step when a jump lands: no 3-tile cap
                                              max_progress_per_step=60.0 if args.physics_reward else 3.0),
-                         hook=args.hook, special=args.special, special_worlds={w: float(v) for w, v in (x.split(":") for x in args.special_world)}, tags=args.tags, loadouts=args.loadouts.split(","), height=args.height, gap=args.gap, category_gear=args.category_gear,
+                         hook=args.hook, special=args.special, special_worlds={w: float(v) for w, v in (x.split(":") for x in args.special_world)}, tags=args.tags,
+                         world_weights={w: {k: float(v) for k, v in (x.split(":") for x in ws.split(",") if x)} for w, ws in (y.split("=", 1) for y in args.world_weights)},
+                         loadouts=args.loadouts.split(","), height=args.height, gap=args.gap, category_gear=args.category_gear,
                          loadout_weights={k: float(v) for k, v in (w.split(":") for w in args.loadout_weights.split(",") if w)} or None,
                          extra_args=planner_args(args.planner_gear, args.planner_safe_ground, args.planner_body, args.planner_lift)
                          + (["-envdeadend", str(args.dead_end)] if args.dead_end else []),

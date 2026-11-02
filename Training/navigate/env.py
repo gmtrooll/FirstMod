@@ -363,8 +363,10 @@ class NavigateVecEnv(VecEnv):
                  games: GameManager = None, launch_timeout: float = 300, mode: str = "server", extra_args: list = None,
                  replay: float = 0.0, loadouts: list = None, graph_dir: str = None, detour: float = 0.0, categories: float = 0.0,
                  height: bool = False, gap: bool = False, category_gear: bool = False, loadout_weights: dict = None,
-                 hook: bool = False, special: float = 0.0, special_worlds: dict = None, tags: bool = False):
+                 hook: bool = False, special: float = 0.0, special_worlds: dict = None, tags: bool = False,
+                 world_weights: dict = None):
         """special_worlds: world -> its own special share (e.g. the runway gym's long crossings), else `special`.
+        world_weights: world -> loadout weights that replace loadout_weights' there (e.g. water gear mostly in the water gym).
         hook: a 4th action, the grappling hook (model.HOOK_SIZE values). graph_dir: physics movement graphs (navigate.movegraph); the progress reward then uses physics route
         distances (option C), only physically reachable scenarios are used, and time limits follow physics times."""
         """mode "client" launches game windows instead of headless servers (for watching; see navigate.watch)."""
@@ -378,6 +380,7 @@ class NavigateVecEnv(VecEnv):
         self.loadout_weights = loadout_weights
         self.special = special
         self.special_worlds = special_worlds or {}
+        self.world_weights = world_weights or {}
         self.tags = tags
         self.loadouts = loadouts or ["tsunami"]
         self.physics = graph_dir is not None
@@ -515,7 +518,8 @@ class NavigateVecEnv(VecEnv):
         source = ScenarioSource(world, self.curriculum, self.rng, fixed, replay=self.replay, stats=self.scenario_stats,
                                 loadouts=self.loadouts, physics=self.physics, detour=self.detour, categories=self.categories,
                                 height=self.height, gap=self.gap, category_gear=self.category_gear,
-                                loadout_weights=self.loadout_weights, special=self.special_worlds.get(world, self.special), tags=self.tags)
+                                loadout_weights={**(self.loadout_weights or {}), **self.world_weights[world]} if world in self.world_weights else self.loadout_weights,
+                                special=self.special_worlds.get(world, self.special), tags=self.tags)
         server = Server(world, conn, bots, obs_bytes, spec, source)
         server.version = version
         if version < 2 and any(loadout_code(n) != 1 for n in self.loadouts):
