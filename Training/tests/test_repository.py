@@ -33,7 +33,8 @@ def test_loadout_table():
     for r in rows:
         assert r["split"] in ("train", "test")
         assert r["jump_tiles"] >= 6 and len(r["features"]) in (4, 6)  # 6 from Oct 27: + reach, safe fall (-obs gear=2)
-        assert abs(r["features"][1] - r["jump_tiles"]) < 1.01 or r["jump_tiles"] == 6, r["name"]
+        # gravity control plans as free flight (jump_tiles 130); its features are the body's measured jumps
+        assert abs(r["features"][1] - r["jump_tiles"]) < 1.01 or r["jump_tiles"] == 6 or r.get("gravity"), r["name"]
         if len(r["features"]) == 6:
             assert r["air_gap_tiles"] >= 1 and r["safe_fall_tiles"] >= 25, r["name"]
         assert r.get("climb", 0) in (0, 1, 2), r["name"]  # Oct 30: 1 wall slide, 2 cling (Tiger Climbing Gear)
