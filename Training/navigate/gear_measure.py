@@ -146,6 +146,10 @@ def main():
     if (args.extra or args.new or args.fall) and args.out is None:
         p.error("--extra, --new and --fall write a separate table: give --out")
     measured = FALL if args.fall else NEW if args.new else EXTRA if args.extra else LOADOUTS
+    # slow fall: up held during jumps makes gravity a tenth while rising too (Player.cs:25835; review, Nov 2: about 24 tiles
+    # against 10 without), and the reach lands far out, so the reach bots get more time
+    hold_up = args.fall
+    reach_ticks = 1200 if args.fall else REACH_TICKS
     n = len(measured)
     # bots: [hold jump x n][chain jumps x n][run x n][reach bots: one group of n per REACH_GROUPS entry]
     nb = (3 + len(REACH_GROUPS)) * n
@@ -202,7 +206,7 @@ def main():
         last_reach = [0] * nr               # chain bots in the reach hall
         takeoff = [None] * nr               # reach bots: (x, y, vx) when the jump is pressed
         reach = [None] * nr
-        for t in range(RUNUP + REACH_TICKS):
+        for t in range(RUNUP + reach_ticks):
             state = games.call(name, "state", all=True)["bots"][:nb]
             for k, s in enumerate(state):
                 if k < 3 * n and t >= TICKS:
@@ -210,9 +214,9 @@ def main():
                 if k < 2 * n:
                     best_rise[k] = max(best_rise[k], start_y[k] - s["y"])
                 if k < n:
-                    games.call(name, "input", bot=k, jump=True, ticks=1, wait=False)
+                    games.call(name, "input", bot=k, jump=True, up=hold_up, ticks=1, wait=False)
                 elif k < 2 * n:
-                    games.call(name, "input", bot=k, jump=chain_jump(s, t, k - n, last_press), ticks=1, wait=False)
+                    games.call(name, "input", bot=k, jump=chain_jump(s, t, k - n, last_press), up=hold_up, ticks=1, wait=False)
                 elif k < 3 * n:
                     if t >= TICKS - 100:  # steady state: the mean speed over the last 100 ticks
                         top_speed[k - 2 * n] += abs(s["vx"]) / 100
@@ -227,11 +231,11 @@ def main():
                         takeoff[j] = (s["x"], s["y"], s["vx"])
                     elif reach[j] is None and t > runup + 2 and s["on_ground"] and abs(s["y"] - takeoff[j][1]) < 0.5:
                         reach[j] = s["x"] - takeoff[j][0]
-                    if reach[j] is not None or t >= runup + REACH_TICKS:
+                    if reach[j] is not None or t >= runup + reach_ticks:
                         games.call(name, "input", bot=k, ticks=1, wait=False)
                     else:
                         jump = chain_jump(s, t - runup, j, last_reach) if chain else True
-                        games.call(name, "input", bot=k, right=True, jump=jump, ticks=1, wait=False)
+                        games.call(name, "input", bot=k, right=True, jump=jump, up=hold_up, ticks=1, wait=False)
             games.call(name, "step", ticks=1, timeout=30)
     finally:
         games.stop(name)

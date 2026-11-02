@@ -300,6 +300,7 @@ namespace FirstMod_Sp.Common.Env
             p.statLife = p.statLifeMax2;
             p.immuneTime = 0;
             p.jump = 0;
+            p.gravDir = 1f;  // gravity control: an episode that ended upside down would start the next falling up (review, Nov 2)
             p.breath = p.breathMax;
             var op = p.GetModPlayer<ObservationPlayer>();
             // Target point: body centre of a player standing on the target cell (as in PathDistanceField's goals).

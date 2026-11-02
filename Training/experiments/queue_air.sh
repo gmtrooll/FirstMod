@@ -1,14 +1,21 @@
 #!/usr/bin/env bash
 # Nov 2: slow fall and gravity control (steps 3 and 4 of the Nov 1 plan: docs/Navigate Progress.md).
 # - Featherfall (potion, a buff): the planner's glide cone (PathDistanceField glideTiles 2: navigate.glide_measure, 2.08 tiles
-#   sideways per tile down holding up), and its jump and reach measured by gear_measure --fall (jump 10.3 tiles, reach
-#   21.6: j10 g11, no fall limit).
+#   sideways per tile down holding up), and its jump and reach measured by gear_measure --fall with up held (up makes
+#   gravity a tenth while rising too: jump 24.1 tiles, reach 78.2: j24 g39, no fall limit; held jump alone: 10.3).
 # - Gravity control (Gravitation potion, Gravity Globe): flipping on up presses holds any height at full run speed
 #   (navigate.gravity_measure), so it plans as free flight (j130 g999 f999); a fall up onto a roof without flipping back
-#   kills, as a fall does.
+#   kills, as a fall does. Free flight is an upper bound (the training signal, not a promise): the flips oscillate about
+#   +-10 tiles in open air, and long open climbs and drops need braking flips (the policy sees grav_dir and fall_margin).
+#   The episode reset now sets gravDir = 1 (review: an episode ending upside down started the next one falling up).
 # Loadouts: train featherfall, featherfall_tsunami, gravitation; held out featherfall_hermes, featherfall_cloud,
 # gravity_globe (an item, not the potion). Their special routes come from the existing route sets (route tags with the 4
-# new columns; base: the dry jump with the 5-tile gap and 25-tile fall).
+# new columns; base: the jump without the potion, with the 5-tile gap and 25-tile fall).
+# Caveats (review): the Gravity Globe runs the same code and observation as the potion, and featherfall_hermes has
+# Featherfall's planner column, so only featherfall_cloud is really new among the held-out three; REF has never worn
+# these buffs, so the air bars will pass easily and the regression bars decide. --category-gear now also draws the 3 air
+# loadouts in category episodes. Start only after queue_water.sh, queue_water_extra.sh and the carpet rerun are done
+# (same port and build).
 # REF = the best model after queue_water.sh (navigate_v8 = water_10m if promoted, else navigate_v7); INIT = water_10m if
 # promoted, else tags_10m.
 # 1. air_10m: INIT + 10M steps, seed 12, queue_water.sh's recipe plus the 3 trained loadouts (weights featherfall 3,
@@ -47,7 +54,7 @@ WG="$(for l in $WATER_TRAIN; do printf '%s:0.2,' $l; done)"
 from navigate.env import tagged_scenarios, route_tags
 from navigate.route_tags import columns
 need = [n for n in columns() if 'd2' in n or n.startswith('j130')]
-assert len(need) == 4, need
+assert len(need) == 5, need  # 4 Featherfall columns (Hermes has its own gap) and gravity
 for w in 'train_01 train_02 train_03 train_04 train_05 train_06 train_07 train_08 train_09 train_10 gym_01 gym_02 gym_05 gym_07 gym_08 gym_09 eval_01 eval_02'.split():
     missing = [n for n in need if n not in route_tags(w)['dist']]
     assert not missing, (w, missing)
