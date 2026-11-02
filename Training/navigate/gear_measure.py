@@ -10,8 +10,8 @@ by item ids, so an item never seen in training is a new combination of known num
   reach        sideways travel of a jump after a full run-up, from take-off to landing on the same floor (tiles), with
                every extra jump started at the top of the previous one (one held jump in measured_reach[0]); after a
                short run-up (RUNUP_SHORT ticks: the normal top speed, no Hermes sprint) in measured_reach[2];
-  safe_fall    longest fall without damage (tiles): 25 + extraFall, unlimited (999) with noFallDmg or any wings
-               (Player.cs:24328-24378).
+  safe_fall    longest fall without damage (tiles): 25 + extraFall, unlimited (999) with noFallDmg, any wings or slow
+               fall (Player.cs:24328-24378, 24391).
 
 The planner's jump height for the loadout is total_apex rounded down; its air gap (how far it may move sideways through
 air from a cell it could jump from) is half the widest gap the short run-up's reach crosses, (reach + body width) / 2
@@ -90,6 +90,14 @@ NEW = [
     (56, "hook_claws", ["ClimbingClaws"], "test"),
     (57, "hook_carpet", ["FlyingCarpet"], "test"),
 ]
+# Slow fall (Nov 2), measured with --fall into a separate file: the Featherfall potion as a buff ("buff:" names are BuffID
+# names, given with AddBuff), alone and with an extra jump or speed.
+FALL = [
+    (71, "featherfall", ["buff:Featherfall"], "train"),
+    (72, "featherfall_tsunami", ["buff:Featherfall", "TsunamiInABottle"], "train"),
+    (73, "featherfall_hermes", ["buff:Featherfall", "HermesBoots"], "test"),
+    (74, "featherfall_cloud", ["buff:Featherfall", "CloudinaBottle"], "test"),
+]
 
 # Everything is built below the chasm test (navigate.chasm, rows 330-471) and the hand-made tests (rows 150-264). The
 # world is not meant to be saved, but a server saves it every 10 minutes of wall-clock time (Main.cs:19594) unless the
@@ -133,10 +141,11 @@ def main():
     p.add_argument("--out", type=Path, default=None, help="write the table here instead of Training/loadouts.json")
     p.add_argument("--extra", action="store_true", help="measure the EXTRA candidates (needs --out)")
     p.add_argument("--new", action="store_true", help="measure the NEW held-out batch (needs --out)")
+    p.add_argument("--fall", action="store_true", help="measure the FALL batch (Featherfall; needs --out)")
     args = p.parse_args()
-    if (args.extra or args.new) and args.out is None:
-        p.error("--extra and --new write a separate table: give --out")
-    measured = NEW if args.new else EXTRA if args.extra else LOADOUTS
+    if (args.extra or args.new or args.fall) and args.out is None:
+        p.error("--extra, --new and --fall write a separate table: give --out")
+    measured = FALL if args.fall else NEW if args.new else EXTRA if args.extra else LOADOUTS
     n = len(measured)
     # bots: [hold jump x n][chain jumps x n][run x n][reach bots: one group of n per REACH_GROUPS entry]
     nb = (3 + len(REACH_GROUPS)) * n
@@ -153,10 +162,13 @@ def main():
         bots = games.call(name, "state", all=True)["bots"][:nb]
         assert len(bots) == nb, f"{len(bots)} bots for {nb}"
         for k in range(nb):
-            items = measured[k % n][2]
+            items = [it for it in measured[k % n][2] if not it.startswith("buff:")]
+            buffs = [it[5:] for it in measured[k % n][2] if it.startswith("buff:")]
             ids = ", ".join(f"\"{it}\"" for it in items)
-            code = (f"var p = Main.player[{bots[k]['player']}]; var names = new string[] {{ {ids} }};\n"
+            bids = ", ".join(f"\"{b}\"" for b in buffs)
+            code = (f"var p = Main.player[{bots[k]['player']}]; var names = new string[] {{ {ids} }}; var buffs = new string[] {{ {bids} }};\n"
                     "for (int i = 0; i < 5; i++) { int id = 0; if (i < names.Length && !ItemID.Search.TryGetId(names[i], out id)) throw new System.Exception(\"unknown item \" + names[i]); p.armor[3 + i].SetDefaults(id); }\n"
+                    "foreach (var b in buffs) { if (!BuffID.Search.TryGetId(b, out int id)) throw new System.Exception(\"unknown buff \" + b); p.AddBuff(id, 216000, true); }\n"
                     "return 0;")
             games.call(name, "execute", code=code)
 
@@ -176,7 +188,7 @@ def main():
         extra = games.call(name, "execute", code=ids + "return ids.Select(i => Main.player[i].ExtraJumps.ToArray().Count(s => s.Enabled)).ToArray();")["result"]
         stat_speed = games.call(name, "execute", code=ids + "return ids.Select(i => System.Math.Max(Main.player[i].maxRunSpeed, Main.player[i].accRunSpeed)).ToArray();")["result"]
         safe_fall = games.call(name, "execute", code=ids + (
-            f"return ids.Select(i => {{ var p = Main.player[i]; return p.noFallDmg || p.equippedWings != null ? {NO_FALL_LIMIT} : 25 + p.extraFall; }}).ToArray();"))["result"]
+            f"return ids.Select(i => {{ var p = Main.player[i]; return p.noFallDmg || p.equippedWings != null || p.slowFall ? {NO_FALL_LIMIT} : 25 + p.extraFall; }}).ToArray();"))["result"]
         state = games.call(name, "state", all=True)["bots"][:nb]
         start_y = [s["y"] for s in state]
         debris = games.call(name, "execute", code=(

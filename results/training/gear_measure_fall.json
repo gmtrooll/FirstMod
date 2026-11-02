@@ -1,0 +1,109 @@
+[
+ {
+  "code": 71,
+  "name": "featherfall",
+  "items": [
+   "buff:Featherfall"
+  ],
+  "split": "train",
+  "jump_tiles": 10,
+  "air_gap_tiles": 11,
+  "safe_fall_tiles": 999,
+  "features": [
+   10.3,
+   10.3,
+   0,
+   3.0,
+   21.56,
+   999
+  ],
+  "measured_run_speed": 2.96,
+  "measured_reach": [
+   21.56,
+   21.56,
+   21.56
+  ],
+  "takeoff_speed": 2.96
+ },
+ {
+  "code": 72,
+  "name": "featherfall_tsunami",
+  "items": [
+   "buff:Featherfall",
+   "TsunamiInABottle"
+  ],
+  "split": "train",
+  "jump_tiles": 21,
+  "air_gap_tiles": 22,
+  "safe_fall_tiles": 999,
+  "features": [
+   10.3,
+   21.5,
+   1,
+   3.0,
+   43.23,
+   999
+  ],
+  "measured_run_speed": 2.96,
+  "measured_reach": [
+   21.56,
+   43.23,
+   43.29
+  ],
+  "takeoff_speed": 2.96
+ },
+ {
+  "code": 73,
+  "name": "featherfall_hermes",
+  "items": [
+   "buff:Featherfall",
+   "HermesBoots"
+  ],
+  "split": "test",
+  "jump_tiles": 10,
+  "air_gap_tiles": 11,
+  "safe_fall_tiles": 999,
+  "features": [
+   10.3,
+   10.3,
+   0,
+   6.0,
+   42.09,
+   999
+  ],
+  "measured_run_speed": 5.89,
+  "measured_reach": [
+   42.09,
+   42.09,
+   22.19
+  ],
+  "takeoff_speed": 5.84
+ },
+ {
+  "code": 74,
+  "name": "featherfall_cloud",
+  "items": [
+   "buff:Featherfall",
+   "CloudinaBottle"
+  ],
+  "split": "test",
+  "jump_tiles": 19,
+  "air_gap_tiles": 20,
+  "safe_fall_tiles": 999,
+  "features": [
+   10.3,
+   19.37,
+   1,
+   3.0,
+   39.19,
+   999
+  ],
+  "measured_run_speed": 2.96,
+  "measured_reach": [
+   21.56,
+   39.19,
+   39.19
+  ],
+  "takeoff_speed": 2.96
+ }
+]

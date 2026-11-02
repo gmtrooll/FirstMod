@@ -193,11 +193,15 @@ namespace FirstMod_Sp.Common.Systems
         /// 2 = also lava: the Water Walking potion, Lava Waders, Player.waterWalk): a liquid tile under a tile without
         /// liquid is ground (Collision.WaterCollision lands the feet on it; holding down drops through it, so the step
         /// down stays allowed), and a fall onto it does no damage.</param>
+        /// <param name="glideTiles">Slow fall (0 = off; Featherfall): falling through the air, the sideways reach grows by
+        /// this many tiles per row of descent, so the air gap of a take-off widens into a cone below it (through open cells
+        /// only). Player.cs:25835/26181: with slowFall the fall speed is at most maxFall / 3, maxFall / 10 holding up;
+        /// navigate.glide_measure (Nov 2): 0.97 tiles sideways per tile down at run speed, 2.08 holding up.</param>
         public static PathDistanceField Build(Func<int, int, PathTile> tileAt, float targetTileX, float targetTileY,
             int radius, int maxJumpTiles, float goalRadiusTiles, int maxAirGapTiles = int.MaxValue,
             Func<int, int, ushort> infoAt = null, int maxSafeFallTiles = int.MaxValue, bool consistentBody = false,
             bool safeGround = false, bool strictGap = false, bool wallClimb = false, int liftTiles = 0, int lowGapTiles = 5,
-            float hookRangeTiles = 0, int swimJumpTiles = 0, int waterWalk = 0)
+            float hookRangeTiles = 0, int swimJumpTiles = 0, int waterWalk = 0, int glideTiles = 0)
         {
             int size = radius * 2 + 1;
             int originX = (int)Math.Floor(targetTileX) - radius;
@@ -383,6 +387,29 @@ namespace FirstMod_Sp.Common.Systems
                         int i = y * size + x;
                         if (Passable(x, y) && Anchor(x, y, i)) reach = Math.Min(reach, x - GapOf(i));
                         inGap[i] |= x >= reach;
+                    }
+                    if (glideTiles > 0 && y > 0) Glide(y);
+                }
+            }
+
+            // Slow fall: the open cells of row y below an in-gap open cell of row y - 1 are in the gap, and so are the open
+            // cells up to glideTiles beside them in the same run of open cells (row by row from the top, so the cone grows).
+            void Glide(int y)
+            {
+                var seed = new bool[size];
+                for (int x = 0; x < size; x++)
+                    seed[x] = inGap[(y - 1) * size + x] && Passable(x, y - 1) && Passable(x, y);
+                for (int dir = -1; dir <= 1; dir += 2)
+                {
+                    int left = -1;
+                    for (int k = 0; k < size; k++)
+                    {
+                        int x = dir > 0 ? k : size - 1 - k;
+                        if (!Passable(x, y)) { left = -1; continue; }
+                        if (seed[x]) left = glideTiles;
+                        else if (left > 0) left--;
+                        else continue;
+                        inGap[y * size + x] = true;
                     }
                 }
             }

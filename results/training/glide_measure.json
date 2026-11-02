@@ -1,0 +1,93 @@
+[
+ {
+  "case": "none",
+  "sideways_at": {
+   "5": 4.24,
+   "10": 5.74,
+   "20": 8.74,
+   "40": 14.73
+  },
+  "landing": 17.93,
+  "landing_tick": 165,
+  "life_lost": 0,
+  "dead": false
+ },
+ {
+  "case": "featherfall",
+  "sideways_at": {
+   "5": 7.24,
+   "10": 11.74,
+   "20": 20.74,
+   "40": 38.74
+  },
+  "landing": 47.93,
+  "landing_tick": 325,
+  "life_lost": 0,
+  "dead": false
+ },
+ {
+  "case": "featherfall_up",
+  "sideways_at": {
+   "5": 13.43,
+   "10": 23.36,
+   "20": 43.24,
+   "40": 83.37
+  },
+  "landing": 103.62,
+  "landing_tick": 622,
+  "life_lost": 0,
+  "dead": false
+ },
+ {
+  "case": "featherfall_down",
+  "sideways_at": {
+   "5": 4.43,
+   "10": 5.93,
+   "20": 8.93,
+   "40": 14.92
+  },
+  "landing": 18.11,
+  "landing_tick": 166,
+  "life_lost": 0,
+  "dead": false
+ },
+ {
+  "case": "featherfall_hermes_up",
+  "sideways_at": {
+   "5": 15.91,
+   "10": 27.67,
+   "20": 51.2,
+   "40": 98.71
+  },
+  "landing": 122.68,
+  "landing_tick": 619,
+  "life_lost": 0,
+  "dead": false
+ },
+ {
+  "case": "horseshoe",
+  "sideways_at": {
+   "5": 4.24,
+   "10": 5.74,
+   "20": 8.74,
+   "40": 14.73
+  },
+  "landing": 17.93,
+  "landing_tick": 165,
+  "life_lost": 0,
+  "dead": false
+ },
+ {
+  "case": "wings_jump",
+  "sideways_at": {
+   "5": 17.74,
+   "10": 22.24,
+   "20": 30.68,
+   "40": 47.93
+  },
+  "landing": 56.92,
+  "landing_tick": 373,
+  "life_lost": 0,
+  "dead": false
+ }
+]

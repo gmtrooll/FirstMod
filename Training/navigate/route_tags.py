@@ -67,6 +67,8 @@ def ability(r: dict) -> str:
         name += f"s{r['swim_jump_tiles']}"
     if r.get("water_walk"):
         name += f"w{r['water_walk']}"
+    if r.get("glide_tiles"):
+        name += f"d{r['glide_tiles']}"
     return name
 
 

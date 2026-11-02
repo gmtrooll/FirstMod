@@ -17,7 +17,7 @@ namespace FirstMod_Sp.Common.Scenarios
     ///
     /// Positions are feet cells: the tile the player's feet occupy, with solid ground or a platform below and room
     /// for the 3-tile-tall body above. Bridge command:
-    ///   generate_scenarios {count, min_distance, max_distance, layer, seed, max_jump, max_air_gap, max_safe_fall, climb, hook_range, swim_jump, water_walk, radius, per_target, with_path}
+    ///   generate_scenarios {count, min_distance, max_distance, layer, seed, max_jump, max_air_gap, max_safe_fall, climb, hook_range, swim_jump, water_walk, glide, radius, per_target, with_path}
     /// </summary>
     public class ScenarioGenerator : ModSystem
     {
@@ -50,6 +50,7 @@ namespace FirstMod_Sp.Common.Scenarios
                 hookRange: a.Value<float?>("hook_range") ?? 0f,
                 swimJump: a.Value<int?>("swim_jump") ?? 0,
                 waterWalk: a.Value<int?>("water_walk") ?? 0,
+                glide: a.Value<int?>("glide") ?? 0,
                 radius: a.Value<int?>("radius") ?? 120,
                 perTarget: a.Value<int?>("per_target") ?? 3,
                 withPath: a.Value<bool?>("with_path") ?? false,
@@ -94,7 +95,7 @@ namespace FirstMod_Sp.Common.Scenarios
         }
 
         public static List<Scenario> Generate(int count, int minDistance, int maxDistance, string layer, int seed,
-            int maxJump, int maxAirGap, int maxSafeFall, bool climb, float hookRange, int swimJump, int waterWalk, int radius, int perTarget, bool withPath, out int targetsTried) {
+            int maxJump, int maxAirGap, int maxSafeFall, bool climb, float hookRange, int swimJump, int waterWalk, int glide, int radius, int perTarget, bool withPath, out int targetsTried) {
             var rng = new Random(seed);
             var (top, bottom) = LayerRows(layer);
             var result = new List<Scenario>();
@@ -114,7 +115,7 @@ namespace FirstMod_Sp.Common.Scenarios
                 // Target point = body centre of a player standing on the target cell (as in PathDistanceField's goals).
                 var field = PathDistanceField.Build(GridSensors.ClassifyPathTile, tx + 0.5f, ty - 0.3f, radius, maxJump, 1.5f, maxAirGap,
                     GridSensors.PathInfo, maxSafeFall, Env.NavigateEnv.ConsistentBody, Env.NavigateEnv.SafeGround,
-                    Env.NavigateEnv.StrictGap, climb, hookRangeTiles: hookRange, swimJumpTiles: swimJump, waterWalk: waterWalk);
+                    Env.NavigateEnv.StrictGap, climb, hookRangeTiles: hookRange, swimJumpTiles: swimJump, waterWalk: waterWalk, glideTiles: glide);
                 var byDistance = new List<(int x, int y, int d)>();
                 for (int y = ty - radius; y <= ty + radius; y++) {
                     for (int x = tx - radius; x <= tx + radius; x++) {

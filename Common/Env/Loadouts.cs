@@ -36,6 +36,8 @@ namespace FirstMod_Sp.Common.Env
             /// <summary>Swimming (Flipper, diving gear, Neptune's Shell): the planner's jump height out of a liquid (0 = no
             /// swimming; measured by navigate.water_measure). Water walking: 0 none, 1 water and honey, 2 also lava.</summary>
             public int SwimJumpTiles, WaterWalk;
+            /// <summary>Slow fall (Featherfall): sideways tiles per row of descent for the planner (0 = none).</summary>
+            public int GlideTiles;
             public string Name;
             public int[] Items = Array.Empty<int>();
             /// <summary>Buffs (potions) the bot has for the episode (BuffID names).</summary>
@@ -63,6 +65,7 @@ namespace FirstMod_Sp.Common.Env
                         if (o["lift_tiles"] != null) e.LiftTiles = (int)o["lift_tiles"];
                         if (o["swim_jump_tiles"] != null) e.SwimJumpTiles = (int)o["swim_jump_tiles"];
                         if (o["water_walk"] != null) e.WaterWalk = (int)o["water_walk"];
+                        if (o["glide_tiles"] != null) e.GlideTiles = (int)o["glide_tiles"];
                         var buffs = new List<int>();
                         foreach (var n in o["buffs"] ?? new JArray()) {
                             if (!BuffID.Search.TryGetId((string)n, out int id)) throw new ArgumentException($"loadout {e.Name}: unknown buff {n}");

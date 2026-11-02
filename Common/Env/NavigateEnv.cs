@@ -78,6 +78,7 @@ namespace FirstMod_Sp.Common.Env
         /// <summary>With -plannergear, swimming and water walking (PathDistanceField swimJumpTiles, waterWalk).</summary>
         public static int SwimFor(int loadout) => PlannerGear ? Loadouts.Get(loadout).SwimJumpTiles : 0;
         public static int WaterWalkFor(int loadout) => PlannerGear ? Loadouts.Get(loadout).WaterWalk : 0;
+        public static int GlideFor(int loadout) => PlannerGear ? Loadouts.Get(loadout).GlideTiles : 0;
         public const float GoalRadiusTiles = 1.5f, OffPathPenaltyTiles = 10f;
         /// <summary>The observation's waypoint is this many path tiles ahead of the bot (inside the 41 x 41 grid).</summary>
         public const int WaypointSteps = 12, NearWaypointSteps = 3;
@@ -128,7 +129,7 @@ namespace FirstMod_Sp.Common.Env
         private static Stream stream;
         private static byte[] sendBuffer = Array.Empty<byte>();
         private static byte[] obsScratch = Array.Empty<byte>();
-        private static readonly Dictionary<(int x, int y, int jump, int gap, int fall, bool climb, int lift, float hook, int swim, int waterWalk), PathDistanceField> fields = new();
+        private static readonly Dictionary<(int x, int y, int jump, int gap, int fall, bool climb, int lift, float hook, int swim, int waterWalk, int glide), PathDistanceField> fields = new();
         private static int tickInDecision;
 
         // Time per decision, in Stopwatch ticks (env_stats bridge command).
@@ -373,7 +374,7 @@ namespace FirstMod_Sp.Common.Env
         /// <summary>The planner field toward a target for a loadout's movement limits.</summary>
         private static PathDistanceField GetLoadoutField(int tx, int ty, int loadout) =>
             GetClimbField(tx, ty, JumpTilesFor(loadout), AirGapTilesFor(loadout), SafeFallTilesFor(loadout), ClimbFor(loadout), LiftFor(loadout),
-                HookFor(loadout), SwimFor(loadout), WaterWalkFor(loadout));
+                HookFor(loadout), SwimFor(loadout), WaterWalkFor(loadout), GlideFor(loadout));
 
         /// <summary>The planner field for a jump height and the default air gap and safe fall (called by reflection from
         /// navigate.reach_sets and navigate.height_sets).</summary>
@@ -385,14 +386,14 @@ namespace FirstMod_Sp.Common.Env
             GetClimbField(tx, ty, jumpTiles, airGapTiles, safeFallTiles, false);
 
         private static PathDistanceField GetClimbField(int tx, int ty, int jumpTiles, int airGapTiles, int safeFallTiles, bool climb, int lift = 0,
-                float hook = 0, int swim = 0, int waterWalk = 0) {
-            var key = (tx, ty, jumpTiles, airGapTiles, safeFallTiles, climb, lift, hook, swim, waterWalk);
+                float hook = 0, int swim = 0, int waterWalk = 0, int glide = 0) {
+            var key = (tx, ty, jumpTiles, airGapTiles, safeFallTiles, climb, lift, hook, swim, waterWalk, glide);
             if (fields.TryGetValue(key, out PathDistanceField field)) return field;
             if (fields.Count > 512) fields.Clear();
             long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
             fieldBuilds++;
             field = PathDistanceField.Build(GridSensors.ClassifyPathTile, tx + 0.5f, ty - 0.3f, FieldRadius, jumpTiles, GoalRadiusTiles, airGapTiles,
-                GridSensors.PathInfo, safeFallTiles, ConsistentBody, SafeGround, StrictGap, climb, lift, MaxAirGapTiles, hook, swim, waterWalk);
+                GridSensors.PathInfo, safeFallTiles, ConsistentBody, SafeGround, StrictGap, climb, lift, MaxAirGapTiles, hook, swim, waterWalk, glide);
             fields[key] = field;
             timeFields += System.Diagnostics.Stopwatch.GetTimestamp() - t0;
             return field;
