@@ -48,6 +48,7 @@ namespace FirstMod_Sp.Common.Systems
         public const ushort InfoWater = 1, InfoHoney = 2, InfoWeb = 4, InfoHurts = 8, InfoTrap = 16, InfoSoftLanding = 32, InfoLethal = 64,
             InfoPartial = 128;  // a sloped or half block: Solid for the planner, but bodies slide along / into it
         public const ushort InfoSticky = 256;  // a honey block (Player.sticky while standing on it: jumpHeight / 10, jumpSpeed / 5)
+        public const ushort InfoLava = 512;  // lava (also InfoLethal): a surface to walk on with waterWalk 2
         public const int CostWater = 2, CostHoney = 4, CostSticky = 4, CostWeb = 8, MaxCost = 8;
 
         /// <summary>
@@ -183,11 +184,20 @@ namespace FirstMod_Sp.Common.Systems
         /// where it stops is the end of a hook edge, costed as its length plus one. The player hangs there with full
         /// wing time and extra jumps, and no fall damage counts from above it (fallStart resets every hooked tick), so
         /// falls are counted from the hang cell as from any other.</param>
+        /// <param name="swimJumpTiles">Swimming (0 = off; Flipper, diving gear, Neptune's Shell): every cell where the body
+        /// is in water or honey counts as ground to jump from, with this jump height above it (the rise out of the
+        /// liquid: leaving it cuts the jump to a fifth, Player.cs:26688). The Flipper's jump is an extra jump that fires
+        /// whenever the player is wet (ModLoader/FlipperJump.cs), so tapping jump rises through any depth; the merman of
+        /// Neptune's Shell rises while jump is held (Player.cs:19559).</param>
+        /// <param name="waterWalk">Water walking (0 = off; 1 = water and honey: Water Walking Boots, Player.waterWalk2;
+        /// 2 = also lava: the Water Walking potion, Lava Waders, Player.waterWalk): a liquid tile under a tile without
+        /// liquid is ground (Collision.WaterCollision lands the feet on it; holding down drops through it, so the step
+        /// down stays allowed), and a fall onto it does no damage.</param>
         public static PathDistanceField Build(Func<int, int, PathTile> tileAt, float targetTileX, float targetTileY,
             int radius, int maxJumpTiles, float goalRadiusTiles, int maxAirGapTiles = int.MaxValue,
             Func<int, int, ushort> infoAt = null, int maxSafeFallTiles = int.MaxValue, bool consistentBody = false,
             bool safeGround = false, bool strictGap = false, bool wallClimb = false, int liftTiles = 0, int lowGapTiles = 5,
-            float hookRangeTiles = 0)
+            float hookRangeTiles = 0, int swimJumpTiles = 0, int waterWalk = 0)
         {
             int size = radius * 2 + 1;
             int originX = (int)Math.Floor(targetTileX) - radius;
@@ -215,6 +225,12 @@ namespace FirstMod_Sp.Common.Systems
             bool WallTile(int x, int y) => T(x, y) == PathTile.Solid && (I(x, y) & (InfoPartial | InfoHurts)) == 0;
             bool WallSide(int x, int y) => WallTile(x, y) && WallTile(x, y - 1);
             bool Wall(int x, int y) => wallClimb && T(x, y) != PathTile.Solid && (WallSide(x - 1, y) || WallSide(x + 1, y));
+            ushort walkOn = (ushort)(waterWalk <= 0 ? 0 : waterWalk == 1 ? InfoWater | InfoHoney : InfoWater | InfoHoney | InfoLava);
+            bool Surface(int x, int y) => walkOn != 0 && T(x, y) != PathTile.Solid && (I(x, y) & walkOn) != 0 && (I(x, y - 1) & walkOn) == 0;
+            // What a body can stand on: a solid tile or platform, or with water walking a liquid surface.
+            bool Ground(int x, int y) => y < size && (T(x, y) == PathTile.Solid || T(x, y) == PathTile.Platform || Surface(x, y));
+            // Swimming: the body is wet (Collision.WetCollision: liquid above about the body's lowest 10 px) in this cell.
+            bool Wet(int x, int y) => swimJumpTiles > 0 && ((I(x, y) | I(x, y - 1)) & (InfoWater | InfoHoney)) != 0;
 
             // Per feet cell: traversal cost and whether the body may be there at all.
             var cost = new byte[n];
@@ -262,9 +278,9 @@ namespace FirstMod_Sp.Common.Systems
                     bool soft = false;
                     for (int y = size - 1; y >= 0; y--)
                     {
-                        PathTile below = T(x, y + 1);
                         if ((I(x, y) & (InfoWater | InfoHoney)) != 0) { h = 0; soft = true; }
-                        else if (y + 1 < size && (below == PathTile.Solid || below == PathTile.Platform)) { h = 0; soft = (I(x, y + 1) & InfoSoftLanding) != 0; }
+                        else if (Surface(x, y + 1)) { h = 0; soft = true; }  // landing on the surface resets the fall (Player.cs:24391)
+                        else if (Ground(x, y + 1)) { h = 0; soft = (I(x, y + 1) & InfoSoftLanding) != 0; }
                         else if (Wall(x, y)) { h = 0; soft = false; }  // sliding down the wall: the fall counts from here
                         else if (h != int.MaxValue) h++;
                         if (h != int.MaxValue && h > maxSafeFallTiles && !soft)
@@ -287,12 +303,11 @@ namespace FirstMod_Sp.Common.Systems
                 int h = int.MaxValue, jump = maxJumpTiles;
                 for (int y = size - 1; y >= 0; y--)
                 {
-                    PathTile below = T(x, y + 1);
-                    if (y + 1 < size && (below == PathTile.Solid || below == PathTile.Platform) && safeGround && blocked[y * size + x])
+                    if (Ground(x, y + 1) && safeGround && blocked[y * size + x])
                     {
                         h = int.MaxValue;  // a hazard floor: nothing to jump from
                     }
-                    else if (y + 1 < size && (below == PathTile.Solid || below == PathTile.Platform))
+                    else if (Ground(x, y + 1))
                     {
                         h = 0;
                         jump = maxJumpTiles;
@@ -308,6 +323,11 @@ namespace FirstMod_Sp.Common.Systems
                     {
                         h = 0;  // a wall jump is a full jump
                         jump = maxJumpTiles;
+                    }
+                    else if (Wet(x, y) && !blocked[y * size + x])
+                    {
+                        h = 0;  // a swim stroke: the jump out of the liquid starts here
+                        jump = swimJumpTiles;
                     }
                     else if (h != int.MaxValue) h++;
                     heightAboveGround[y * size + x] = h;

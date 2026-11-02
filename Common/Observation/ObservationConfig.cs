@@ -57,6 +57,9 @@ namespace FirstMod_Sp.Common.Observation
         public static int Gear;
         /// <summary>Hook features at the end of the float vector (ObservationBuilder.HookFeatureNames). Off by default.</summary>
         public static bool Hook;
+        /// <summary>Water gear features at the very end of the float vector (ObservationBuilder.WaterFeatureNames): the base
+        /// capabilities show water walking but not swimming. Off by default (older models).</summary>
+        public static bool Water;
         /// <summary>Refresh the overview every N observations of a bot (cached in between).</summary>
         public static int CoarseEvery = 4;
         public const int EntitySlots = 16;
@@ -112,12 +115,15 @@ namespace FirstMod_Sp.Common.Observation
                 case "hook":
                     Hook = value == "1" || value.Equals("true", StringComparison.OrdinalIgnoreCase);
                     break;
+                case "water":
+                    Water = value == "1" || value.Equals("true", StringComparison.OrdinalIgnoreCase);
+                    break;
                 case "gear":
                     Gear = value.Equals("true", StringComparison.OrdinalIgnoreCase) ? 1 : value.Equals("false", StringComparison.OrdinalIgnoreCase) ? 0 : int.Parse(value);
                     if (Gear < 0 || Gear > 2) throw new ArgumentException("gear must be 0, 1 or 2");
                     break;
                 default:
-                    throw new ArgumentException($"unknown observation setting '{key}' (grid, visibility, light, coarse_every, entities, waypoint, near, los, blocked, gear, deadend, hook)");
+                    throw new ArgumentException($"unknown observation setting '{key}' (grid, visibility, light, coarse_every, entities, waypoint, near, los, blocked, gear, deadend, hook, water)");
             }
         }
 
@@ -133,6 +139,7 @@ namespace FirstMod_Sp.Common.Observation
             DeadEnd = false;
             Gear = 0;
             Hook = false;
+            Water = false;
             CoarseEvery = 4;
             if (Program.LaunchParameters.TryGetValue("-obs", out string spec) && !string.IsNullOrWhiteSpace(spec)) Apply(spec);
         }

@@ -59,6 +59,8 @@ namespace FirstMod_Sp.Common.Observation
             capability_names = ObservationBuilder.CapabilityNames,
             goal_names = ObservationBuilder.GoalNames,
             entity_feature_names = ObservationBuilder.EntityFeatureNames,
+            hook_names = ObservationBuilder.HookNames,
+            water_names = ObservationBuilder.WaterNames,
             class_feature_names = TileClasses.FeatureNames,
             classes = includeClasses ? TileClasses.Classes : null,
             class_count = TileClasses.Classes.Length,

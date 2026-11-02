@@ -1,0 +1,695 @@
+[
+ {
+  "kind": "swim",
+  "depth": 4,
+  "loadout": "none",
+  "pattern": "hold",
+  "rise_above_surface": 3.06
+ },
+ {
+  "kind": "swim",
+  "depth": 4,
+  "loadout": "none",
+  "pattern": "mash",
+  "rise_above_surface": -0.72
+ },
+ {
+  "kind": "swim",
+  "depth": 4,
+  "loadout": "none",
+  "pattern": "swim_out",
+  "rise_above_surface": -0.72
+ },
+ {
+  "kind": "swim",
+  "depth": 4,
+  "loadout": "flipper",
+  "pattern": "hold",
+  "rise_above_surface": 3.06
+ },
+ {
+  "kind": "swim",
+  "depth": 4,
+  "loadout": "flipper",
+  "pattern": "mash",
+  "rise_above_surface": 2.26
+ },
+ {
+  "kind": "swim",
+  "depth": 4,
+  "loadout": "flipper",
+  "pattern": "swim_out",
+  "rise_above_surface": 2.14
+ },
+ {
+  "kind": "swim",
+  "depth": 4,
+  "loadout": "flipper_potion",
+  "pattern": "hold",
+  "rise_above_surface": 3.24
+ },
+ {
+  "kind": "swim",
+  "depth": 4,
+  "loadout": "flipper_potion",
+  "pattern": "mash",
+  "rise_above_surface": 2.34
+ },
+ {
+  "kind": "swim",
+  "depth": 4,
+  "loadout": "flipper_potion",
+  "pattern": "swim_out",
+  "rise_above_surface": 3.12
+ },
+ {
+  "kind": "swim",
+  "depth": 4,
+  "loadout": "diving_gear",
+  "pattern": "hold",
+  "rise_above_surface": 3.06
+ },
+ {
+  "kind": "swim",
+  "depth": 4,
+  "loadout": "diving_gear",
+  "pattern": "mash",
+  "rise_above_surface": 2.26
+ },
+ {
+  "kind": "swim",
+  "depth": 4,
+  "loadout": "diving_gear",
+  "pattern": "swim_out",
+  "rise_above_surface": 2.14
+ },
+ {
+  "kind": "swim",
+  "depth": 4,
+  "loadout": "frog_flipper",
+  "pattern": "hold",
+  "rise_above_surface": 5.09
+ },
+ {
+  "kind": "swim",
+  "depth": 4,
+  "loadout": "frog_flipper",
+  "pattern": "mash",
+  "rise_above_surface": 3.31
+ },
+ {
+  "kind": "swim",
+  "depth": 4,
+  "loadout": "frog_flipper",
+  "pattern": "swim_out",
+  "rise_above_surface": 5.09
+ },
+ {
+  "kind": "swim",
+  "depth": 4,
+  "loadout": "neptune",
+  "pattern": "hold",
+  "rise_above_surface": 2.21
+ },
+ {
+  "kind": "swim",
+  "depth": 4,
+  "loadout": "neptune",
+  "pattern": "mash",
+  "rise_above_surface": 1.07
+ },
+ {
+  "kind": "swim",
+  "depth": 4,
+  "loadout": "neptune",
+  "pattern": "swim_out",
+  "rise_above_surface": 1.46
+ },
+ {
+  "kind": "swim",
+  "depth": 4,
+  "loadout": "flipper_tsunami",
+  "pattern": "hold",
+  "rise_above_surface": 3.06
+ },
+ {
+  "kind": "swim",
+  "depth": 4,
+  "loadout": "flipper_tsunami",
+  "pattern": "mash",
+  "rise_above_surface": 3.43
+ },
+ {
+  "kind": "swim",
+  "depth": 4,
+  "loadout": "flipper_tsunami",
+  "pattern": "swim_out",
+  "rise_above_surface": 7.75
+ },
+ {
+  "kind": "swim",
+  "depth": 4,
+  "loadout": "neptune_tsunami",
+  "pattern": "hold",
+  "rise_above_surface": 2.21
+ },
+ {
+  "kind": "swim",
+  "depth": 4,
+  "loadout": "neptune_tsunami",
+  "pattern": "mash",
+  "rise_above_surface": 2.99
+ },
+ {
+  "kind": "swim",
+  "depth": 4,
+  "loadout": "neptune_tsunami",
+  "pattern": "swim_out",
+  "rise_above_surface": 7.31
+ },
+ {
+  "kind": "swim",
+  "depth": 4,
+  "loadout": "tsunami",
+  "pattern": "hold",
+  "rise_above_surface": 3.06
+ },
+ {
+  "kind": "swim",
+  "depth": 4,
+  "loadout": "tsunami",
+  "pattern": "mash",
+  "rise_above_surface": 0.73
+ },
+ {
+  "kind": "swim",
+  "depth": 4,
+  "loadout": "tsunami",
+  "pattern": "swim_out",
+  "rise_above_surface": 0.73
+ },
+ {
+  "kind": "swim",
+  "depth": 12,
+  "loadout": "none",
+  "pattern": "hold",
+  "rise_above_surface": -3.82
+ },
+ {
+  "kind": "swim",
+  "depth": 12,
+  "loadout": "none",
+  "pattern": "mash",
+  "rise_above_surface": -8.72
+ },
+ {
+  "kind": "swim",
+  "depth": 12,
+  "loadout": "none",
+  "pattern": "swim_out",
+  "rise_above_surface": -8.72
+ },
+ {
+  "kind": "swim",
+  "depth": 12,
+  "loadout": "flipper",
+  "pattern": "hold",
+  "rise_above_surface": -3.82
+ },
+ {
+  "kind": "swim",
+  "depth": 12,
+  "loadout": "flipper",
+  "pattern": "mash",
+  "rise_above_surface": 2.24
+ },
+ {
+  "kind": "swim",
+  "depth": 12,
+  "loadout": "flipper",
+  "pattern": "swim_out",
+  "rise_above_surface": 3.1
+ },
+ {
+  "kind": "swim",
+  "depth": 12,
+  "loadout": "flipper_potion",
+  "pattern": "hold",
+  "rise_above_surface": 2.07
+ },
+ {
+  "kind": "swim",
+  "depth": 12,
+  "loadout": "flipper_potion",
+  "pattern": "mash",
+  "rise_above_surface": 2.35
+ },
+ {
+  "kind": "swim",
+  "depth": 12,
+  "loadout": "flipper_potion",
+  "pattern": "swim_out",
+  "rise_above_surface": 3.1
+ },
+ {
+  "kind": "swim",
+  "depth": 12,
+  "loadout": "diving_gear",
+  "pattern": "hold",
+  "rise_above_surface": -3.82
+ },
+ {
+  "kind": "swim",
+  "depth": 12,
+  "loadout": "diving_gear",
+  "pattern": "mash",
+  "rise_above_surface": 2.24
+ },
+ {
+  "kind": "swim",
+  "depth": 12,
+  "loadout": "diving_gear",
+  "pattern": "swim_out",
+  "rise_above_surface": 3.1
+ },
+ {
+  "kind": "swim",
+  "depth": 12,
+  "loadout": "frog_flipper",
+  "pattern": "hold",
+  "rise_above_surface": -0.64
+ },
+ {
+  "kind": "swim",
+  "depth": 12,
+  "loadout": "frog_flipper",
+  "pattern": "mash",
+  "rise_above_surface": 3.96
+ },
+ {
+  "kind": "swim",
+  "depth": 12,
+  "loadout": "frog_flipper",
+  "pattern": "swim_out",
+  "rise_above_surface": 5.05
+ },
+ {
+  "kind": "swim",
+  "depth": 12,
+  "loadout": "neptune",
+  "pattern": "hold",
+  "rise_above_surface": 2.16
+ },
+ {
+  "kind": "swim",
+  "depth": 12,
+  "loadout": "neptune",
+  "pattern": "mash",
+  "rise_above_surface": 1.31
+ },
+ {
+  "kind": "swim",
+  "depth": 12,
+  "loadout": "neptune",
+  "pattern": "swim_out",
+  "rise_above_surface": 1.48
+ },
+ {
+  "kind": "swim",
+  "depth": 12,
+  "loadout": "flipper_tsunami",
+  "pattern": "hold",
+  "rise_above_surface": -3.82
+ },
+ {
+  "kind": "swim",
+  "depth": 12,
+  "loadout": "flipper_tsunami",
+  "pattern": "mash",
+  "rise_above_surface": 3.71
+ },
+ {
+  "kind": "swim",
+  "depth": 12,
+  "loadout": "flipper_tsunami",
+  "pattern": "swim_out",
+  "rise_above_surface": 9.78
+ },
+ {
+  "kind": "swim",
+  "depth": 12,
+  "loadout": "neptune_tsunami",
+  "pattern": "hold",
+  "rise_above_surface": 2.16
+ },
+ {
+  "kind": "swim",
+  "depth": 12,
+  "loadout": "neptune_tsunami",
+  "pattern": "mash",
+  "rise_above_surface": 3.49
+ },
+ {
+  "kind": "swim",
+  "depth": 12,
+  "loadout": "neptune_tsunami",
+  "pattern": "swim_out",
+  "rise_above_surface": 8.21
+ },
+ {
+  "kind": "swim",
+  "depth": 12,
+  "loadout": "tsunami",
+  "pattern": "hold",
+  "rise_above_surface": -3.82
+ },
+ {
+  "kind": "swim",
+  "depth": 12,
+  "loadout": "tsunami",
+  "pattern": "mash",
+  "rise_above_surface": -7.33
+ },
+ {
+  "kind": "swim",
+  "depth": 12,
+  "loadout": "tsunami",
+  "pattern": "swim_out",
+  "rise_above_surface": -7.33
+ },
+ {
+  "kind": "walk",
+  "liquid": "water",
+  "loadout": "none",
+  "pattern": "walk",
+  "crossed": false,
+  "wet": true,
+  "dead": false,
+  "life": 100
+ },
+ {
+  "kind": "walk",
+  "liquid": "water",
+  "loadout": "none",
+  "pattern": "jump",
+  "crossed": false,
+  "wet": true,
+  "dead": false,
+  "life": 100,
+  "rise_above_surface": 7.01
+ },
+ {
+  "kind": "walk",
+  "liquid": "water",
+  "loadout": "water_walking_boots",
+  "pattern": "walk",
+  "crossed": true,
+  "wet": false,
+  "dead": false,
+  "life": 100
+ },
+ {
+  "kind": "walk",
+  "liquid": "water",
+  "loadout": "water_walking_boots",
+  "pattern": "jump",
+  "crossed": true,
+  "wet": false,
+  "dead": false,
+  "life": 100,
+  "rise_above_surface": 6.13
+ },
+ {
+  "kind": "walk",
+  "liquid": "water",
+  "loadout": "obsidian_ww_boots",
+  "pattern": "walk",
+  "crossed": true,
+  "wet": false,
+  "dead": false,
+  "life": 100
+ },
+ {
+  "kind": "walk",
+  "liquid": "water",
+  "loadout": "obsidian_ww_boots",
+  "pattern": "jump",
+  "crossed": true,
+  "wet": false,
+  "dead": false,
+  "life": 100,
+  "rise_above_surface": 6.13
+ },
+ {
+  "kind": "walk",
+  "liquid": "water",
+  "loadout": "lava_waders",
+  "pattern": "walk",
+  "crossed": true,
+  "wet": false,
+  "dead": false,
+  "life": 100
+ },
+ {
+  "kind": "walk",
+  "liquid": "water",
+  "loadout": "lava_waders",
+  "pattern": "jump",
+  "crossed": true,
+  "wet": false,
+  "dead": false,
+  "life": 100,
+  "rise_above_surface": 6.13
+ },
+ {
+  "kind": "walk",
+  "liquid": "water",
+  "loadout": "water_walking_potion",
+  "pattern": "walk",
+  "crossed": true,
+  "wet": false,
+  "dead": false,
+  "life": 100
+ },
+ {
+  "kind": "walk",
+  "liquid": "water",
+  "loadout": "water_walking_potion",
+  "pattern": "jump",
+  "crossed": true,
+  "wet": false,
+  "dead": false,
+  "life": 100,
+  "rise_above_surface": 6.13
+ },
+ {
+  "kind": "walk",
+  "liquid": "lava",
+  "loadout": "none",
+  "pattern": "walk",
+  "crossed": false,
+  "wet": true,
+  "dead": false,
+  "life": 100
+ },
+ {
+  "kind": "walk",
+  "liquid": "lava",
+  "loadout": "none",
+  "pattern": "jump",
+  "crossed": false,
+  "wet": true,
+  "dead": false,
+  "life": 100,
+  "rise_above_surface": null
+ },
+ {
+  "kind": "walk",
+  "liquid": "lava",
+  "loadout": "water_walking_boots",
+  "pattern": "walk",
+  "crossed": false,
+  "wet": true,
+  "dead": false,
+  "life": 100
+ },
+ {
+  "kind": "walk",
+  "liquid": "lava",
+  "loadout": "water_walking_boots",
+  "pattern": "jump",
+  "crossed": false,
+  "wet": true,
+  "dead": false,
+  "life": 100,
+  "rise_above_surface": null
+ },
+ {
+  "kind": "walk",
+  "liquid": "lava",
+  "loadout": "obsidian_ww_boots",
+  "pattern": "walk",
+  "crossed": false,
+  "wet": true,
+  "dead": false,
+  "life": 100
+ },
+ {
+  "kind": "walk",
+  "liquid": "lava",
+  "loadout": "obsidian_ww_boots",
+  "pattern": "jump",
+  "crossed": false,
+  "wet": true,
+  "dead": false,
+  "life": 100,
+  "rise_above_surface": null
+ },
+ {
+  "kind": "walk",
+  "liquid": "lava",
+  "loadout": "lava_waders",
+  "pattern": "walk",
+  "crossed": true,
+  "wet": false,
+  "dead": false,
+  "life": 100
+ },
+ {
+  "kind": "walk",
+  "liquid": "lava",
+  "loadout": "lava_waders",
+  "pattern": "jump",
+  "crossed": true,
+  "wet": false,
+  "dead": false,
+  "life": 100,
+  "rise_above_surface": 6.13
+ },
+ {
+  "kind": "walk",
+  "liquid": "lava",
+  "loadout": "water_walking_potion",
+  "pattern": "walk",
+  "crossed": true,
+  "wet": false,
+  "dead": false,
+  "life": 100
+ },
+ {
+  "kind": "walk",
+  "liquid": "lava",
+  "loadout": "water_walking_potion",
+  "pattern": "jump",
+  "crossed": true,
+  "wet": false,
+  "dead": false,
+  "life": 100,
+  "rise_above_surface": 6.13
+ },
+ {
+  "kind": "walk",
+  "liquid": "honey",
+  "loadout": "none",
+  "pattern": "walk",
+  "crossed": false,
+  "wet": true,
+  "dead": false,
+  "life": 100
+ },
+ {
+  "kind": "walk",
+  "liquid": "honey",
+  "loadout": "none",
+  "pattern": "jump",
+  "crossed": false,
+  "wet": true,
+  "dead": false,
+  "life": 100,
+  "rise_above_surface": null
+ },
+ {
+  "kind": "walk",
+  "liquid": "honey",
+  "loadout": "water_walking_boots",
+  "pattern": "walk",
+  "crossed": true,
+  "wet": false,
+  "dead": false,
+  "life": 100
+ },
+ {
+  "kind": "walk",
+  "liquid": "honey",
+  "loadout": "water_walking_boots",
+  "pattern": "jump",
+  "crossed": true,
+  "wet": false,
+  "dead": false,
+  "life": 100,
+  "rise_above_surface": 6.13
+ },
+ {
+  "kind": "walk",
+  "liquid": "honey",
+  "loadout": "obsidian_ww_boots",
+  "pattern": "walk",
+  "crossed": true,
+  "wet": false,
+  "dead": false,
+  "life": 100
+ },
+ {
+  "kind": "walk",
+  "liquid": "honey",
+  "loadout": "obsidian_ww_boots",
+  "pattern": "jump",
+  "crossed": true,
+  "wet": false,
+  "dead": false,
+  "life": 100,
+  "rise_above_surface": 6.13
+ },
+ {
+  "kind": "walk",
+  "liquid": "honey",
+  "loadout": "lava_waders",
+  "pattern": "walk",
+  "crossed": true,
+  "wet": false,
+  "dead": false,
+  "life": 100
+ },
+ {
+  "kind": "walk",
+  "liquid": "honey",
+  "loadout": "lava_waders",
+  "pattern": "jump",
+  "crossed": true,
+  "wet": false,
+  "dead": false,
+  "life": 100,
+  "rise_above_surface": 6.13
+ },
+ {
+  "kind": "walk",
+  "liquid": "honey",
+  "loadout": "water_walking_potion",
+  "pattern": "walk",
+  "crossed": true,
+  "wet": false,
+  "dead": false,
+  "life": 100
+ },
+ {
+  "kind": "walk",
+  "liquid": "honey",
+  "loadout": "water_walking_potion",
+  "pattern": "jump",
+  "crossed": true,
+  "wet": false,
+  "dead": false,
+  "life": 100,
+  "rise_above_surface": 6.13
+ }
+]

@@ -20,6 +20,7 @@ which routes need more than a loadout's jump: routable with its ability and not 
 as its gap, climb and hook sets were.
 
     python -m navigate.route_tags --worlds train_01 ... eval_02 --port 7973
+    python -m navigate.route_tags --worlds ... --update   # only new columns and new routes; the rest kept from the file
 """
 
 import argparse
@@ -52,6 +53,7 @@ foreach (var q in t) foreach (int c in codes) {{
 }}
 return o.ToString();"""
 TARGETS_PER_CALL = 150
+CHECK_TARGETS = 30
 
 
 def ability(r: dict) -> str:
@@ -61,6 +63,10 @@ def ability(r: dict) -> str:
         name += "c"
     if r.get("hook"):
         name += f"r{r['hook_range_tiles']:g}"
+    if r.get("swim_jump_tiles"):
+        name += f"s{r['swim_jump_tiles']}"
+    if r.get("water_walk"):
+        name += f"w{r['water_walk']}"
     return name
 
 
@@ -106,6 +112,9 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--worlds", nargs="+", required=True)
     p.add_argument("--port", type=int, default=7973)
+    p.add_argument("--update", action="store_true", help="keep the distances of the existing file for its routes and columns: "
+                   "compute only new columns, and every column for new routes; the kept columns are recomputed for "
+                   f"{CHECK_TARGETS} targets first and must match (the planner may have changed since)")
     args = p.parse_args()
     cols, base = columns(), base_columns()
     names = list(cols) + list(base)
@@ -116,9 +125,27 @@ def main():
         by_target = defaultdict(list)
         for i, (sx, sy, tx, ty) in enumerate(keys):
             by_target[(tx, ty)].append(i)
-        targets = list(by_target)
         dist = {n: [-1] * len(keys) for n in names}
-        codes = ", ".join(str(cols[n][0] if n in cols else -base[n]) for n in names)
+        # (column names, targets, route indices per target) to compute
+        jobs = [("fill", names, list(by_target), by_target)]
+        old_path = SCENARIO_DIR / f"{world}_tags.json"
+        if args.update and old_path.exists():
+            old = json.loads(old_path.read_text())
+            where = {tuple(k): i for i, k in enumerate(old["routes"])}
+            new_routes = [i for i, k in enumerate(keys) if k not in where]
+            kept = [n for n in names if n in old["dist"]]
+            for n in kept:
+                col = old["dist"][n]
+                for i, k in enumerate(keys):
+                    if k in where:
+                        dist[n][i] = col[where[k]]
+            fresh = [n for n in names if n not in old["dist"]]
+            by_new = defaultdict(list)
+            for i in new_routes:
+                by_new[keys[i][2:]].append(i)
+            check = [t for t in by_target if all(keys[i] in where for i in by_target[t])][::max(1, len(by_target) // CHECK_TARGETS)][:CHECK_TARGETS]
+            jobs = [("check", kept, check, by_target), ("fill", fresh, list(by_target), by_target), ("fill", kept, list(by_new), by_new)]
+            print(world, f"update: {len(fresh)} new columns, {len(new_routes)} new routes", flush=True)
         name = f"tags_{world}"
         games.launch("server", world=world, name=name, bridge_port=args.port, extra_args=PLANNER + ["-envloadouts", str(LOADOUT_TABLE), "-fidelity", "npc_spawns=0"])
         try:
@@ -126,20 +153,30 @@ def main():
             loaded = games.call(name, "execute", code="return Main.worldName;")["result"]
             if loaded != world:
                 raise RuntimeError(f"the server on port {args.port} has {loaded} loaded, not {world}")
-            for k in range(0, len(targets), TARGETS_PER_CALL):
-                chunk = targets[k:k + TARGETS_PER_CALL]
-                arr = ", ".join("new[] { " + ", ".join(map(str, [tx, ty] + [c for i in by_target[(tx, ty)] for c in keys[i][:2]])) + " }"
-                                for tx, ty in chunk)
-                vals = iter(map(int, games.call(name, "execute", timeout=3600, code=CODE.format(targets=arr, codes=codes))["result"].split()))
-                for t in chunk:
-                    for n in names:
-                        for i in by_target[t]:
-                            dist[n][i] = next(vals)
+            for kind, job_names, targets, routes_of in jobs:
+                if not job_names or not targets:
+                    continue
+                into = dist if kind == "fill" else {n: [-1] * len(keys) for n in job_names}
+                codes = ", ".join(str(cols[n][0] if n in cols else -base[n]) for n in job_names)
+                for k in range(0, len(targets), TARGETS_PER_CALL):
+                    chunk = targets[k:k + TARGETS_PER_CALL]
+                    arr = ", ".join("new[] { " + ", ".join(map(str, [tx, ty] + [c for i in routes_of[(tx, ty)] for c in keys[i][:2]])) + " }"
+                                    for tx, ty in chunk)
+                    vals = iter(map(int, games.call(name, "execute", timeout=3600, code=CODE.format(targets=arr, codes=codes))["result"].split()))
+                    for t in chunk:
+                        for n in job_names:
+                            for i in routes_of[t]:
+                                into[n][i] = next(vals)
+                if kind == "check":
+                    bad = [(n, i) for n in job_names for t in targets for i in routes_of[t] if into[n][i] != dist[n][i]]
+                    if bad:
+                        raise SystemExit(f"{world}: {len(bad)} kept distances changed (e.g. {bad[:3]}): rebuild without --update")
+                    print(world, f"check: {sum(len(routes_of[t]) for t in targets)} routes x {len(job_names)} kept columns match", flush=True)
         finally:
             games.stop(name)
         out = dict(planner=PLANNER, commit=commit(), columns=cols, base=base, routes=[list(k) for k in keys], ids=ids, layers=layers, dist=dist)
         (SCENARIO_DIR / f"{world}_tags.json").write_text(json.dumps(out, separators=(",", ":")))
-        print(world, f"{len(keys)} routes, {len(targets)} targets, {len(names)} abilities, {time.time() - t0:.0f} s", flush=True)
+        print(world, f"{len(keys)} routes, {len(by_target)} targets, {len(names)} abilities, {time.time() - t0:.0f} s", flush=True)
 
 
 if __name__ == "__main__":

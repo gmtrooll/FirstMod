@@ -1140,5 +1140,306 @@
   "hook": "GrapplingHook",
   "hook_range_tiles": 18.75,
   "hook_pull": 11.0
+ },
+ {
+  "code": 60,
+  "name": "flipper",
+  "items": [
+   "Flipper"
+  ],
+  "split": "train",
+  "jump_tiles": 6,
+  "features": [
+   6.13,
+   6.13,
+   0,
+   3.0,
+   9.56,
+   25
+  ],
+  "measured_run_speed": 2.96,
+  "air_gap_tiles": 5,
+  "safe_fall_tiles": 25,
+  "measured_reach": [
+   9.56,
+   9.56,
+   9.57
+  ],
+  "swim_jump_tiles": 3,
+  "water_measured": "navigate.water_measure (Nov 2); dry abilities copied from none"
+ },
+ {
+  "code": 61,
+  "name": "neptune",
+  "items": [
+   "NeptunesShell"
+  ],
+  "split": "train",
+  "jump_tiles": 6,
+  "features": [
+   6.13,
+   6.13,
+   0,
+   3.0,
+   9.56,
+   25
+  ],
+  "measured_run_speed": 2.96,
+  "air_gap_tiles": 5,
+  "safe_fall_tiles": 25,
+  "measured_reach": [
+   9.56,
+   9.56,
+   9.57
+  ],
+  "swim_jump_tiles": 2,
+  "water_measured": "navigate.water_measure (Nov 2); dry abilities copied from none"
+ },
+ {
+  "code": 62,
+  "name": "flipper_tsunami",
+  "items": [
+   "Flipper",
+   "TsunamiInABottle"
+  ],
+  "split": "train",
+  "jump_tiles": 13,
+  "features": [
+   6.13,
+   13.08,
+   1,
+   3.0,
+   18.57,
+   25
+  ],
+  "measured_run_speed": 2.96,
+  "air_gap_tiles": 9,
+  "safe_fall_tiles": 25,
+  "measured_reach": [
+   9.56,
+   18.57,
+   18.53
+  ],
+  "swim_jump_tiles": 7,
+  "water_measured": "navigate.water_measure (Nov 2); dry abilities copied from tsunami"
+ },
+ {
+  "code": 63,
+  "name": "water_walking_boots",
+  "items": [
+   "WaterWalkingBoots"
+  ],
+  "split": "train",
+  "jump_tiles": 6,
+  "features": [
+   6.13,
+   6.13,
+   0,
+   3.0,
+   9.56,
+   25
+  ],
+  "measured_run_speed": 2.96,
+  "air_gap_tiles": 5,
+  "safe_fall_tiles": 25,
+  "measured_reach": [
+   9.56,
+   9.56,
+   9.57
+  ],
+  "water_walk": 1,
+  "water_measured": "navigate.water_measure (Nov 2); dry abilities copied from none"
+ },
+ {
+  "code": 64,
+  "name": "lava_waders",
+  "items": [
+   "LavaWaders"
+  ],
+  "split": "train",
+  "jump_tiles": 6,
+  "features": [
+   6.13,
+   6.13,
+   0,
+   3.0,
+   9.56,
+   25
+  ],
+  "measured_run_speed": 2.96,
+  "air_gap_tiles": 5,
+  "safe_fall_tiles": 25,
+  "measured_reach": [
+   9.56,
+   9.56,
+   9.57
+  ],
+  "water_walk": 2,
+  "water_measured": "navigate.water_measure (Nov 2); dry abilities copied from none"
+ },
+ {
+  "code": 65,
+  "name": "diving_gear",
+  "items": [
+   "DivingGear"
+  ],
+  "split": "test",
+  "jump_tiles": 6,
+  "features": [
+   6.13,
+   6.13,
+   0,
+   3.0,
+   9.56,
+   25
+  ],
+  "measured_run_speed": 2.96,
+  "air_gap_tiles": 5,
+  "safe_fall_tiles": 25,
+  "measured_reach": [
+   9.56,
+   9.56,
+   9.57
+  ],
+  "swim_jump_tiles": 3,
+  "water_measured": "navigate.water_measure (Nov 2); dry abilities copied from none"
+ },
+ {
+  "code": 66,
+  "name": "frog_flipper",
+  "items": [
+   "FrogFlipper"
+  ],
+  "split": "test",
+  "jump_tiles": 9,
+  "features": [
+   9.03,
+   9.03,
+   0,
+   3.0,
+   11.06,
+   35
+  ],
+  "measured_run_speed": 2.96,
+  "air_gap_tiles": 6,
+  "safe_fall_tiles": 35,
+  "measured_reach": [
+   11.06,
+   11.06,
+   11.06
+  ],
+  "swim_jump_tiles": 5,
+  "water_measured": "navigate.water_measure (Nov 2); dry abilities copied from frogleg"
+ },
+ {
+  "code": 67,
+  "name": "neptune_tsunami",
+  "items": [
+   "NeptunesShell",
+   "TsunamiInABottle"
+  ],
+  "split": "test",
+  "jump_tiles": 13,
+  "features": [
+   6.13,
+   13.08,
+   1,
+   3.0,
+   18.57,
+   25
+  ],
+  "measured_run_speed": 2.96,
+  "air_gap_tiles": 9,
+  "safe_fall_tiles": 25,
+  "measured_reach": [
+   9.56,
+   18.57,
+   18.53
+  ],
+  "swim_jump_tiles": 7,
+  "water_measured": "navigate.water_measure (Nov 2); dry abilities copied from tsunami"
+ },
+ {
+  "code": 68,
+  "name": "flipper_potion",
+  "items": [],
+  "split": "test",
+  "jump_tiles": 6,
+  "features": [
+   6.13,
+   6.13,
+   0,
+   3.0,
+   9.56,
+   25
+  ],
+  "measured_run_speed": 2.96,
+  "air_gap_tiles": 5,
+  "safe_fall_tiles": 25,
+  "measured_reach": [
+   9.56,
+   9.56,
+   9.57
+  ],
+  "buffs": [
+   "Flipper"
+  ],
+  "swim_jump_tiles": 3,
+  "water_measured": "navigate.water_measure (Nov 2); dry abilities copied from none"
+ },
+ {
+  "code": 69,
+  "name": "water_walking_potion",
+  "items": [],
+  "split": "test",
+  "jump_tiles": 6,
+  "features": [
+   6.13,
+   6.13,
+   0,
+   3.0,
+   9.56,
+   25
+  ],
+  "measured_run_speed": 2.96,
+  "air_gap_tiles": 5,
+  "safe_fall_tiles": 25,
+  "measured_reach": [
+   9.56,
+   9.56,
+   9.57
+  ],
+  "buffs": [
+   "WaterWalking"
+  ],
+  "water_walk": 2,
+  "water_measured": "navigate.water_measure (Nov 2); dry abilities copied from none"
+ },
+ {
+  "code": 70,
+  "name": "obsidian_ww_boots",
+  "items": [
+   "ObsidianWaterWalkingBoots"
+  ],
+  "split": "test",
+  "jump_tiles": 6,
+  "features": [
+   6.13,
+   6.13,
+   0,
+   3.0,
+   9.56,
+   25
+  ],
+  "measured_run_speed": 2.96,
+  "air_gap_tiles": 5,
+  "safe_fall_tiles": 25,
+  "measured_reach": [
+   9.56,
+   9.56,
+   9.57
+  ],
+  "water_walk": 1,
+  "water_measured": "navigate.water_measure (Nov 2); dry abilities copied from none"
  }
 ]

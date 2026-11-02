@@ -33,8 +33,13 @@ namespace FirstMod_Sp.Common.Env
             /// in tiles (centre to hook, Projectile.AI_007: 300 px for the Grappling Hook) and pull speed (px per tick).</summary>
             public int HookItem;
             public float HookRangeTiles, HookPull;
+            /// <summary>Swimming (Flipper, diving gear, Neptune's Shell): the planner's jump height out of a liquid (0 = no
+            /// swimming; measured by navigate.water_measure). Water walking: 0 none, 1 water and honey, 2 also lava.</summary>
+            public int SwimJumpTiles, WaterWalk;
             public string Name;
             public int[] Items = Array.Empty<int>();
+            /// <summary>Buffs (potions) the bot has for the episode (BuffID names).</summary>
+            public int[] Buffs = Array.Empty<int>();
             public float[] Features = new float[FeatureCount];
         }
 
@@ -56,6 +61,15 @@ namespace FirstMod_Sp.Common.Env
                         if (o["safe_fall_tiles"] != null) e.SafeFallTiles = (int)o["safe_fall_tiles"];
                         if (o["climb"] != null) e.Climb = (int)o["climb"];
                         if (o["lift_tiles"] != null) e.LiftTiles = (int)o["lift_tiles"];
+                        if (o["swim_jump_tiles"] != null) e.SwimJumpTiles = (int)o["swim_jump_tiles"];
+                        if (o["water_walk"] != null) e.WaterWalk = (int)o["water_walk"];
+                        var buffs = new List<int>();
+                        foreach (var n in o["buffs"] ?? new JArray()) {
+                            if (!BuffID.Search.TryGetId((string)n, out int id)) throw new ArgumentException($"loadout {e.Name}: unknown buff {n}");
+                            buffs.Add(id);
+                        }
+                        e.Buffs = buffs.ToArray();
+                        foreach (int id in e.Buffs) AnyBuffs.Add(id);
                         if (o["hook"] != null) {
                             if (!ItemID.Search.TryGetId((string)o["hook"], out e.HookItem)) throw new ArgumentException($"loadout {e.Name}: unknown hook {o["hook"]}");
                             e.HookRangeTiles = (float)(o["hook_range_tiles"] ?? 18.75f);
@@ -75,12 +89,19 @@ namespace FirstMod_Sp.Common.Env
             }
         }
 
+        /// <summary>Every buff some loadout gives: cleared at the start of an episode whose loadout does not.</summary>
+        private static readonly HashSet<int> AnyBuffs = new HashSet<int>();
+
+        /// <summary>Buff time given at each episode start (an hour): bots update as the local player, so buff time runs
+        /// down (Player.cs:8314), and an episode is far shorter.</summary>
+        public const int BuffTicks = 60 * 60 * 60;
+
         public static Entry Get(int code) => Table.TryGetValue(code, out Entry e) ? e : Table[NavigateEnv.LoadoutTsunami];
 
         public static int JumpTiles(int code) => Get(code).JumpTiles;
 
         /// <summary>Wear exactly the loadout's items in accessory slots 3-7 (the rest empty) and its hook in the hook
-        /// slot. Bots also carry a Grappling Hook in inventory[4] (BotManagerSystem); the hook action is only passed
+        /// slot, and have exactly its buffs of those any loadout gives. Bots also carry a Grappling Hook in inventory[4] (BotManagerSystem); the hook action is only passed
         /// on for loadouts with a hook (NavigateEnv), so that one is never fired.</summary>
         public static void Equip(Player p, int code) {
             Entry e = Get(code);
@@ -90,6 +111,10 @@ namespace FirstMod_Sp.Common.Env
                 if (p.armor[FirstSlot + i].type != want) p.armor[FirstSlot + i].SetDefaults(want);
             }
             if (p.miscEquips[4].type != e.HookItem) p.miscEquips[4].SetDefaults(e.HookItem);
+            _ = Table;  // AnyBuffs is filled while the table loads
+            foreach (int id in AnyBuffs)
+                if (Array.IndexOf(e.Buffs, id) < 0) p.ClearBuff(id);
+            foreach (int id in e.Buffs) p.AddBuff(id, BuffTicks, quiet: true);
         }
     }
 }

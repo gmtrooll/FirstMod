@@ -55,7 +55,8 @@ namespace FirstMod_Sp.Common.Systems
             if (tile.LiquidAmount > 0)
             {
                 int type = tile.LiquidType;
-                if (type == LiquidID.Lava || type == LiquidID.Shimmer) f |= PathDistanceField.InfoLethal;
+                if (type == LiquidID.Lava) f |= PathDistanceField.InfoLethal | PathDistanceField.InfoLava;
+                else if (type == LiquidID.Shimmer) f |= PathDistanceField.InfoLethal;
                 else if (tile.LiquidAmount > 32) f |= type == LiquidID.Honey ? PathDistanceField.InfoHoney : PathDistanceField.InfoWater;
             }
             if (tile.HasUnactuatedTile)

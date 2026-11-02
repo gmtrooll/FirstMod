@@ -73,8 +73,13 @@ namespace FirstMod_Sp.Common.Observation
         /// last in the float vector, after the entities.</summary>
         public static readonly string[] HookFeatureNames = { "gear_hook_range", "gear_hook_pull", "hook_flying" };
         public static string[] HookNames => ObservationConfig.Hook ? HookFeatureNames : Array.Empty<string>();
+        /// <summary>Swimming (Flipper: a stroke per jump press in liquid), merman (Neptune's Shell: holding jump rises in
+        /// water; wings are off there) and walking on lava (Player.waterWalk; water_walk covers waterWalk2 too), as the game
+        /// set them this tick (ObservationConfig.Water); after the hook features.</summary>
+        public static readonly string[] WaterFeatureNames = { "swim", "merman", "lava_walk" };
+        public static string[] WaterNames => ObservationConfig.Water ? WaterFeatureNames : Array.Empty<string>();
         public static int FloatCount => SelfNames.Length + CapabilityNames.Length + GoalNames.Length + ObservationConfig.EntitySlots * EntityFeatureNames.Length
-            + HookNames.Length;
+            + HookNames.Length + WaterNames.Length;
         public static int TotalBytes => FineBytes + CoarseBytes + FloatCount * sizeof(float);
 
         // ---------- scratch area (region around the bot, with a 1-tile margin) ----------
@@ -143,10 +148,16 @@ namespace FirstMod_Sp.Common.Observation
             f = WriteCapabilities(floats, f, player, op);
             WriteGoal(floats, f, player, op);
             if (ObservationConfig.Hook) {
-                int h = FloatCount - HookFeatureNames.Length;
+                int h = FloatCount - WaterNames.Length - HookFeatureNames.Length;
                 floats[h] = op.HookRangeTiles / 20f;
                 floats[h + 1] = op.HookPull / 16f;
                 floats[h + 2] = HooksFlying(player.whoAmI) > 0 ? 1 : 0;
+            }
+            if (ObservationConfig.Water) {
+                int w = FloatCount - WaterFeatureNames.Length;
+                floats[w] = player.accFlipper || player.accMerman ? 1 : 0;
+                floats[w + 1] = player.accMerman ? 1 : 0;
+                floats[w + 2] = player.waterWalk ? 1 : 0;
             }
             return floatOffset + FloatCount * sizeof(float);
         }
