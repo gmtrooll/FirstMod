@@ -16,19 +16,25 @@
 # these buffs, so the air bars will pass easily and the regression bars decide. --category-gear now also draws the 3 air
 # loadouts in category episodes. Start only after queue_water.sh, queue_water_extra.sh and the carpet rerun are done
 # (same port and build).
-# REF = the best model after queue_water.sh (navigate_v8 = water_10m if promoted, else navigate_v7); INIT = water_10m if
-# promoted, else tags_10m.
+# REF = navigate_v7 (queue_water.sh did not promote water_10m: trained water +9.7 against the +10 bar, carpet chasm 28-72
+# 0.69 against 0.85; everything else passed). INIT = water_10m (it has the water skills, Tabi +26, tagged pooled +4.2, hook
+# _q +4.9; review: its carpet loss is forgetting during continued training, not fewer carpet episodes).
 # 1. air_10m: INIT + 10M steps, seed 12, queue_water.sh's recipe plus the 3 trained loadouts (weights featherfall 3,
-#    featherfall_tsunami 2, gravitation 3; their special routes are in every world).
-# 2. evaluations of air_10m and REF on this build, one at a time.
-# Decision rule (before the results; paired by route on the same build): promote air_10m if all hold:
+#    featherfall_tsunami 2, gravitation 3; their special routes are in every world), and carpet weight 8 on the runway gym
+#    gym_07 (--world-weights gym_07=carpet:8; 4 elsewhere) against the carpet chasm loss.
+# 2. evaluations: the carpet chasm of air_10m first, as a gate (stop if it fails its bar); then air_10m and REF on this
+#    build, one at a time.
+# Decision rule (before the results; paired by route on the same build): promote air_10m to navigate_v8 if all hold:
 #   air special routes (eval_01, eval_02, gym_02, gym_09; --tagged special --per-band 32), episode-weighted:
 #     the 3 trained loadouts pooled >= REF + 10, none of them below REF;
 #     the 3 held-out loadouts pooled >= REF + 5;
-#   water special routes (the 11 water loadouts, queue_water.sh's sets) pooled >= REF - 2 (if REF has no water training,
-#     queue_water.sh's water bars against REF instead: trained pooled >= REF + 10, held out >= REF + 5);
-#   queue_water.sh's regression bars against REF, with the horseshoe over 4 runs >= REF - 1.5 and Tabi >= REF - 3.
-# A pass credits Featherfall + gravity + 10M more steps together. Otherwise REF stays.
+#   water special routes (queue_water.sh's sets): the 5 trained water loadouts pooled >= REF + 10, none below REF; the 6
+#     held-out pooled >= REF + 5; no gear on gym_09 (air_w_base) within 3;
+#   the 15 tagged special sets pooled >= REF - 1.5; the horseshoe's over 4 runs pooled >= REF; Tabi >= REF + 15 or >= 50;
+#   the 16 gap sets mean within 2; 1,024 Tsunami, 1,024 no gear and bend sets within 1.5; 18 gear sets mean within 2,
+#   11 height sets mean within 3; hook _q mean within 2;
+#   chasm: carpet widths 28-72 pooled >= 0.85 with no width below 0.5, wings 20 + 24 pooled >= 0.6.
+# A pass credits Featherfall + gravity + water + tags + 30M steps from navigate_v7 together. Otherwise REF stays.
 # Run from Training with the default save dir (tModLoader-Train, built from main with this branch merged).
 # Ports: learner 5694, evaluations 5784, chasm 5787.
 set -u
@@ -37,8 +43,8 @@ OUT=../results/training
 log() { echo "$(date +%H:%M) $*" >> $OUT/queue.log; }
 PY=${PY:-/c/Python312/python}
 RUN=${RUN:-air_10m}
-REF=${REF:?set REF (navigate_v8 or navigate_v7)}
-INIT=${INIT:?set INIT (water_10m or tags_10m)}
+REF=${REF:-navigate_v7}
+INIT=${INIT:-water_10m}
 wait_ram() { until [ "$(awk '/MemFree/ {print $2}' /proc/meminfo)" -gt ${1:-2500000} ]; do sleep 30; done; }
 TRAIN="none,tsunami,cloud,sandstorm,fart,balloon,cloud_balloon,hermes,tsunami_hermes,balloon_hermes,cloud_fart,sandstorm_cloud,tsunami_fart_cloud,balloon_tsunami_sandstorm_cloud,rocket,wings,carpet,tsunami_rocket,horseshoe,aglet_anklet,tabi,claws,claws_tsunami,hook,hook_tsunami"
 WATER_TRAIN="flipper neptune flipper_tsunami water_walking_boots lava_waders"
@@ -70,7 +76,7 @@ log "air: start $RUN (from $INIT, judged against $REF)"
 wait_ram 6000000  # 15 training servers fill the 16 GB; heavy apps must be closed
 "$PY" -m navigate.train --run ${RUN}_smoke --worlds train_01 gym_08 --bots 16 --seed 12 --steps 3072 --recurrent \
     --obs grid=fovea,visibility=exposed,near=1,los=1,gear=1,hook=1,water=1 --hook --tags --planner-gear --planner-safe-ground --planner-body \
-    --loadouts $TRAIN,${WATER_TRAIN// /,},${AIR_TRAIN// /,} --world-weights "${WW%,}" --init-from $INIT --port 5694 > $OUT/${RUN}_smoke.log 2>&1 \
+    --loadouts $TRAIN,${WATER_TRAIN// /,},${AIR_TRAIN// /,} --world-weights "${WW%,}" gym_07=carpet:8 --init-from $INIT --port 5694 > $OUT/${RUN}_smoke.log 2>&1 \
     || { log "air: training smoke test failed (see ${RUN}_smoke.log)"; exit 1; }
 rm -rf $OUT/${RUN}_smoke
 "$PY" -m navigate.train --run $RUN --worlds train_01 train_02 train_03 train_04 train_05 train_06 train_07 train_08 train_09 \
@@ -79,7 +85,7 @@ rm -rf $OUT/${RUN}_smoke
     --detour 0.3 --categories 0.3 --category-gear --tags --planner-gear --planner-safe-ground --planner-body \
     --loadouts $TRAIN,${WATER_TRAIN// /,},${AIR_TRAIN// /,} \
     --loadout-weights tsunami:5,none:6,claws:2,claws_tsunami:2,hook:6,hook_tsunami:6,wings:6,rocket:2,carpet:4,tabi:4,horseshoe:2,${WG%,},featherfall:3,featherfall_tsunami:2,gravitation:3 \
-    --world-weights "${WW%,}" --init-from $INIT --port 5694 > $OUT/$RUN.log 2>&1 || { log "$RUN failed"; exit 1; }
+    --world-weights "${WW%,}" gym_07=carpet:8 --init-from $INIT --port 5694 > $OUT/$RUN.log 2>&1 || { log "$RUN failed"; exit 1; }
 
 log "air: evaluations"
 ev() {  # run tag args...
@@ -89,12 +95,22 @@ ev() {  # run tag args...
 }
 hook_of() { "$PY" -c "from navigate.env import hook_suffix; print(hook_suffix('$1'))"; }
 gap_of() { "$PY" -c "from navigate.env import LOADOUT_ROWS as R; r = R['$1']; print(f\"_j{r['jump_tiles']}g{r['air_gap_tiles']}\")"; }
+# gate: the carpet chasm bar first (the bar water_10m failed)
+"$PY" -m navigate.chasm --run $RUN --planner-gear --planner-safe-ground --planner-body --tag air16 --repeats 16 --port 5787 \
+    --loadouts rocket wings carpet spectre > $OUT/${RUN}_chasm_air.log 2>&1 || log "$RUN chasm failed"
+"$PY" -c "
+import json, sys
+s = json.load(open('$OUT/$RUN/chasm_air16.json'))['success']
+c = [s['carpet'][w]['success'] for w in s['carpet'] if int(w) >= 28]
+print('carpet 28-72', round(sum(c) / len(c), 2), 'min', min(c))
+sys.exit(0 if sum(c) / len(c) >= 0.85 and min(c) >= 0.5 else 1)
+" >> $OUT/air_data.log 2>&1 || { log "air: carpet chasm gate failed (see air_data.log): not promotable, evaluations skipped"; exit 1; }
 for m in $RUN $REF; do
     for l in $AIR_TRAIN $AIR_TEST; do ev $m air_$l --worlds eval_01 eval_02 gym_02 gym_09 --loadout $l --tagged special --per-band 32; done
     for l in $WATER_TRAIN $WATER_TEST; do ev $m air_w_$l --worlds gym_09 eval_01 eval_02 --loadout $l --tagged special --per-band 32; done
     ev $m air_w_base --worlds gym_09 --loadout none --tagged all --per-band 64
-    "$PY" -m navigate.chasm --run $m --planner-gear --planner-safe-ground --planner-body --tag air16 --repeats 16 --port 5787 \
-        --loadouts rocket wings carpet spectre > $OUT/${m}_chasm_air.log 2>&1 || log "$m chasm failed"
+    [ $m = $RUN ] || "$PY" -m navigate.chasm --run $m --planner-gear --planner-safe-ground --planner-body --tag air16 --repeats 16 \
+        --port 5787 --loadouts rocket wings carpet spectre > $OUT/${m}_chasm_air.log 2>&1 || log "$m chasm failed"
     for l in $TAGGED; do ev $m air_t_$l --worlds eval_01 eval_02 gym_02 --loadout $l --tagged special --per-band 32; done
     for r in 2 3 4; do ev $m air_t_horseshoe_r$r --worlds eval_01 eval_02 gym_02 --loadout horseshoe --tagged special --per-band 32; done
     ev $m air_big --per-band 128
