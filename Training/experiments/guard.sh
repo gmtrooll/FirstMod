@@ -19,6 +19,10 @@ guarded_train() {
         mv $OUT/$run/model.pt $OUT/$run/progress.csv $OUT/$run/config.json $OUT/${run}_part$part/
         mv $OUT/$run.log $OUT/${run}_part$part/train.log
         left=$((left - done_steps)) from=${run}_part$part
+        if [ $left -le 0 ]; then  # it failed after its last save: the checkpoint is the finished run
+            mv $OUT/${run}_part$part/model.pt $OUT/${run}_part$part/progress.csv $OUT/${run}_part$part/config.json $OUT/$run/
+            return 0
+        fi
         log "$run: resuming from ${run}_part$part ($done_steps steps done, $left left)"
     done
 }

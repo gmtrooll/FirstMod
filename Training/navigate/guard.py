@@ -6,6 +6,7 @@ the queue waited. A run counts as hung when its log has been silent for longer t
 - training (navigate.train): 20 min (an iteration line every 10-30 s);
 - other runs (evaluate, chasm: they print once at the end, up to an hour apart): 30 min with its servers idle (under
   2 s of CPU in the last minute together), or 150 min whatever the servers do.
+Guarded runs and their servers also get below-normal priority (checked every minute), so the PC stays usable.
 
     python -m navigate.guard --pid <windows pid> --log <the run's log>      # one run; exits when it ends
     python -m navigate.guard --match "navigate\\.(train|evaluate|chasm)" --log a.log b.log --while-pid <queue pid>
@@ -63,13 +64,20 @@ def main():
         with open(args.queue_log, "a") as f:
             f.write(line + "\n")
 
+    # the Process objects are taken once: is_running() also checks the creation time, so a pid Windows reuses after the
+    # run ends is never guarded (review: it could get lowered or killed)
+    try:
+        own = psutil.Process(args.pid) if args.pid else None
+        queue = psutil.Process(args.while_pid) if args.while_pid else None
+    except psutil.Error:
+        return
     while True:
-        if args.pid:
-            if not psutil.pid_exists(args.pid):
+        if own:
+            if not own.is_running():
                 return
-            runs = [psutil.Process(args.pid)]
+            runs = [own]
         else:
-            if args.while_pid and not psutil.pid_exists(args.while_pid):
+            if queue and not queue.is_running():
                 return
             runs = []
             for q in psutil.process_iter(["cmdline"]):
@@ -83,6 +91,11 @@ def main():
                 children = run.children(recursive=True)
             except psutil.Error:
                 continue
+            for q in [run] + children:  # below normal: the user's apps come first; the lock-step env does not change with speed
+                try:
+                    q.nice(psutil.BELOW_NORMAL_PRIORITY_CLASS)
+                except psutil.Error:
+                    pass
             used = sum(cpu(c) for c in children)
             idle = run.pid in servers_cpu and used - servers_cpu[run.pid] < IDLE_CPU
             servers_cpu[run.pid] = used
