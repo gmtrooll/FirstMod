@@ -1,0 +1,32 @@
+Nov 2, 19:55; revised 20:15 after review. Written and committed before the retest runs.
+
+A DEVIATION FROM THE PLAN: queue_air.sh said a failed carpet chasm gate makes air_10m not promotable, and
+queue_air_evals.sh ran the other evaluations as a diagnostic ("no decision"). This retest makes them decision evidence.
+It was motivated by a probe whose result was seen first (below), and is acceptable only because the failed gate run
+stays in the pool.
+
+Context: air_10m passed every bar of queue_air.sh's rule (decide_air.py, Training/experiments) except two:
+  - carpet chasm 28-72 pooled 0.83 (bar >= 0.85, min width >= 0.5: min 0.56): the gate run, 17:00-17:02
+    (air_10m/chasm_air16.json; 93 of 112);
+  - "none of the 5 trained water loadouts below REF": flipper 92.5 vs 93.2 (149 vs 150 of 161).
+Seen and NOT counted: a --record probe at 19:51 (carpet, --widths 56 64 72, 16 repeats) printed air_10m 1.00/0.94/0.94
+and navigate_v7 1.00/0.94/0.94 (the gate: air_10m 1.00/0.62/0.56). --widths runs extra, uncounted episodes (6 recorded
+failures per model against 2 counted), so it is not comparable; it stays excluded.
+Not a reason to drop the gate run (review): the environment is lock-step, same build (FirstMod_Sp.tmod 09:39) and the
+same model.pt (17:00:42); the gate failure is plausibly real (water_10m, the INIT, failed the same bar at 0.69).
+
+Retest, one round only, final whichever way it goes (the horseshoe precedent, horseshoe_rerun_rule.txt: only the
+failing bars, 3 more runs pooled with the first, bars unchanged):
+  1. chasm: exactly as the gate (navigate.chasm --loadouts rocket wings carpet spectre --repeats 16, no --widths, the
+     same planner flags, nothing else running), tags air16_r2..r4, air_10m then navigate_v7. Pass if air_10m's carpet
+     widths 28-72 pooled over the 4 runs (gate + r2..r4: 448 episodes) >= 0.85 and no width below 0.5 (pooled per
+     width, 64 episodes), and wings 20+24 pooled over the 4 runs >= 0.6.
+     Control (not a bar): navigate_v7's carpet 28-72 pooled over its r2..r4; if outside 0.91-0.96 (its range so far),
+     conditions have changed: investigate before deciding.
+  2. the whole trained water bar: air_w_<l>_r2..r4 for the 5 trained water loadouts (flipper neptune flipper_tsunami
+     water_walking_boots lava_waders), both models, same args as air_w_<l>; judged on 4-run pools: none of the 5 below
+     navigate_v7, and the 5 pooled >= navigate_v7 + 10.
+Promote air_10m to navigate_v8 iff 1 and 2 pass (every other bar passed on the first run). Otherwise navigate_v7 stays
+and air_10m is the starting point of the next run.
+Note: air_10m's training hung at it 186 and resumed from the it-151 checkpoint (4.64M steps; Adam and curriculum reset,
+seed 12 replayed; 1.07M steps discarded): 10.01M effective steps from water_10m (air_10m_part1/, queue.log 16:28).

@@ -36,6 +36,7 @@
 #   chasm: carpet widths 28-72 pooled >= 0.85 with no width below 0.5, wings 20 + 24 pooled >= 0.6.
 # A pass credits Featherfall + gravity + water + tags + 30M steps from navigate_v7 together. Otherwise REF stays.
 # Run from Training with the default save dir (tModLoader-Train, built from main with this branch merged).
+# STEPS: the training steps (default 10M; Nov 2: 5361280 to resume from a checkpoint after a hang, INIT=air_10m_part1, its model.pt).
 # Ports: learner 5694, evaluations 5784, chasm 5787.
 set -u
 cd "$(dirname "$0")/.."
@@ -80,7 +81,7 @@ wait_ram 6000000  # 15 training servers fill the 16 GB; heavy apps must be close
     || { log "air: training smoke test failed (see ${RUN}_smoke.log)"; exit 1; }
 rm -rf $OUT/${RUN}_smoke
 "$PY" -m navigate.train --run $RUN --worlds train_01 train_02 train_03 train_04 train_05 train_06 train_07 train_08 train_09 \
-    train_10 gym_08 gym_01 gym_05 gym_07 gym_07 --bots 16 --seed 12 --steps 10000000 --bf16 --overlap --micro-batch 2048 --target-kl 0.03 \
+    train_10 gym_08 gym_01 gym_05 gym_07 gym_07 --bots 16 --seed 12 --steps ${STEPS:-10000000} --bf16 --overlap --micro-batch 2048 --target-kl 0.03 \
     --recurrent --obs grid=fovea,visibility=exposed,near=1,los=1,gear=1,hook=1,water=1 --hook --special 0.3 --special-world gym_07:0.9 gym_08:0.6 \
     --detour 0.3 --categories 0.3 --category-gear --tags --planner-gear --planner-safe-ground --planner-body \
     --loadouts $TRAIN,${WATER_TRAIN// /,},${AIR_TRAIN// /,} \
