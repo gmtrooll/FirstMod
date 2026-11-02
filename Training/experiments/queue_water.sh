@@ -5,8 +5,10 @@
 # the Flipper and Water Walking potions as buffs, Obsidian Water Walking Boots), the observation's water features
 # (water=1: swim, merman, lava walk), the water gyms gym_08 (train) and gym_09 (held out; navigate.water_gym: basins of
 # water, honey and lava) and route tags with the 6 new ability columns. Natural worlds have few water routes (about 0.5%).
-# REF = the best model (navigate_v8 = tags_10m if queue_tags.sh promoted it, else navigate_v7).
-# 1. water_10m: REF + 10M steps with water=1 (the 3 new inputs grow the encoder, zero-initialised), the water loadouts
+# REF = the best model, navigate_v7 (queue_tags.sh did not promote tags_10m: every bar passed but the horseshoe's fall
+# routes, 67.2 against 70.9 pooled over 4 runs). INIT = tags_10m: trained with the tags recipe this queue uses (Tabi dash
+# routes +22, hook special routes +10 over navigate_v7), so its horseshoe loss is inside the pooled tagged bar below.
+# 1. water_10m: INIT + 10M steps with water=1 (the 3 new inputs grow the encoder, zero-initialised), the water loadouts
 #    in training, gym_08 instead of train_11 (15 servers fill the 16 GB), water gear mostly in gym_08 (weight 0.2 each
 #    elsewhere, where about 0.5% of routes need it; 12 each in gym_08 by --world-weights, about half its episodes),
 #    gym_08's own special share 0.6, seed 11; otherwise REF's recipe (queue_tags.sh). A water loadout's special routes are
@@ -30,7 +32,8 @@ OUT=../results/training
 log() { echo "$(date +%H:%M) $*" >> $OUT/queue.log; }
 PY=${PY:-/c/Python312/python}
 RUN=${RUN:-water_10m}
-REF=${REF:?set REF to the best model (navigate_v8 or navigate_v7)}
+REF=${REF:-navigate_v7}
+INIT=${INIT:-tags_10m}
 wait_ram() { until [ "$(awk '/MemFree/ {print $2}' /proc/meminfo)" -gt ${1:-2500000} ]; do sleep 30; done; }
 TRAIN="none,tsunami,cloud,sandstorm,fart,balloon,cloud_balloon,hermes,tsunami_hermes,balloon_hermes,cloud_fart,sandstorm_cloud,tsunami_fart_cloud,balloon_tsunami_sandstorm_cloud,rocket,wings,carpet,tsunami_rocket,horseshoe,aglet_anklet,tabi,claws,claws_tsunami,hook,hook_tsunami"
 WATER_TRAIN="flipper neptune flipper_tsunami water_walking_boots lava_waders"
@@ -55,12 +58,12 @@ assert sum(s['special'] for s in tagged_scenarios('gym_09', 'water_walking_potio
 "$PY" -m navigate.evaluate --run $REF --tag ww_smoke --worlds gym_09 --loadout flipper --tagged special --per-band 1 --planner-body \
     --port 5784 >> $OUT/water_data.log 2>&1 || { log "water: smoke test failed (see water_data.log)"; exit 1; }
 
-log "water: start $RUN (from $REF)"
+log "water: start $RUN (from $INIT, judged against $REF)"
 wait_ram 6000000  # 15 training servers fill the 16 GB; heavy apps must be closed
 # smoke test of the training command (input growth, --world-weights) on two servers
 "$PY" -m navigate.train --run ${RUN}_smoke --worlds train_01 gym_08 --bots 16 --seed 11 --steps 3072 --recurrent \
     --obs grid=fovea,visibility=exposed,near=1,los=1,gear=1,hook=1,water=1 --hook --tags --planner-gear --planner-safe-ground --planner-body \
-    --loadouts $TRAIN,${WATER_TRAIN// /,} --world-weights "${WW%,}" --init-from $REF --port 5693 > $OUT/${RUN}_smoke.log 2>&1 \
+    --loadouts $TRAIN,${WATER_TRAIN// /,} --world-weights "${WW%,}" --init-from $INIT --port 5693 > $OUT/${RUN}_smoke.log 2>&1 \
     || { log "water: training smoke test failed (see ${RUN}_smoke.log)"; exit 1; }
 rm -rf $OUT/${RUN}_smoke
 "$PY" -m navigate.train --run $RUN --worlds train_01 train_02 train_03 train_04 train_05 train_06 train_07 train_08 train_09 \
@@ -69,7 +72,7 @@ rm -rf $OUT/${RUN}_smoke
     --detour 0.3 --categories 0.3 --category-gear --tags --planner-gear --planner-safe-ground --planner-body \
     --loadouts $TRAIN,${WATER_TRAIN// /,} \
     --loadout-weights tsunami:5,none:6,claws:2,claws_tsunami:2,hook:6,hook_tsunami:6,wings:6,rocket:2,carpet:4,tabi:4,horseshoe:2,${WG%,} \
-    --world-weights "${WW%,}" --init-from $REF --port 5693 > $OUT/$RUN.log 2>&1 || { log "$RUN failed"; exit 1; }
+    --world-weights "${WW%,}" --init-from $INIT --port 5693 > $OUT/$RUN.log 2>&1 || { log "$RUN failed"; exit 1; }
 
 log "water: evaluations"
 ev() {  # run tag args...
