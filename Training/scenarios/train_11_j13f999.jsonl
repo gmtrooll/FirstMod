@@ -1,0 +1,3 @@
+{"start_x": 672, "start_y": 565, "target_x": 667, "target_y": 600, "path_distance": 40, "straight_distance": 35.4, "height_delta": -35, "layer": "cavern", "world": "train_11", "band": "30-60", "max_jump": 13, "max_air_gap": 5, "max_safe_fall": 999}
+{"start_x": 3025, "start_y": 546, "target_x": 3060, "target_y": 594, "path_distance": 104, "straight_distance": 59.4, "height_delta": -48, "layer": "cavern", "world": "train_11", "band": "60-120", "max_jump": 13, "max_air_gap": 5, "max_safe_fall": 999}
+{"start_x": 1756, "start_y": 799, "target_x": 1735, "target_y": 829, "path_distance": 67, "straight_distance": 36.6, "height_delta": -30, "layer": "cavern", "world": "train_11", "band": "60-120", "max_jump": 13, "max_air_gap": 5, "max_safe_fall": 999}
