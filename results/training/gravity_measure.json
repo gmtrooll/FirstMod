@@ -1,0 +1,74 @@
+[
+ {
+  "case": "climb_10",
+  "target": 10,
+  "max_height": 20.02,
+  "late_mean": 9.33,
+  "late_min": 0.64,
+  "late_max": 20.02,
+  "flips": 12,
+  "sideways_speed": 0.182,
+  "life_lost": 0,
+  "dead_ticks": 0
+ },
+ {
+  "case": "climb_25",
+  "target": 25,
+  "max_height": 32.53,
+  "late_mean": 23.81,
+  "late_min": 15.66,
+  "late_max": 32.53,
+  "flips": 12,
+  "sideways_speed": 0.182,
+  "life_lost": 0,
+  "dead_ticks": 0
+ },
+ {
+  "case": "climb_45",
+  "target": 45,
+  "max_height": 52.55,
+  "late_mean": 44.05,
+  "late_min": 35.68,
+  "late_max": 52.55,
+  "flips": 11,
+  "sideways_speed": 0.182,
+  "life_lost": 0,
+  "dead_ticks": 0
+ },
+ {
+  "case": "climb_60",
+  "target": 60,
+  "max_height": 67.38,
+  "late_mean": 60.23,
+  "late_min": 52.97,
+  "late_max": 67.38,
+  "flips": 12,
+  "sideways_speed": 0.182,
+  "life_lost": 0,
+  "dead_ticks": 0
+ },
+ {
+  "case": "roof",
+  "target": null,
+  "max_height": 67.38,
+  "late_mean": 0.0,
+  "late_min": 0.0,
+  "late_max": 0.0,
+  "flips": 1,
+  "sideways_speed": 0.168,
+  "life_lost": 0,
+  "dead_ticks": 2
+ },
+ {
+  "case": "none_climb_25",
+  "target": 25,
+  "max_height": 0.0,
+  "late_mean": 0.0,
+  "late_min": 0.0,
+  "late_max": 0.0,
+  "flips": 75,
+  "sideways_speed": 0.179,
+  "life_lost": 0,
+  "dead_ticks": 0
+ }
+]

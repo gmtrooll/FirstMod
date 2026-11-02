@@ -82,7 +82,8 @@ def columns() -> dict:
 def base_columns() -> dict:
     """j<J>g5f25 for every loadout jump height that has no loadout column of that name."""
     have = columns()
-    return {f"j{j}g5f25": j for j in sorted({r["jump_tiles"] for r in LOADOUT_ROWS.values()}) if f"j{j}g5f25" not in have}
+    jumps = {r["dry_jump_tiles"] if r.get("gravity") else r["jump_tiles"] for r in LOADOUT_ROWS.values()}
+    return {f"j{j}g5f25": j for j in sorted(jumps) if f"j{j}g5f25" not in have}
 
 
 def base_of(r: dict) -> str:
@@ -91,6 +92,8 @@ def base_of(r: dict) -> str:
     not the dry gap and fall routes of its other items (review, Nov 2: 22 of flipper_tsunami's 1391 in train_07 needed water)."""
     if r.get("swim_jump_tiles") or r.get("water_walk"):
         return ability({k: v for k, v in r.items() if k not in ("swim_jump_tiles", "water_walk")})
+    if r.get("gravity"):  # gravity control plans as free flight (jump_tiles 130): its base is the jump without it
+        return f"j{r['dry_jump_tiles']}g5f25"
     return f"j{r['jump_tiles']}g5f25"
 
 

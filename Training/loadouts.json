@@ -1563,5 +1563,52 @@
   ],
   "glide_tiles": 2,
   "glide_measured": "navigate.glide_measure (Nov 2): 2.08 tiles sideways per tile down holding up, 0.97 without"
+ },
+ {
+  "code": 75,
+  "name": "gravitation",
+  "items": [],
+  "split": "train",
+  "jump_tiles": 130,
+  "features": [
+   6.13,
+   6.13,
+   0,
+   3.0,
+   9.56,
+   25
+  ],
+  "measured_run_speed": 2.96,
+  "air_gap_tiles": 999,
+  "safe_fall_tiles": 999,
+  "gravity": 1,
+  "dry_jump_tiles": 6,
+  "gravity_measured": "navigate.gravity_measure (Nov 2): flipping toward a height holds any height up to a 67-tile roof (+-10) at full run speed; the planner treats it as free flight (no jump, gap or fall limit); a fall up onto a roof without flipping back is lethal",
+  "buffs": [
+   "Gravitation"
+  ]
+ },
+ {
+  "code": 76,
+  "name": "gravity_globe",
+  "items": [
+   "GravityGlobe"
+  ],
+  "split": "test",
+  "jump_tiles": 130,
+  "features": [
+   6.13,
+   6.13,
+   0,
+   3.0,
+   9.56,
+   25
+  ],
+  "measured_run_speed": 2.96,
+  "air_gap_tiles": 999,
+  "safe_fall_tiles": 999,
+  "gravity": 1,
+  "dry_jump_tiles": 6,
+  "gravity_measured": "navigate.gravity_measure (Nov 2): flipping toward a height holds any height up to a 67-tile roof (+-10) at full run speed; the planner treats it as free flight (no jump, gap or fall limit); a fall up onto a roof without flipping back is lethal"
  }
 ]
