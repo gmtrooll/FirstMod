@@ -1279,3 +1279,101 @@ What does not:
 - **Carpet chasm:** no gain; `hook_20m` was already at 0.95.
 
 The seeds differ by more than evaluation noise (same model run twice: within ±1.5) in two places, in opposite directions: wings `gym_02` (r ahead by 3.4) and hook + Tsunami (s2 ahead by 5.2). Neither model is better everywhere. `navigate_v7` stays `v8cand_r`; seed 2's gear sets are slightly higher, but it loses the 28-tile wings crossing. Two seeds show the gains repeat; they cannot measure the seed spread (`hook_20m` is one seed as well). `v8cand_r` was picked after its results, so seed 2 is the less biased estimate of the recipe.
+
+## Nov 1-2: route tags (`tags_10m`): not promoted
+
+**Why tags:**
+- Until now each loadout trained on the main routes its jump reaches plus its own gap, climb or hook sets. So a route in another loadout's set was never used by a loadout that could also do it.
+- No route needed a fall over 25 tiles: every set was planned with 25, so the Lucky Horseshoe and wings' fall protection had nothing to learn.
+- Tabi's planner gap was no gear's 5, because it was measured without dashing.
+
+**What was built:**
+- `navigate.route_tags` plans every route of a world's sets with every planner ability (57 columns: each loadout's jump, gap, fall, climbing and hook, plus base columns of each jump with the 5-tile gap and 25-tile fall). It writes `<world>_tags.json`.
+- With `--tags`, a loadout trains on every route its ability can do. Its special routes are those its base cannot route.
+- New sets:
+  - Fall sets (`navigate.fall_sets`, `<world>_j6f999`, `_j13f999`): 3-36 per world, mostly 60-120 tiles long.
+  - Tabi dash gap sets (`_j6g16`): `navigate.dash_measure` gives 31.9 tiles of reach with a double tap at the jump, against 9.6 without, so planner gap 16.
+- The tags took about 5 h for 17 worlds on 5 servers.
+
+**`tags_10m`:** navigate_v7 + 10M steps with `--tags`, seed 10, Tabi weight 4 and horseshoe 2, otherwise navigate_v7's recipe. The decision rule is in `queue_tags.sh`'s header. Paired results on the same build:
+
+| Set | tags_10m | navigate_v7 |
+| --- | --- | --- |
+| Tabi tagged special (dash routes) | **44.8** | 22.7 |
+| Horseshoe tagged special | 68.5 | 70.0 (**fails** "≥ ref") |
+| The other 13 tagged special sets, pooled | 77.1 | 76.6 (hook 59.5 vs 49.8, Tsunami 67.7 vs 64.2, hook + carpet 87.0 vs 91.2) |
+| 16 gap sets, mean | 78.1 | 77.2 |
+| 1,024 Tsunami / no gear / bend | 96.9 / 87.8 / 96.1 | 96.9 / 88.3 / 96.0 |
+| 18 gear sets / 11 height sets / hook `_q`, means | 93.6 / 93.7 / 75.0 | 93.8 / 92.5 / 73.3 |
+| Carpet chasm 28-72 / wings 20 + 24 | 0.97 / 1.00 | 0.93 / 1.00 |
+
+**The horseshoe bar:**
+- The first run differed by 26 against 30 discordant routes (p 0.69).
+- A re-test was written down before it ran (`results/training/horseshoe_rerun_rule.txt`): 3 more runs per model, pooled, same bar. It only re-tested the failing bar.
+- Result: 67.2 against 70.9 over 1,092 episodes each, and the four runs never overlap. So it is a small real loss, and **navigate_v7 stays**.
+- Independent review: the loss is not on falls. On the 60 real fall-route episodes tags_10m wins 70.0 against 61.7, with no deaths in either. It loses on the set's hard gap and climb routes for jump-6 movement (gap routes 62.9 vs 67.6, gym_02 main routes 67.5 vs 82.5).
+
+`tags_10m` is the starting point for the water training: it learned the tags recipe that queue uses.
+
+## Nov 2: water gear (swimming, water walking, potions)
+
+Until now the planner had no swimming or water walking, and no loadout wore water gear. Branch `water`, merged into main.
+
+**Game mechanics** (decompiled source; bots update with `Main.myPlayer` set to themselves, so the local-player paths run for them, buff timers included):
+- In water, gravity is 0.2, max fall 5 and the jump 30 ticks at 6.01. The body moves at half its velocity (`WaterCollision`), and leaving the liquid cuts the jump to a fifth (Player.cs:26688). Without gear there is no swimming up: a new jump needs ground or an extra jump.
+- The Flipper's jump is an extra jump that fires whenever the player is wet (ModLoader/FlipperJump.cs), one stroke per fresh press. Neptune's Shell makes the player a merman in water: holding jump rises, and wings are off.
+- Water walking: a liquid tile under one without liquid is ground (`Collision.WaterCollision`); holding down drops through. `waterWalk2` (Water Walking Boots, Obsidian Water Walking Boots) walks on water and honey, `waterWalk` (the potion, Lava Waders) on lava too.
+- Featherfall (slow fall: no fall damage, a tenth of the fall speed holding up) and gravity control are steps 3 and 4.
+
+**Measured** (`navigate.water_measure`, `results/training/water_measure.json`, inputs held for 4-tick decisions). The rise above the surface out of a 12-deep pool, best pattern:
+
+| Gear | Rise (tiles) | Planner jump out (`swim_jump_tiles`) |
+| --- | --- | --- |
+| none, Tsunami | cannot leave (sinks back) | - |
+| Flipper, Diving Gear, Flipper potion | 3.1 | 3 |
+| Frog Flipper | 5.0 | 5 |
+| Neptune's Shell | 2.2 | 2 |
+| Flipper + Tsunami | 9.8 (7.75 from a 4-deep pool) | 7 |
+| Neptune's Shell + Tsunami | 8.2 (7.3 from a 4-deep pool) | 7 |
+
+Water walking:
+- Every walking item crosses a 40-wide water or honey lane without getting wet.
+- Only Lava Waders and the potion cross lava.
+- A jump from the surface is the normal 6.13 tiles.
+
+**Planner** (`PathDistanceField`):
+- `swimJumpTiles`: a cell where the body is in water or honey counts as ground with that jump height, but only where that reaches higher than the jump from the floor below (review: otherwise gear lost routes).
+- `waterWalk` 1 or 2: a liquid surface is ground, and a fall onto it does no damage.
+- The old columns are unchanged with both off: `route_tags --update` recomputed 30 targets × 57 columns per world, all identical.
+
+**Other changes:**
+- Loadouts: `buffs` (potions, given for an hour at each episode start; the others cleared).
+- Observation option `water=1`: swim, merman and lava walk, after the hook features. The water walk flag was already a capability.
+- `--world-weights`: loadout weights per world.
+
+**Routes:**
+- Natural worlds have few: 1-4 of 720 planned routes in train_01 need water gear (`navigate.water_sets`).
+- `navigate.water_gym` builds gyms of basin courses, 3-40 wide and 3-30 deep: water 70%, honey 15%, lava 15%, rims 0-6 below the floor, landings ±6.
+  - gym_08 (training): 200 basins, 2,328 crossings, 1,278 of them need water gear.
+  - gym_09 (held out): 198 basins, 2,298 crossings, 1,206 of them need water gear.
+- A water loadout's special routes are those its dry ability cannot route (review: against the 5-gap base, 1,369 of Flipper + Tsunami's 1,391 in train_07 were ordinary Tsunami gap routes).
+
+**Untrained baseline:** navigate_v7 on 160 gym_08 crossings that need water gear: no gear 1%, Flipper 67.5%, Water Walking Boots 32%. The routes can be done, and the gear matters.
+
+**Loadouts:**
+- 5 train: flipper, neptune, flipper_tsunami, water_walking_boots, lava_waders.
+- 6 held out: diving_gear, frog_flipper, neptune_tsunami, flipper_potion, water_walking_potion, obsidian_ww_boots.
+- Four of the held-out six share a trained one's planner column and water features. Only Frog Flipper and Neptune + Tsunami are new combinations.
+
+**Known gaps:**
+- A water walker who has sunk into the top water row can, by the planner, step back up onto the surface. The game probably doesn't allow that, but it is rare on routes.
+- Honey swimming is not measured (it should exit like water).
+- Breath is not planned: 23 s without gills, and gym basins take under 10 s to cross.
+- Lava damage did not show on bots in the measurement hall (life stayed full). Not looked into, since the planner never routes through lava.
+
+**`water_10m`** (`queue_water.sh`, started 05:59):
+- tags_10m + 10M steps with `water=1` and the 5 trained water loadouts.
+- gym_08 replaces train_11.
+- Water gear has weight 12 per loadout in gym_08, about half its episodes, and 0.2 elsewhere. gym_08's special share is 0.6.
+- Judged against navigate_v7 on the water build: the rule in its header, plus the horseshoe (4 runs) and Tabi bars in `queue_water_extra.sh`, which were added before any water result.
+- A pass credits tags + water + 10M steps together.
