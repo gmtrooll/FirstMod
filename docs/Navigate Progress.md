@@ -1377,3 +1377,59 @@ Water walking:
 - Water gear has weight 12 per loadout in gym_08, about half its episodes, and 0.2 elsewhere. gym_08's special share is 0.6.
 - Judged against navigate_v7 on the water build: the rule in its header, plus the horseshoe (4 runs) and Tabi bars in `queue_water_extra.sh`, which were added before any water result.
 - A pass credits tags + water + 10M steps together.
+
+### Results: `water_10m` not promoted
+
+Paired against navigate_v7 on the water build (scratch `decide_water.py`; an independent review recomputed the bars and found the data clean). Two evaluations failed during the queue with no error output, both while extra servers ran beside them (`water_10m` `ww_g_carpet`, `navigate_v7` `ww_t_hook`). They were rerun afterwards with the same commands and are complete.
+
+| Bar | water_10m | navigate_v7 | |
+| --- | --- | --- | --- |
+| 5 trained water loadouts, pooled (bar: ≥ ref + 10) | 82.3 | 72.6 | **fail** (+9.7) |
+| 6 held-out water loadouts, pooled (≥ ref + 5) | 83.3 | 75.1 | pass |
+| Carpet chasm 28-72 (≥ 0.85, no width below 0.5) | 0.69, min 0.38 | 0.91 | **fail** |
+| 15 tagged special sets, pooled | 76.5 | 72.3 | pass |
+| Horseshoe, 4 runs pooled / Tabi | 71.8 / 47.0 | 71.7 / 21.2 | pass |
+| 16 gap sets / gear / height / hook `_q`, means | 79.7 / 93.9 / 92.7 / 77.7 | 77.2 / 93.3 / 92.1 / 72.9 | pass |
+| 1,024 Tsunami / no gear / bend | 97.0 / 88.4 / 96.0 | 96.7 / 86.8 / 96.0 | pass |
+
+**Water details:**
+- Water Walking Boots +22 and the walking potion and Obsidian boots +16. Swimming gains are small: navigate_v7 already wins 92.5% of the Flipper's water routes untrained.
+- The trained-water gain is mostly in gym_09, the held-out water gym (+16.1). The natural worlds give eval_01 +0.5 and eval_02 +5.7.
+- The near miss is sampling noise: paired bootstrap 95% CI +7.3 to +12.3. But the rule is the rule.
+
+**The carpet loss is real:**
+- 77/112 against 102/112 (z ≈ 4.4), with 6 of 7 widths lower. tags_10m had 0.98.
+- The recipe barely changed carpet's share (about -5%), so the review reads it as forgetting during continued training.
+- Hook + carpet, held out, also drifts down: -6.1.
+
+**navigate_v7 stays.**
+
+## Nov 2: Featherfall and gravity control (steps 3 and 4)
+
+**Featherfall:**
+- **Glide** (`navigate.glide_measure`): stepping off a ledge at run speed, the sideways travel per tile of descent is 0.3 for a plain fall, 0.97 with Featherfall, 2.08 holding up (2.47 with Hermes). Holding down cancels it. No fall damage (Player.cs:24391 resets the fall every tick).
+- **Planner:** `glideTiles` 2. Below an anchor's air gap the reach widens by 2 tiles per row of descent, through open cells only.
+- **Jump:** holding up also makes gravity a tenth while rising. `gear_measure --fall` with up held gives a 24.1-tile jump and 78-tile reach (held jump alone: 10.3), so planner j24 g39. With Tsunami j49 g78, with Cloud j46 g75.
+- **History:** the first measurement did not hold up, and the review caught it.
+- **Base:** a Featherfall loadout's special routes are those its jump without the potion cannot route.
+
+**Gravity control** (Gravitation potion, Gravity Globe):
+- A fresh up press flips gravity, with no cooldown, and each flip resets the fall.
+- `navigate.gravity_measure`: flipping toward a target height held any height up to a 67-tile roof (±10 tiles) at full run speed. A fall up onto the roof without flipping back killed the bot.
+- **Planner:** free flight (j130, no gap or fall limit). That is an upper bound, used as a training signal, not a promise. Long open climbs and drops need braking flips, and the policy sees `grav_dir` and `fall_margin`.
+- **Bug fixed:** the episode reset did not restore gravity direction, so a bot could start an episode falling up. It now sets `gravDir = 1`.
+
+**Bots and damage:** bots take fall damage. Lethal falls kill them and they respawn in place, which made a measurement look unhurt; the 26- and 30-tile drops cost the game's exact 10 and 50.
+
+**Loadouts:**
+- Train: featherfall, featherfall_tsunami, gravitation.
+- Held out: featherfall_hermes, featherfall_cloud, gravity_globe.
+- The Gravity Globe runs the potion's code and observation, and Featherfall + Hermes has Featherfall's planner column. So only Featherfall + Cloud is really new.
+
+**Tags:** 68 columns. Featherfall has 2,700-4,750 special routes per natural world and gravity 2,800-4,900, so no gym is needed.
+
+**`air_10m`** (`queue_air.sh`, started 09:42):
+- water_10m + 10M steps with the 3 trained loadouts, carpet weight 8 on gym_07.
+- The carpet chasm runs first as a gate.
+- The full rule against navigate_v7 is in the header: air, water, tagged, horseshoe, Tabi, regression and chasm bars.
+- navigate_v7 has never worn these buffs, so the air bars should pass easily, and the regression bars decide.
