@@ -7,19 +7,22 @@
 # water, honey and lava) and route tags with the 6 new ability columns. Natural worlds have few water routes (about 0.5%).
 # REF = the best model (navigate_v8 = tags_10m if queue_tags.sh promoted it, else navigate_v7).
 # 1. water_10m: REF + 10M steps with water=1 (the 3 new inputs grow the encoder, zero-initialised), the water loadouts
-#    in training, gym_08 instead of train_11 (15 servers fill the 16 GB), water gear mostly in gym_08 (--world-weights),
-#    gym_08's own special share 0.6, seed 11; otherwise REF's recipe (queue_tags.sh).
+#    in training, gym_08 instead of train_11 (15 servers fill the 16 GB), water gear mostly in gym_08 (weight 0.2 each
+#    elsewhere, where about 0.5% of routes need it; 12 each in gym_08 by --world-weights, about half its episodes),
+#    gym_08's own special share 0.6, seed 11; otherwise REF's recipe (queue_tags.sh). A water loadout's special routes are
+#    those its dry ability cannot route (route_tags.base_of), so they need the water gear.
 # 2. evaluations of water_10m and REF on this build, one at a time.
 # Decision rule (before the results; paired by route on the same build): promote water_10m if all hold:
 #   water special routes (gym_09, eval_01, eval_02; --tagged special --per-band 32), episode-weighted:
 #     the 5 trained water loadouts pooled >= REF + 10, and none of them below REF;
 #     the 6 held-out water loadouts pooled >= REF + 5;
-#   no gear on gym_09's crossings that need no gear (tg_w_base: no water gear, --tagged all on gym_09 with none) within 3;
+#   no gear on gym_09's crossings that need no gear (ww_base: --tagged all on gym_09 with none) within 3;
 #   the regression bars of queue_tags.sh against REF: the other tagged special sets pooled (its 15 TAGGED loadouts)
 #     >= REF - 1.5; the 16 gap sets mean within 2; 1,024 Tsunami, 1,024 no gear and bend sets within 1.5; 18 gear sets
 #     mean within 2, 11 height sets mean within 3; hook _q mean within 2; chasm: carpet widths 28-72 pooled >= 0.85 with no
 #     width below 0.5, wings 20 + 24 pooled >= 0.6.
-# Otherwise REF stays. Run from Training with the default save dir (tModLoader-Train, built from main with the water merge,
+# Held-out caveat: diving_gear and flipper_potion share the Flipper's planner column and water features, the Obsidian boots
+# the boots', the potion Lava Waders'; frog_flipper and neptune_tsunami are new combinations. Otherwise REF stays. Run from Training with the default save dir (tModLoader-Train, built from main with the water merge,
 # gym_08 and gym_09 copied in). Ports: learner 5693, evaluations 5784, chasm 5787.
 set -u
 cd "$(dirname "$0")/.."
@@ -34,10 +37,16 @@ WATER_TRAIN="flipper neptune flipper_tsunami water_walking_boots lava_waders"
 WATER_TEST="diving_gear frog_flipper neptune_tsunami flipper_potion water_walking_potion obsidian_ww_boots"
 TAGGED="tsunami sandstorm wings rocket carpet horseshoe tabi claws hook frogleg bundle spectre tiger angel hook_carpet"
 WW="gym_08=$(for l in $WATER_TRAIN; do printf '%s:12,' $l; done)"
+WG="$(for l in $WATER_TRAIN; do printf '%s:0.2,' $l; done)"
 
-# setup check: the water loadouts' tags exist in every training world and gym_09
+# setup check: every world's tags have the water columns, and the water gyms have water routes
 "$PY" -c "
-from navigate.env import tagged_scenarios
+from navigate.env import tagged_scenarios, route_tags
+from navigate.route_tags import columns
+need = [n for n in columns() if 's' in n[n.index('f'):] or 'w' in n]
+for w in 'train_01 train_02 train_03 train_04 train_05 train_06 train_07 train_08 train_09 train_10 gym_01 gym_02 gym_05 gym_07 gym_08 gym_09 eval_01 eval_02'.split():
+    missing = [n for n in need if n not in route_tags(w)['dist']]
+    assert not missing, (w, missing)
 for w in 'train_01 train_05 train_10 gym_01 gym_05 gym_07 gym_08 gym_09 eval_01 eval_02'.split():
     print(w, {l: (len(r := tagged_scenarios(w, l)), sum(s['special'] for s in r)) for l in '$WATER_TRAIN $WATER_TEST none'.split()})
 assert sum(s['special'] for s in tagged_scenarios('gym_08', 'flipper')) > 200
@@ -48,12 +57,18 @@ assert sum(s['special'] for s in tagged_scenarios('gym_09', 'water_walking_potio
 
 log "water: start $RUN (from $REF)"
 wait_ram 6000000  # 15 training servers fill the 16 GB; heavy apps must be closed
+# smoke test of the training command (input growth, --world-weights) on two servers
+"$PY" -m navigate.train --run ${RUN}_smoke --worlds train_01 gym_08 --bots 16 --seed 11 --steps 3072 --recurrent \
+    --obs grid=fovea,visibility=exposed,near=1,los=1,gear=1,hook=1,water=1 --hook --tags --planner-gear --planner-safe-ground --planner-body \
+    --loadouts $TRAIN,${WATER_TRAIN// /,} --world-weights "${WW%,}" --init-from $REF --port 5693 > $OUT/${RUN}_smoke.log 2>&1 \
+    || { log "water: training smoke test failed (see ${RUN}_smoke.log)"; exit 1; }
+rm -rf $OUT/${RUN}_smoke
 "$PY" -m navigate.train --run $RUN --worlds train_01 train_02 train_03 train_04 train_05 train_06 train_07 train_08 train_09 \
     train_10 gym_08 gym_01 gym_05 gym_07 gym_07 --bots 16 --seed 11 --steps 10000000 --bf16 --overlap --micro-batch 2048 --target-kl 0.03 \
     --recurrent --obs grid=fovea,visibility=exposed,near=1,los=1,gear=1,hook=1,water=1 --hook --special 0.3 --special-world gym_07:0.9 gym_08:0.6 \
     --detour 0.3 --categories 0.3 --category-gear --tags --planner-gear --planner-safe-ground --planner-body \
     --loadouts $TRAIN,${WATER_TRAIN// /,} \
-    --loadout-weights tsunami:5,none:6,claws:2,claws_tsunami:2,hook:6,hook_tsunami:6,wings:6,rocket:2,carpet:4,tabi:4,horseshoe:2 \
+    --loadout-weights tsunami:5,none:6,claws:2,claws_tsunami:2,hook:6,hook_tsunami:6,wings:6,rocket:2,carpet:4,tabi:4,horseshoe:2,${WG%,} \
     --world-weights "${WW%,}" --init-from $REF --port 5693 > $OUT/$RUN.log 2>&1 || { log "$RUN failed"; exit 1; }
 
 log "water: evaluations"

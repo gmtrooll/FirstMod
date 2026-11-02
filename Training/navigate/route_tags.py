@@ -84,7 +84,11 @@ def base_columns() -> dict:
 
 
 def base_of(r: dict) -> str:
-    """The base column of a loadout row: its jump with the default air gap and safe fall."""
+    """The base column of a loadout row: its jump with the default air gap and safe fall; for water gear its dry ability
+    (the same loadout without swimming or water walking), so its special routes are those the water gear makes possible,
+    not the dry gap and fall routes of its other items (review, Nov 2: 22 of flipper_tsunami's 1391 in train_07 needed water)."""
+    if r.get("swim_jump_tiles") or r.get("water_walk"):
+        return ability({k: v for k, v in r.items() if k not in ("swim_jump_tiles", "water_walk")})
     return f"j{r['jump_tiles']}g5f25"
 
 
@@ -112,6 +116,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--worlds", nargs="+", required=True)
     p.add_argument("--port", type=int, default=7973)
+    p.add_argument("--drop", nargs="*", default=[], help="with --update: columns to recompute (dropped from the old file first)")
     p.add_argument("--update", action="store_true", help="keep the distances of the existing file for its routes and columns: "
                    "compute only new columns, and every column for new routes; the kept columns are recomputed for "
                    f"{CHECK_TARGETS} targets first and must match (the planner may have changed since)")
@@ -131,6 +136,8 @@ def main():
         old_path = SCENARIO_DIR / f"{world}_tags.json"
         if args.update and old_path.exists():
             old = json.loads(old_path.read_text())
+            for n in args.drop:
+                old["dist"].pop(n, None)
             where = {tuple(k): i for i, k in enumerate(old["routes"])}
             new_routes = [i for i, k in enumerate(keys) if k not in where]
             kept = [n for n in names if n in old["dist"]]

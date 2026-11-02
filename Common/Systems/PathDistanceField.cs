@@ -230,7 +230,9 @@ namespace FirstMod_Sp.Common.Systems
             // What a body can stand on: a solid tile or platform, or with water walking a liquid surface.
             bool Ground(int x, int y) => y < size && (T(x, y) == PathTile.Solid || T(x, y) == PathTile.Platform || Surface(x, y));
             // Swimming: the body is wet (Collision.WetCollision: liquid above about the body's lowest 10 px) in this cell.
-            bool Wet(int x, int y) => swimJumpTiles > 0 && ((I(x, y) | I(x, y - 1)) & (InfoWater | InfoHoney)) != 0;
+            // Liquid flagged inside a solid tile does not count.
+            bool WetAt(int x, int y) => T(x, y) != PathTile.Solid && (I(x, y) & (InfoWater | InfoHoney)) != 0;
+            bool Wet(int x, int y) => swimJumpTiles > 0 && (WetAt(x, y) || WetAt(x, y - 1));
 
             // Per feet cell: traversal cost and whether the body may be there at all.
             var cost = new byte[n];
@@ -324,10 +326,10 @@ namespace FirstMod_Sp.Common.Systems
                         h = 0;  // a wall jump is a full jump
                         jump = maxJumpTiles;
                     }
-                    else if (Wet(x, y) && !blocked[y * size + x])
+                    else if (Wet(x, y) && !blocked[y * size + x] && (h == int.MaxValue || jump - h - 1 < swimJumpTiles))
                     {
-                        h = 0;  // a swim stroke: the jump out of the liquid starts here
-                        jump = swimJumpTiles;
+                        h = 0;  // a swim stroke: the jump out of the liquid starts here (only where it reaches higher than the
+                        jump = swimJumpTiles;  // jump from the floor below: gear only adds abilities; review, Nov 2)
                     }
                     else if (h != int.MaxValue) h++;
                     heightAboveGround[y * size + x] = h;
