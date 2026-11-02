@@ -1433,3 +1433,28 @@ Paired against navigate_v7 on the water build (scratch `decide_water.py`; an ind
 - The carpet chasm runs first as a gate.
 - The full rule against navigate_v7 is in the header: air, water, tagged, horseshoe, Tabi, regression and chasm bars.
 - navigate_v7 has never worn these buffs, so the air bars should pass easily, and the regression bars decide.
+
+**`air_10m` results: not promoted.** navigate_v7 stays the best model.
+- **The hang:** training hung at iteration 186 (10:14) inside a PPO update. The learner spun one core in `decode_coarse`, its 15 servers sat idle, and no driver or power event was logged. Nobody noticed for 6 hours.
+- **The resume:** training resumed from the iteration-151 checkpoint (4.64M steps; `air_10m_part1/`). Adam and the curriculum were reset and seed 12 replayed, for 10.01M effective steps.
+- **New guard:** `navigate.guard` and `experiments/guard.sh` kill a hung run with its servers and resume training from its checkpoint. Training counts as hung after 20 min with no log line; other runs after 30 min with idle servers, or 150 min.
+- **Gate:** the carpet chasm gate failed: 28-72 at 0.83 against 0.85; widths 64 and 72 at 0.62 and 0.56.
+- **Diagnostic evaluations** (`queue_air_evals.sh`, `decide_air.py`): every other bar passed except "none of the 5 trained water loadouts below REF", where flipper scored 92.5 vs 93.2 (one episode in 161).
+
+| Group | air_10m vs navigate_v7 |
+| --- | --- |
+| Air, trained / held out | +24.2 / +23.6 |
+| Water, trained / held out | +15.6 / +10.4 |
+| Tagged special (15 sets) | +4.2 (Tabi +19.4) |
+| Horseshoe, 4 runs | +1.2 |
+| Gap / gear / height / hook _q means | +2.5 / +0.2 / +1.9 / +4.3 |
+| 1,024 Tsunami / 1,024 no gear / bend | -0.1 / +1.0 / +0.9 |
+
+**Retest** (`air_retest_rule.txt`): a deviation from the plan, reviewed and committed before it ran, motivated by a probe whose result was seen first and is excluded.
+- **Design:** the 2 failing bars, 3 more runs each, pooled with the first run, bars unchanged. One round, final.
+- **Carpet passed:** 395/448 = 0.882, min 0.70. Per run 0.83, 0.91, 0.87, 0.92. Widths 64 and 72 pooled 0.77 and 0.70, against navigate_v7's about 0.95. The navigate_v7 control was 0.952, inside its range.
+- **The water bar failed again:** flipper 92.7 vs 93.2 over 644 episodes (3 episodes). The pooled 5 were +14.0.
+
+Lessons:
+- A zero-tolerance "none below REF" bar turns a loadout both models play equally into a coin flip. It has now decided a promotion against a model that is better on nearly every other bar.
+- **Carpet failures** (recorded, widths 56-72, both models): the same 2 modes as before. Either a take-off at the start of the 65-tile run-up, or a flight that ends just short of the far rim (the furthest point is the far wall, w-1). air_10m does this more often than navigate_v7, not differently.

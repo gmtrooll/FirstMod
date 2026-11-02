@@ -1,0 +1,13 @@
+PASS  carpet chasm 28-72 pooled >= 0.85, no width below 0.5      395/448 = 0.882, min 0.70
+        28:62/64 32:59/64 40:61/64 48:58/64 56:61/64 64:49/64 72:45/64
+PASS  wings chasm 20+24 pooled >= 0.6                            128/128
+      control: navigate_v7 carpet 28-72 over r2..r4 0.952 (inside 0.91-0.96)
+      air_10m per run: 0.83 0.91 0.87 0.92
+FAIL  none of the 5 trained water loadouts below REF (4 runs)    below: ['flipper']
+        flipper                 92.7 vs  93.2 n 644
+        neptune                 89.4 vs  83.3 n 640
+        flipper_tsunami         59.1 vs  57.5 n 492
+        water_walking_boots     89.8 vs  59.1 n 864
+        lava_waders             88.1 vs  69.0 n 1196
+PASS  5 trained water loadouts pooled >= REF + 10 (4 runs)       85.8 vs 71.7 (+14.0) episodes 3836
+DO NOT PROMOTE: navigate_v7 stays

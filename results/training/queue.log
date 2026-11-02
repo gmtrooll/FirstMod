@@ -257,3 +257,26 @@
 08:56 s2 gear/height sets
 08:58 v8cand_s2 pb_gear_bundle failed
 09:14 done s2 gear/height
+15:29 tags: data
+15:38 tags: route tags
+20:36 tags: start tags_10m (from navigate_v7)
+03:32 tags: evaluations
+05:53 done tags
+05:59 water: start water_10m (from tags_10m, judged against navigate_v7)
+06:54 water: evaluations
+07:40 water_10m ww_g_carpet failed
+08:29 navigate_v7 ww_t_hook failed
+09:29 done water
+09:34 done water extra
+09:36 water_10m ww_g_carpet rerun done
+09:38 navigate_v7 ww_t_hook rerun done
+09:42 air: start air_10m (from water_10m, judged against navigate_v7)
+16:28 air_10m failed
+16:28 air_10m hung in the update at it 186 (10:14, no log for 6 h; learner spinning one core in model.decode_coarse, servers idle, no driver events): stopped; resuming from the it-151 checkpoint (4638720 steps)
+16:29 air: start air_10m (from air_10m_part1, judged against navigate_v7)
+17:00 air: evaluations
+17:02 air: carpet chasm gate failed (see air_data.log): not promotable, evaluations skipped
+17:03 air evals (diagnostic, air_10m not promotable): start
+19:50 done air evals (diagnostic)
+19:58 air retest: start
+20:31 done air retest
