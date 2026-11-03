@@ -13,8 +13,12 @@ import math
 import time
 from dataclasses import dataclass, field
 
-from navigate.planner import Planner, Step
-from terraria_mcp.bridge import BridgeError  # navigate.task_env puts tools/ on the path
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
+from navigate.planner import Planner, Step  # noqa: E402
+from terraria_mcp.bridge import BridgeError  # noqa: E402
 
 REASONS = ("no path", "timed out", "died", "not in reach", "missing ingredient", "inventory full", "no known source",
            "undetected", "not placed")
