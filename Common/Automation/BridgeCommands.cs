@@ -80,7 +80,9 @@ namespace FirstMod_Sp.Common.Automation
                 int x = Int(r, "x", 0), y = Int(r, "y", 0);
                 if (!WorldGen.InWorld(x, y)) { r.Fail("outside the world"); return; }
                 Tile t = Main.tile[x, y];
-                r.Reply(new { x, y, has = t.HasTile, type = t.HasTile ? t.TileType : -1, liquid = t.LiquidAmount });
+                r.Reply(new { x, y, has = t.HasTile, type = t.HasTile ? t.TileType : -1, liquid = t.LiquidAmount,
+                    solid = t.HasTile && !t.IsActuated && Main.tileSolid[t.TileType] && !Main.tileSolidTop[t.TileType],  // ground a station stands on
+                    cut = t.HasTile && Main.tileCut[t.TileType] });  // plants a placed station replaces
             },
             ["spawn_npc"] = SpawnNpc,
             ["set_time"] = r => {

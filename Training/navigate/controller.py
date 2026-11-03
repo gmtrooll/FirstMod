@@ -20,6 +20,8 @@ REASONS = ("no path", "timed out", "died", "not in reach", "missing ingredient",
 TREE, WORK_BENCH, FURNACE = 5, 18, 17          # tile ids
 SOURCE_KIND = {"tree": "tree", "stone": "stone", "copper_ore": "copper_ore", "tin_ore": "tin_ore"}
 PLACED_TILE = {36: WORK_BENCH, 33: FURNACE}     # item -> the tile it places
+PLACED_WIDTH = {36: 2, 33: 3}                   # tiles wide (Work Bench 2x1 origin (0,0); Furnace 3x2: FS)
+PLACED_ORIGIN = {36: 0, 33: 1}                  # the column aimed at, from the left edge (origin x)
 CHOP_DECISIONS = 140                            # ~560 ticks per trunk tile attempt (13 hits x 21 ticks: ~273, FS)
 
 
@@ -162,14 +164,28 @@ class Controller:
         if slot > 9:
             return self.record(Call("place", step.name, False, "not in reach", 0, attempt, {"why": f"item in slot {slot}, not the hotbar"}))
         tile = PLACED_TILE[step.item]
+        width = PLACED_WIDTH[step.item]
+        for _ in range(30):  # the feet row is only right on the ground
+            if self.state()["on_ground"]:
+                break
+            self.idle(1)
         fx, fy = self.feet()
-        for dx in (2, 3, -2, -3, 4, -4):
-            self.idle(6, use=1, slot=slot, aim=(fx + dx, fy))
+        # a cell whose columns all have solid ground below and nothing but cuttable plants in the way (FS: TileObjectData)
+        tried = 0
+        for dx in (1, 2, -2, -3, 3, -4, 4):
+            x = fx + dx
+            cols = [self.env.bridge("tile", x=x + k, y=fy) for k in range(width)]
+            under = [self.env.bridge("tile", x=x + k, y=fy + 1) for k in range(width)]
+            if not all(u["solid"] for u in under) or any(c["has"] and not c["cut"] for c in cols):
+                continue
+            tried += 1
+            self.idle(6, use=1, slot=slot, aim=(x + PLACED_ORIGIN[step.item], fy))  # the furnace aims at its bottom middle
             self.idle(2)  # release
-            if any(self.tile(fx + dx + k, fy) == tile for k in (-1, 0, 1)):
+            if any(self.tile(x + k, fy) == tile for k in range(width)):
                 self.placed.add(tile)
-                return self.record(Call("place", step.name, True, "", 8, attempt, {"at": (fx + dx, fy)}))
-        return self.record(Call("place", step.name, False, "not placed", 48, attempt))
+                return self.record(Call("place", step.name, True, "", 8 * tried, attempt, {"at": (x, fy)}))
+        reason = "not placed" if tried else "not in reach"  # no valid cell within reach of where the bot stands
+        return self.record(Call("place", step.name, False, reason, 8 * tried, attempt, {"cells_tried": tried}))
 
     # ---------- the task ----------
 
