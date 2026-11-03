@@ -4,11 +4,12 @@
 # rate is constant: a resume only restarts Adam's moments and the curriculum. INIT may be empty (a fresh run).
 # guarded EV_LOG cmd...: any other run (evaluate, chasm) under navigate.guard; a killed run fails as a crash would.
 guarded_train() {
-    local run=$1 left=$2 from=$3 part=0; shift 3
+    local run=$1 total=$2 left=$2 from=$3 part=0; shift 3
     local mark=$(mktemp)  # a model.pt older than the launch is not this run's checkpoint
     while :; do
         touch $mark
-        "$PY" -m navigate.train --run $run --steps $left ${from:+--init-from $from} "$@" > $OUT/$run.log 2>&1 &
+        # --steps-done: milestone checkpoints (model_<N>M.pt) stay named by the run's total steps across resumes
+        "$PY" -m navigate.train --run $run --steps $left --steps-done $((total - left)) ${from:+--init-from $from} "$@" > $OUT/$run.log 2>&1 &
         local pid=$!
         "$PY" -m navigate.guard --pid $(cat /proc/$pid/winpid) --log $OUT/$run.log --queue-log $OUT/queue.log > /dev/null 2>&1 &
         wait $pid && return 0

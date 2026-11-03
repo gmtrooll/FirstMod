@@ -19,14 +19,20 @@ SEEDS=${SEEDS:-21 22 23}
 STEPS=40000000
 wait_ram() { until [ "$(awk '/MemFree/ {print $2}' /proc/meminfo)" -gt ${1:-2500000} ]; do sleep 30; done; }
 pause() { while [ -f $OUT/PAUSE ]; do sleep 60; done; }
+# the build every reference result came from (queue_air2.sh's pin): checked before each training run and each arm's
+# evaluations (E2 C# work goes on meanwhile and must build elsewhere)
+BUILD="C:/Users/User/Documents/My Games/Terraria/tModLoader-Train/Mods/FirstMod_Sp.tmod"
+PIN=2026-11-02.09:39
+pinned() { [ "$(date -r "$BUILD" +%Y-%m-%d.%H:%M)" = "$PIN" ] || { log "seeds: the build changed ($BUILD is not $PIN): stopping"; exit 1; }; }
 WATER_TRAIN="flipper neptune flipper_tsunami water_walking_boots lava_waders"
 WATER_TEST="diving_gear frog_flipper neptune_tsunami flipper_potion water_walking_potion obsidian_ww_boots"
 AIR_TRAIN="featherfall featherfall_tsunami gravitation"
 AIR_TEST="featherfall_hermes featherfall_cloud gravity_globe"
 TAGGED="tsunami sandstorm wings rocket carpet horseshoe tabi claws hook frogleg bundle spectre tiger angel hook_carpet"
 
-ev() {  # run checkpoint tag args...; a failed run is retried once
+ev() {  # run checkpoint tag args...; a failed run is retried once; a tag with results already is skipped (reruns)
     local r=$1 ck=$2 tag=$3 try; shift 3
+    [ -f $OUT/$r/eval_$tag.json ] && return 0
     for try in 1 2; do
         pause
         wait_ram
@@ -48,8 +54,10 @@ full() {  # run: the air2 scorecard on model.pt, tags f_*
     for l in $AIR_TRAIN $AIR_TEST; do ev $r model.pt f_air_$l --worlds eval_01 eval_02 gym_02 gym_09 --loadout $l --tagged special --per-band 32; done
     for l in $WATER_TRAIN $WATER_TEST; do ev $r model.pt f_w_$l --worlds gym_09 eval_01 eval_02 --loadout $l --tagged special --per-band 32; done
     for x in "" _r2 _r3 _r4; do
+        [ -f $OUT/$r/chasm_f16$x.json ] && continue
         for try in 1 2; do
             pause
+            wait_ram
             guarded $OUT/${r}_chasm$x.log "$PY" -m navigate.chasm --run $r --planner-gear --planner-safe-ground --planner-body \
                 --tag f16$x --repeats 16 --port 5787 --loadouts rocket wings carpet spectre > $OUT/${r}_chasm$x.log 2>&1 && break
             log "$r chasm$x failed (try $try)"
@@ -73,23 +81,44 @@ full() {  # run: the air2 scorecard on model.pt, tags f_*
     done
 }
 
-[ -f $OUT/oracle_prereg.md ] || { log "seeds: no pre-registration (results/training/oracle_prereg.md)"; exit 1; }
+grep -q "Frozen Navigate\*\*: $FROZEN," $OUT/oracle_prereg.md || { log "seeds: the pre-registration does not name $FROZEN as the frozen Navigate"; exit 1; }
+until grep -q "^[0-9:]* done air2" $OUT/queue.log; do sleep 60; done  # same ports as queue_air2.sh
+pinned
 log "seeds: start (recipe of $FROZEN, seeds $SEEDS, 40M each, with and without waypoints)"
-for s in $SEEDS; do
-    for arm in wp nowp; do
-        run=seed${s}_$arm
-        [ $arm = nowp ] && change=waypoint=0,near=0,los=0 || change=""
-        mapfile -t A < <("$PY" -m navigate.recipe $FROZEN --seed $s --obs-set "$change")
-        [ ${#A[@]} -gt 10 ] || { log "seeds: recipe of $FROZEN failed"; exit 1; }
-        if [ -f $OUT/$run/model_40M.pt ] || [ -f $OUT/$run/.trained ]; then
-            log "seeds: $run already trained, skipping training"
-        else
-            pause
-            wait_ram 6000000
-            log "seeds: train $run"
-            guarded_train $run $STEPS "" "${A[@]}" --port 5694 || { log "$run failed"; continue; }
-            touch $OUT/$run/.trained
-        fi
+train_arm() {  # run seed change: train (two attempts) unless already trained; 0 = trained
+    local run=$1 s=$2 change=$3 try
+    [ -f $OUT/$run/.trained ] && { log "seeds: $run already trained"; return 0; }
+    mapfile -t A < <("$PY" -m navigate.recipe $FROZEN --seed $s --obs-set "$change")
+    [ ${#A[@]} -gt 10 ] || { log "seeds: recipe of $FROZEN failed"; exit 1; }
+    for try in 1 2; do
+        pause
+        pinned
+        wait_ram 6000000
+        log "seeds: train $run (try $try)"
+        rm -rf $OUT/$run $OUT/${run}_part*  # a fresh run: no checkpoint of an earlier try is reused
+        guarded_train $run $STEPS "" "${A[@]}" --port 5694 && { touch $OUT/$run/.trained; return 0; }
+        log "seeds: $run failed (try $try)"
+    done
+    return 1
+}
+# seeds as a growing list: a seed whose training fails twice (either arm) is replaced by the next spare (prereg)
+read -r -a LIST <<< "$SEEDS"
+SPARE=24
+i=0
+while [ $i -lt ${#LIST[@]} ]; do
+    s=${LIST[$i]}
+    i=$((i + 1))
+    ok=1
+    train_arm seed${s}_wp $s "" || ok=0
+    [ $ok = 1 ] && { train_arm seed${s}_nowp $s waypoint=0,near=0,los=0 || ok=0; }
+    if [ $ok = 0 ]; then
+        log "seeds: seed $s failed twice: replaced by seed $SPARE (prereg)"
+        LIST+=($SPARE)
+        SPARE=$((SPARE + 1))
+        continue
+    fi
+    for run in seed${s}_wp seed${s}_nowp; do
+        pinned
         for c in 10 20; do
             [ -f $OUT/$run/model_${c}M.pt ] && targeted $run model_${c}M.pt c$c || log "seeds: $run has no model_${c}M.pt"
         done
