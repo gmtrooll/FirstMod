@@ -1,81 +1,149 @@
-# Controller Plan (v1, Nov 3 2026, under review)
+# Controller Plan (v2, Nov 3 2026, after review round 1; round 2 pending)
 
-The first multi-step tasks (L2 in docs/Terraria Agent Architecture and Plan.md): a controller that runs subgoals with
-scripted macros and the Navigate skill, checks each call against the game state and recovers from failures. Direction
-review (Nov 3): Navigate is frozen after the air2 decision; this is the next block, with a learned Mine after it. Facts
-are from docs/Controller Facts.md (FS); items the author re-checked in the code are marked ✓; anything not checked is
-marked (unverified).
+The first multi-step tasks (L2 in docs/Terraria Agent Architecture and Plan.md): a planner over the game's recipe data,
+a controller that runs its subgoals with scripted macros and the Navigate skill, checks every call against the game
+state and recovers from failures. Direction review (Nov 3): Navigate is frozen after the air2 decision; this is the
+next block, then the learned Mine skill (December) and Combat (January-February). Facts: docs/Controller Facts.md (FS);
+✓ = re-checked in the code by the author; (unverified) = not checked.
 
-## Tasks (L2)
+## Tasks
 
-- **T1 "Work Bench from a fresh character"**: gather 10 Wood (plain, forest trees), craft and place a Work Bench.
-  The 1.4.4 starting kit (Copper Shortsword, Pickaxe, Axe: FS) replaces the bots' Iron Broadsword / Iron Pickaxe /
-  hook / Tsunami (✓ BotManagerSystem.cs:273-284) in task mode. "Craft a copper pickaxe from nothing" is dropped: new
-  characters already have one (FS).
-- **T2 "Furnace + 10 Copper Bars"**: T1, then 20 Stone + 4 Wood + 3 Torches at the Work Bench (✓ Recipe.cs:9356-9364)
-  for a Furnace, then 30 Copper Ore smelted at it (FS: 3 ore per bar). Torches need Gel (FS): v1 starts T2 with 1 Gel
-  in the inventory (stated; slime killing is a later macro, needs combat).
-- Success = the item in the inventory (and the station placed) within a time budget; measured on 30+ fresh worlds
-  not used in training, from the world's spawn point.
+- **T1 "Work Bench from a fresh character"** (November): 10 Wood (plain, forest trees: ✓ Recipe.cs:4641-4644), craft
+  a Work Bench, place it. Task-mode kit: the 1.4.4 starting kit (Copper Shortsword, Pickaxe, Axe: FS) instead of the
+  training bots' Iron Broadsword / Iron Pickaxe / Grappling Hook / Tsunami (✓ BotManagerSystem.cs:273-284; the hook in
+  `miscEquips[0]` and `inventory[4]` cleared explicitly).
+- **T2 "Furnace + 10 bars of the world's copper-tier ore"** (moved to the Mine block, December): world generation
+  swaps copper for tin half the time (✓ WorldGen.cs:8162-8166), so "Copper Bars" alone is impossible on about half the
+  worlds; results split by ore. 20 Stone + 4 Wood + 3 Torches at a Work Bench (✓ Recipe.cs:9356-9364), 30 ore at the
+  Furnace (FS). Starts with 1 Gel, labelled "fresh character + 1 Gel" (slime killing waits for Combat). Ore is mostly
+  underground and Navigate cannot dig: T2 runs with the learned Mine skill (or a scripted dig macro as its baseline).
+- **Held-out tasks** (after T1 is frozen, no new task-specific code): e.g. a Wooden Sword, 3 Torches (1 Gel given), a
+  Wooden Table; they test the planner and the macros beyond the task they were built on.
 
-## Architecture (recommendation; the alternatives are in "Open choices")
+Conditions (fixed, in the pre-registration): a new-world morning start time; enemies natural (spawns on), death a
+counted failure reason; the world's spawn point as the start; time budgets set from a dev pilot (3x the median) with
+success-versus-time curves reported. "Survive the first night" (an L2 example in the architecture doc) waits for Combat;
+the architecture doc's L2 row is updated to say so.
 
-- **One environment, wider actions.** The env protocol is versioned (✓ env.py:32-33, 524-528: v2 added loadouts).
-  Protocol v3 adds per-bot `use` (hold use item), `aim` (a tile offset from the bot, clamped to tool reach) and `slot`
-  (the selected hotbar slot). Macros send them from Python at the same 4-tick decisions as Navigate; the learned Mine
-  skill later uses the same fields as its action heads. Nothing about the Navigate observation changes.
-- **Task mode** (`-envtask`): no tile restoration and drops on (`WorldIntegrity.Enabled` false: today drops are off
-  and tiles restored whenever the env runs, ✓ WorldIntegrity.cs:26, 162); the starting kit; one long episode per task
-  (no scenario resets), targets set by the controller; the seen mask kept across subgoals (today reset per episode,
-  ✓ NavigateEnv.cs StartEpisode).
-- **Navigate as goto(x, y)**: a scenario with `StartX = -1` keeps the bot where it is (✓ NavigateEnv.cs StartEpisode:
-  `if (s.StartX >= 0)` repositions) and sets the target; the frozen policy runs until win, death or timeout; the
-  result and the reason go back to the controller. The route field is the honest one (E2, -envhonest), since a deployed
-  agent cannot use the true map.
-- **Crafting** is not an action: a bridge command `craft <recipe>` that does what the UI would (FS): `Main.myPlayer =
-  bot`, `AdjTiles()` (✓ Player.cs:34918), the station and ingredient checks, `Recipe.Create()`, the result into the
-  bot's inventory. Plus `inventory` (full contents; `state` shows the hotbar only, FS) and `select <slot>`.
-- **World memory v0** (C#, per bot, kept across subgoals): the seen mask (E2's) and a landmark index built from seen
-  tiles: forest trees (tile 5 on grass), copper/tin ore (7/166), stone, stations (18 Work Bench, 17 Furnace), via a
-  bridge command `landmarks <kind> [n]` returning the nearest known ones by path distance on the honest field.
-- **Controller** (Python): a small behaviour tree over four subgoal types, `obtain(item, n)` (expanded from the game's
-  recipes), `gather(kind, n)`, `craft(recipe)`, `place(item)`, plus `goto`. Every call returns success or a failure
-  reason (no path, timed out, died, not in reach, missing ingredient, inventory full) and is logged. Recovery: retry
-  from the new position, the next landmark, or explore (goto the frontier of the seen map) when no landmark is known.
-- **Macros** (Python, scripted, through the v3 actions): `chop(tree)`: goto beside the trunk, aim at the lowest trunk
-  tile in reach, hold use until the tree falls (~13 hits, ~273 ticks per tile with the Copper Axe, FS), collect the
-  wood (walk over the drops: grab range 42 px, FS); `mine(tile)` (3 hits per stone or ore tile, FS); `place(item,
-  cell)` (a cell with solid ground under every column, FS); `pickup`.
+Success (T1): the bot placed a Work Bench during the episode (the tile appears within the bot's reach after the place
+call, not one already in the world); stations already present in a world are reported. "Without recovery": the first
+failed call ends the episode.
 
-## Experiments (pre-registered later, per the review skill)
+## Layers
 
-- T1 and T2 on 30+ held-out worlds: success with and without recovery, time, failures per call and per reason.
-- Navigate = the frozen RL policy vs the E1 scripted follower (stage 1), on the honest field; world memory honest.
-- Baselines from the evaluation plan: macros only (scripted walker) and, later, flat PPO on T1.
-- The comparison tests the hierarchy, not whether Navigate is needed: on no-gear surface tasks a simple walker may
-  match RL (priorities review, Oracle Plan v2).
+- **Planner v0** (Python): the game's recipe table exported from `Main.recipe` (result, ingredients, station) by a
+  bridge command; `obtain(item, n)` is a backward search over it (ingredients, stations, gather sources from a small
+  hand-written table: wood from trees, stone and ore from mining, gel given). Its output is a subgoal list. This is the
+  architecture's planner layer in its smallest form (Architecture:115, 123), not a hand-written task script.
+- **Controller** (Python): runs the subgoal list as a behaviour tree over `gather(kind, n)`, `craft(recipe)`,
+  `place(item)`, `goto(x, y)`. Every call returns success or a reason code from a fixed list (no path, timed out, died,
+  not in reach, missing ingredient, inventory full, no known source) and is checked against the game state afterwards
+  (an item reported but missing is logged as "undetected"). Recovery: retry from the new position, the next landmark, a
+  scripted walk outward when no source is known (frontier exploration deferred), then give up with the reason.
+- **Macros** (Python, scripted, through player inputs only): `chop(tree)` (goto beside the trunk, aim at the lowest
+  trunk tile in reach, hold use: ~13 hits / ~273 ticks per tile with the Copper Axe, FS; walk over the drops: grab range
+  42 px, FS), `place(item, cell)` (solid ground under every column, FS), `mine(tile)` (for T2 and as Mine's baseline).
+- **Crafting** is an abstract action executed by the game's own recipe code with its station adjacency (`AdjTiles`)
+  and ingredient checks; menu interaction is not modelled (precedent: MineRL's craft actions, MineDojo's functional
+  craft). Implemented as `FindRecipes` with `Main.myPlayer` set to the bot, then `Main.availableRecipe`, `Create`,
+  `GetItem` (`Recipe.Create` calls `FindRecipes` itself, Recipe.cs:341).
+- **Navigate** = goto, the frozen policy on the **honest field** (E2: code on branch `oracle`, compiled and tested
+  first; until then the true field, labelled).
+- **World memory v0** (C#, per bot, kept for the whole task): the seen mask (E2) and a landmark index from seen tiles
+  only (forest trees, stone, ore, stations); nearest by straight-line distance (Navigate finds the route; ranking by path
+  distance needs a field per landmark and is deferred).
 
-## Order of work (day work; nights stay on the oracle experiments)
+## Engineering (verified needs, from the feasibility review)
 
-1. Item use by a bot on a server, tested by hand over MCP: select the axe, aim at a trunk, hold use; a tree falls and
-   the wood is picked up (FS says this should work on a server; never tested, FS).
-2. Task mode and protocol v3 (C#, Python), behind flags, the Navigate path unchanged when off.
-3. `craft`, `inventory`, `select`, `landmarks` bridge commands.
-4. Macros and the controller; T1 end to end; then T2.
-5. Evaluation harness and the pre-registration.
+- **Task mode** (`-envtask`), separate flags instead of `WorldIntegrity.Enabled`: no tile restoration, drops on, the
+  60-tick item wipe off, world saving still off (WorldIntegrity.cs:26, 49, 102, 162). Mine training later keeps
+  restoration on: the flags stay separate.
+- **A single-bot task driver** (Python) instead of NavigateVecEnv: no scenario resets, no curriculum. On the C# side a
+  task-mode episode start without heal, re-equip or seen-mask reset, an idle mode (no target, no win or timeout) for macro
+  time, and goto as a target change (today every episode end starts the queued scenario, revives, heals, re-equips and
+  clears the seen mask: ✓ NavigateEnv.cs:289-320, 551-556; `TargetX < 0` means "follow the local player", stale on a
+  server).
+- **Bridge commands during env mode**: `Pump` runs once per frame and env mode runs up to 2,000 ticks per frame (✓
+  BridgeSystem.cs:21, 121, 148), so a `craft` call would stall or deadlock. Pump inside `Decide` before `ReadCommands`
+  in task mode.
+- **Protocol v3** (task mode only; env.py rejects unknown versions): per-bot `use`, `aim` (an absolute tile, fixed at
+  ReadCommands as InputHolds does, BridgeSystem.cs:273; today PreUpdatePlayers resets the aim every tick,
+  NavigateEnv.cs:183) and `slot` (changed only when `itemAnimation == 0`). The hook shares the cursor.
+- **Field caches**: the cache key ignores terrain (NavigateEnv.cs:132, 391): cleared at each goto in task mode;
+  `-envgraph` off.
+- Bridge commands `recipes` (export), `craft`, `inventory`, `select`, `landmarks`.
+- Pickup on a server works by the code (FindOwner gives unowned items to the nearest player, bots included; GrabItems
+  runs with `Main.myPlayer` = the bot) but has not run in the game.
 
-## Open choices (for the review)
+## Evaluation (to be pre-registered before the first test run)
 
-- Macros in Python through protocol v3 (recommended: one interface, Mine reuses it) vs macros in C# driven by bridge
-  commands (tick-exact, but a second control path beside NavigateEnv).
-- T2's gel: given (v1) vs a scripted slime-killing macro (combat now).
-- World memory in C# (recommended: the seen mask is already there) vs in Python from `tiles` scans.
-- Fresh worlds: generated per run (slow, ~minutes each: unverified) vs a fixed held-out set of 30+ prepared worlds.
+- **Worlds**: three separate sets. Training worlds and gyms and eval_01/02 are excluded (eval_01/02 chose models). A
+  **dev set** of 5 new worlds for building and tuning macros, controller and budgets (every tuning run logged); a **test
+  set** of 50 worlds from a seed list registered in advance, generated once (checksums frozen), the same size,
+  difficulty and evil as the training worlds. Macros, planner and controller frozen before the first test run.
+- **Runs**: 50 test worlds x 2 run seeds per arm; the world is the unit (paired per world across arms; bootstrap over
+  worlds); IQM / means with 95% CIs; the smallest detectable difference stated (~10-15 points) and no equivalence
+  claimed below it.
+- **Arms**: (a) RL Navigate, with recovery; (b) RL Navigate, no recovery (first failed call ends the episode);
+  (c) scripted movement (the E1 stage-1 follower; this is also the "macros only" baseline, one arm); (d) flat PPO on T1
+  (protocol v3 actions plus `craft` as a discrete action, the same observation plus inventory counts, wood-count
+  shaping, 3 seeds, a fixed budget; a near-zero result is still a result). Only (d) tests the hierarchy; (a) vs (c) is
+  "learned vs scripted movement" inside it, with one RL model (reported as n = 1, the from-scratch seeds as a second
+  reference).
+- **Reported**: per-call success p per call type and chain length k against the observed chain success (vs p^k);
+  recoveries per task and recovery success per reason; the failure taxonomy including "undetected"; the share of time
+  and failures in Navigate vs the macros; goto distance distribution per world (fields cover ±130 tiles; Navigate trained
+  on routes up to ~100); failure injection on the dev set (a removed tree, a full inventory, a moved start) to exercise
+  recovery.
 
-## Risks
+## Order of work and machine schedule
 
-- Item use by fake players on a server is untested (FS): step 1 first.
-- Items: in single-player clients bots cannot pick up items (FS); task runs use servers.
-- Tree height and wood per tree are estimates (FS, unverified).
-- The world changes during a task (felled trees, mined ore): the honest field must be rebuilt after changes; the true
-  field cache (per target) must not be reused across changed terrain in task mode.
+Nights (20:00-10:00) run the oracle experiments (the seeds queue has a night window: deviation 1); days keep the PC for
+in-game tests. Day work:
+
+1. **Item use by hand** over MCP on a server without `-env` (`give`, `input use/aim`, `execute`): chop, pickup, a craft
+   prototype through `execute`, placing a Work Bench. No new code (0.5-1 day).
+2. **E2 compiled and tested** (honest routes checked with render_map, build time measured) (1 day; code exists).
+3. Task mode, the single-bot driver, Pump in Decide, protocol v3 (3-4 days).
+4. `recipes`, `craft`, `inventory`, `select`, `landmarks` (1-2 days).
+5. Macros, planner v0, controller; T1 on the dev worlds (3-5 days).
+6. Test worlds, harness, pre-registration; T1 evaluations at night; flat PPO training at night.
+7. Then the Mine environment (reusing protocol v3 and the scripted mine macro), T2 with Mine.
+
+Estimated first end-to-end T1 on dev worlds: Nov 12-15.
+
+## Framing and related work
+
+Positioning: unlike Voyager and GITM (scripted pathfinding under an LLM planner), movement here is a learned policy
+through player inputs on the agent's own map. Cite GITM (Zhu et al. 2023), Voyager, DEPS / JARVIS-1, Plan4MC, MineRL
+ObtainDiamond and MineDojo (craft actions), Inner Monologue and SayCan (success detection and replanning), Colledanchise
+and Ögren (2018) for behaviour trees; the Ender Dragon item is a news report (non-archival). Suggested L2 claim (to be
+filled with numbers): a controller running a subgoal tree derived from the game's recipe data, with scripted chop and
+place macros, an abstract craft action under the game's own checks and the learned Navigate skill on the agent's
+explored map, completes T1 in X% [CI] of held-out worlds; per-call checks with retry and re-targeting raise success
+from A% (no recovery) to B%; scripted movement changes success by Δ [CI]; flat PPO with the same actions reaches Z%.
+Not "learns to craft", not "RL solves L2".
+
+## Changelog
+
+### v1 -> v2 (Nov 3 ~03:30, plan-review round 1: four lenses)
+Unchanged core: T1 first; macros through player inputs; Navigate as goto; craft as an abstract action; per-call checks
+and recovery; world memory in C#.
+CORE (4): three world sets with a frozen test set and a dev set (L1-2); `obtain` as planner v0, a search over the
+exported recipe table, plus held-out tasks after freezing (L3-1); recovery defined and measured: no-recovery arm, per-
+call p vs p^k, recovery counts, failure taxonomy with "undetected", failure injection (L3-3); T2 moved to the Mine block
+(L4-3).
+CORRECTION (10, checked): T2's copper is tin on half the worlds (L1-1, ✓ WorldGen.cs:8162-8166); 30 single runs too few
+-> 50 worlds x 2 seeds, world as the unit (L1-3, L3-3); the macros-only baseline is the E1 arm (L1-4); success
+predicates ambiguous (L1-5); enemies and time of day unstated (L1-6, L3-4); "tests the hierarchy" needs flat PPO
+(L3-2); E2 missing from the order of work (L2-1, L4-1: it exists on branch `oracle`, uncompiled); no machine schedule
+(L4-2); bridge commands stall in env mode (L2-2, ✓ BridgeSystem.cs:21, 121, 148); goto needs more than StartX = -1
+(L2-3, ✓ NavigateEnv.cs:289-320, 551-556).
+DETAIL (many): WorldIntegrity flag split, v3 aim and slot handling, field caches, pickup by the code, the hook in the
+kit, craft via FindRecipes, landmarks by straight line, the craft framing and citations, checkpoint-start runs,
+goto distance distribution, the Gel label, ore access for T2, estimates.
+JUDGMENT (conflicts resolved): planner v0 kept although the priorities lens would cut it (L3-1 vs L4-4: it is the
+planner layer the thesis claims, and about a day); flat PPO kept although the priorities lens would defer it (L3-2 vs
+L4-4: without it L2 cannot speak about the hierarchy; it trains at night); landmark ranking by path distance and
+frontier exploration deferred (L4-4, accepted).
+Status: round 1 accepted CORE changes -> round 2 (methodology, framing and priorities lenses, on the changed parts).
