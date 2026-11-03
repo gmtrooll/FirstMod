@@ -35,8 +35,11 @@ namespace FirstMod_Sp.Common.Observation
         /// <summary>The loadout's hook range (tiles) and pull speed (px per tick); 0 = no hook (ObservationConfig.Hook).</summary>
         public float HookRangeTiles, HookPull;
 
-        /// <summary>Visibility mode d: one bit per world tile, index y + x * maxTilesY.</summary>
+        /// <summary>Visibility mode d: one bit per world tile, index y + x * maxTilesY. Also the honest route field's
+        /// knowledge with -envhonest (ObservationBuilder.RecordSeen), without changing the observation.</summary>
         public ulong[] SeenBits;
+        /// <summary>Tiles seen for the first time since the honest route field was last built (-envhonest).</summary>
+        public int NewlySeen;
 
         /// <summary>The overview grid, refreshed every ObservationConfig.CoarseEvery observations.</summary>
         public byte[] CoarseCache;

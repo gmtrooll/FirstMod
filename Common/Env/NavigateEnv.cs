@@ -98,6 +98,11 @@ namespace FirstMod_Sp.Common.Env
         /// distance sent to the learner is the physics route distance (option C, docs/Physics Planner Design.md); the
         /// waypoints and the win test stay on the grid planner.</summary>
         public static readonly string GraphDir = Program.LaunchParameters.TryGetValue("-envgraph", out string gd) ? gd : null;
+        /// <summary>-envhonest N: the observed waypoints come from a route field of the tiles this bot has seen
+        /// (docs/Oracle Plan.md, E2), rebuilt at most every N decisions when it has seen new tiles; 0 = off (the true
+        /// map). Unseen tiles are air (passable, never ground or a hook anchor; a fall into them is unsafe) with no
+        /// hazards. Reward, win test, time limit and dead-ends stay on the true field.</summary>
+        public static readonly int HonestEvery = Program.LaunchParameters.TryGetValue("-envhonest", out string he) ? int.Parse(he) : 0;
         private static readonly Dictionary<int, Planning.MoveGraph> graphs = new Dictionary<int, Planning.MoveGraph>();
         private static readonly Dictionary<long, Planning.PhysicsField> physicsFields = new Dictionary<long, Planning.PhysicsField>();
         private static StreamWriter recordWriter;
@@ -113,6 +118,8 @@ namespace FirstMod_Sp.Common.Env
             public int Slot;
             public Scenario Current, Next;
             public PathDistanceField Field;
+            public PathDistanceField Honest;  // -envhonest: the observed route, from the tiles this bot has seen
+            public int HonestAge;
             public Planning.PhysicsField Physics;  // null without -envgraph (or no graph for this loadout)
             public float LastPhysics;
             public int Steps;
@@ -133,15 +140,16 @@ namespace FirstMod_Sp.Common.Env
         private static int tickInDecision;
 
         // Time per decision, in Stopwatch ticks (env_stats bridge command).
-        private static long timeFields, timeObservations, timeSend, timeWait, timeTotal, decisions, fieldBuilds;
+        private static long timeFields, timeObservations, timeSend, timeWait, timeTotal, decisions, fieldBuilds, timeHonest, honestBuilds;
         private static int connectCooldown;
 
         public override void Load() {
             if (AutomationArgs.Enabled) BridgeCommands.Register("env_stats", r => {
                 double Ms(long t) => decisions > 0 ? Math.Round(t * 1000.0 / System.Diagnostics.Stopwatch.Frequency / decisions, 3) : 0;
                 r.Reply(new { active = Active, bots = bots.Length, decisions, field_builds = fieldBuilds, cached_fields = fields.Count,
-                    ms_per_decision = new { fields = Ms(timeFields), observations = Ms(timeObservations), send = Ms(timeSend), wait_for_learner = Ms(timeWait), total_in_env = Ms(timeTotal) } });
-                if (r.Args.Value<bool?>("reset") == true) timeFields = timeObservations = timeSend = timeWait = timeTotal = decisions = fieldBuilds = 0;
+                    honest_builds = honestBuilds, ms_per_honest_build = honestBuilds > 0 ? Math.Round(timeHonest * 1000.0 / System.Diagnostics.Stopwatch.Frequency / honestBuilds, 2) : 0,
+                    ms_per_decision = new { fields = Ms(timeFields), honest = Ms(timeHonest), observations = Ms(timeObservations), send = Ms(timeSend), wait_for_learner = Ms(timeWait), total_in_env = Ms(timeTotal) } });
+                if (r.Args.Value<bool?>("reset") == true) timeFields = timeObservations = timeSend = timeWait = timeTotal = decisions = fieldBuilds = timeHonest = honestBuilds = 0;
             });
         }
 
@@ -321,6 +329,12 @@ namespace FirstMod_Sp.Common.Env
             if (s.TargetX >= 0) {
                 op.Target = new Vector2((s.TargetX + 0.5f) * 16f, (s.TargetY - 0.3f) * 16f);
                 b.Field = GetLoadoutField(s.TargetX, s.TargetY, s.Loadout);
+                b.Honest = null;
+                if (HonestEvery > 0) {
+                    ObservationBuilder.RecordSeen = true;
+                    ObservationBuilder.SeedSeen(p);  // the start view, as the first observation sees it
+                    BuildHonest(b);
+                }
                 b.Physics = GetPhysicsField(s.TargetX, s.TargetY, s.Loadout);
                 b.LastPhysics = b.Physics?.Distance(s.StartX, s.StartY) ?? -1f;
                 if (b.LastPhysics < 0) b.Physics = null;  // start off the graph: grid distance for this episode
@@ -376,6 +390,39 @@ namespace FirstMod_Sp.Common.Env
         private static PathDistanceField GetLoadoutField(int tx, int ty, int loadout) =>
             GetClimbField(tx, ty, JumpTilesFor(loadout), AirGapTilesFor(loadout), SafeFallTilesFor(loadout), ClimbFor(loadout), LiftFor(loadout),
                 HookFor(loadout), SwimFor(loadout), WaterWalkFor(loadout), GlideFor(loadout));
+
+        /// <summary>-envhonest: (re)builds the bot's observed route field from the tiles it has seen. Not cached: every bot
+        /// has its own knowledge.</summary>
+        private static void BuildHonest(BotEnv b) {
+            Player p = Main.player[b.Slot];
+            var op = p.GetModPlayer<ObservationPlayer>();
+            ulong[] seen = op.SeenBits;
+            int loadout = b.Current.Loadout;
+            long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+            b.Honest = PathDistanceField.Build(
+                (x, y) => ObservationBuilder.Seen(seen, x, y) ? GridSensors.ClassifyPathTile(x, y) : PathTile.Air,
+                b.Current.TargetX + 0.5f, b.Current.TargetY - 0.3f, FieldRadius, JumpTilesFor(loadout), GoalRadiusTiles,
+                AirGapTilesFor(loadout), (x, y) => ObservationBuilder.Seen(seen, x, y) ? GridSensors.PathInfo(x, y) : (ushort)0,
+                SafeFallTilesFor(loadout), ConsistentBody, SafeGround, StrictGap, ClimbFor(loadout), LiftFor(loadout), MaxAirGapTiles,
+                HookFor(loadout), SwimFor(loadout), WaterWalkFor(loadout), GlideFor(loadout));
+            timeHonest += System.Diagnostics.Stopwatch.GetTimestamp() - t0;
+            honestBuilds++;
+            b.HonestAge = 0;
+            op.NewlySeen = 0;
+        }
+
+        /// <summary>Line of sight on the tiles the bot has seen (unseen tiles are open), for the honest far waypoint:
+        /// the true-tile raycast (Collision.CanHitLine) would leak unseen walls. Samples the segment every quarter tile.</summary>
+        private static bool HonestLine(ulong[] seen, Vector2 from, Vector2 to) {
+            Vector2 d = to - from;
+            int steps = Math.Max(1, (int)(d.Length() / 4f));
+            for (int k = 0; k <= steps; k++) {
+                Vector2 q = from + d * (k / (float)steps);
+                int x = (int)(q.X / 16f), y = (int)(q.Y / 16f);
+                if (ObservationBuilder.Seen(seen, x, y) && GridSensors.ClassifyPathTile(x, y) == PathTile.Solid) return false;
+            }
+            return true;
+        }
 
         /// <summary>The planner field for a jump height and the default air gap and safe fall (called by reflection from
         /// navigate.reach_sets and navigate.height_sets).</summary>
@@ -465,14 +512,16 @@ namespace FirstMod_Sp.Common.Env
         private static Vector2 RoutePoint(int x, int y) => new Vector2((x + 0.5f) * 16f, (y - 0.3f) * 16f);
 
         /// <summary>The furthest route point, up to WaypointSteps ahead, such that every route point up to it is in
-        /// line of sight from the bot's centre (the game's tile raycast, Collision.CanHitLine).</summary>
-        private static Vector2? WaypointInSight(BotEnv b, Player p, int tx, int ty) {
+        /// line of sight from the bot's centre (the game's tile raycast, Collision.CanHitLine; on the seen tiles with
+        /// -envhonest).</summary>
+        private static Vector2? WaypointInSight(BotEnv b, PathDistanceField route, Player p, int tx, int ty) {
             Vector2? best = null;
             int px = int.MinValue, py = int.MinValue;
+            ulong[] seen = b.Honest != null ? p.GetModPlayer<ObservationPlayer>().SeenBits : null;
             for (int k = 1; k <= WaypointSteps; k++) {
-                if (!b.Field.Waypoint(tx, ty, k, out int wx, out int wy) || (wx == px && wy == py)) break;  // end of the route
+                if (!route.Waypoint(tx, ty, k, out int wx, out int wy) || (wx == px && wy == py)) break;  // end of the route
                 Vector2 pt = RoutePoint(wx, wy);
-                if (best != null && !Collision.CanHitLine(p.Center, 0, 0, pt, 0, 0)) break;
+                if (best != null && !(seen != null ? HonestLine(seen, p.Center, pt) : Collision.CanHitLine(p.Center, 0, 0, pt, 0, 0))) break;
                 best = pt;
                 px = wx;
                 py = wy;
@@ -480,15 +529,18 @@ namespace FirstMod_Sp.Common.Env
             return best;
         }
 
-        /// <summary>Sets the bot's observation waypoint from its route (the planner's distance field).</summary>
+        /// <summary>Sets the bot's observation waypoint from its route (the planner's distance field; with -envhonest the
+        /// field of the tiles it has seen, rebuilt at most every HonestEvery decisions when it has seen new tiles).</summary>
         private static void UpdateWaypoint(BotEnv b) {
             Player p = Main.player[b.Slot];
             var op = p.GetModPlayer<ObservationPlayer>();
+            if (b.Honest != null && ++b.HonestAge >= HonestEvery && op.NewlySeen > 0) BuildHonest(b);
+            PathDistanceField route = b.Honest ?? b.Field;
             int tx = (int)(p.Center.X / 16f), ty = (int)((p.Bottom.Y - 1f) / 16f);
             op.Waypoint = !ObservationConfig.Waypoint ? null
-                : ObservationConfig.WaypointLos ? WaypointInSight(b, p, tx, ty)
-                : b.Field.Waypoint(tx, ty, WaypointSteps, out int wx, out int wy) ? RoutePoint(wx, wy) : null;
-            op.NearWaypoint = ObservationConfig.NearWaypoint && b.Field.Waypoint(tx, ty, NearWaypointSteps, out int nx, out int ny)
+                : ObservationConfig.WaypointLos ? WaypointInSight(b, route, p, tx, ty)
+                : route.Waypoint(tx, ty, WaypointSteps, out int wx, out int wy) ? RoutePoint(wx, wy) : null;
+            op.NearWaypoint = ObservationConfig.NearWaypoint && route.Waypoint(tx, ty, NearWaypointSteps, out int nx, out int ny)
                 ? new Vector2((nx + 0.5f) * 16f, (ny - 0.3f) * 16f) : null;
         }
 

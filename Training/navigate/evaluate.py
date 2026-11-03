@@ -132,7 +132,8 @@ def greedy_policy(spec, toward="target"):
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--run", default=None, help="training run whose model to evaluate")
-    p.add_argument("--policy", choices=["model", "greedy", "greedy_wp", "random"], default="model")
+    p.add_argument("--policy", choices=["model", "greedy", "greedy_wp", "scripted", "random"], default="model")
+    p.add_argument("--script-knobs", default="", help="--policy scripted: JSON overrides of navigate.scripted.KNOBS (logged in the result)")
     p.add_argument("--name", default=None, help="output folder for baselines")
     p.add_argument("--worlds", nargs="+", default=EVAL_WORLDS)
     p.add_argument("--per-band", type=int, default=64, help="scenarios per band per world")
@@ -186,6 +187,9 @@ def main():
     try:
         if args.policy == "model":
             act = load_policy(run_dir, config, env, args.deterministic, args.checkpoint, args.temperature)
+        elif args.policy == "scripted":
+            from navigate.scripted import ScriptedFollower
+            act = ScriptedFollower(env.spec, env.num_envs, json.loads(args.script_knobs) if args.script_knobs else None)
         elif args.policy in ("greedy", "greedy_wp"):
             act = greedy_policy(env.spec, "waypoint" if args.policy == "greedy_wp" else "target")
         else:
@@ -223,7 +227,7 @@ def main():
                     "died": round(float(np.mean([e["died"] for e in group])), 4),
                     "mean_win_length": round(float(np.mean([e["l"] for e in group if e["win"]])), 1) if any(e["win"] for e in group) else None}
 
-        out = {"policy": args.policy, "run": args.run, "obs": obs_spec, "deterministic": args.deterministic, "worlds": args.worlds,
+        out = {"policy": args.policy, "knobs": getattr(act, "k", None), "run": args.run, "obs": obs_spec, "deterministic": args.deterministic, "worlds": args.worlds,
                "overall": summary(episodes)}
         # Per-scenario outcomes, for comparisons on subsets (e.g. routes where the planners disagree).
         out["episodes"] = [{"id": e["id"], "win": e["win"], "died": e["died"], "l": e["l"], "snag": e.get("snag", 0)} for e in episodes]
