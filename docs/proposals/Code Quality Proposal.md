@@ -1,6 +1,8 @@
 # Code quality review and restructuring proposal
 
-Scope: `main` at `1bfbc06` (Nov 3 2026). This was a read-only review. I ran no game, build, training or evaluation.
+Scope: `main` at `1bfbc06` (Nov 3 2026). This was a read-only review by a reviewer agent; I ran no game, build,
+training or evaluation. The author checked it before this PR: the §5.1 mechanism is confirmed in the code, but its
+size comes from a simulation with an assumed outcome mix and still needs a measurement.
 Unit tests: `cd Training && python -m pytest tests -q` gave **335 passed in 1.12 s**.
 Citations are `file:line` from the repository root.
 
@@ -350,7 +352,7 @@ files). Whenever a scenario is attempted twice, a timeout therefore tends to be 
 **Size.** I simulated the exact scheduling (32 bots per world; 80% easy scenarios with p = 0.98, 10% coin flips, 10%
 hard with p = 0.05; wins in 25–80 decisions, failures time out at 300; 300 repetitions). Recorded minus true success:
 **+9.2 points (16 rows per world), +7.9 (24), +5.9 (48), +4.2 (64), +0.9 (128), 0.0 (256 and 512)**. The script is at
-`C:\Users\User\AppData\Local\Temp\claude\c--Users-User-Documents-My-Games-Terraria-tModLoader-ModSources-FirstMod-Sp\f6a40624-e318-427d-9660-d8fecf9f29ab\scratchpad\evalsim.py`. The mix is an assumption, so treat these as orders of magnitude. The data agree where they can
+`docs/proposals/evalsim.py`. The mix is an assumption, so treat these as orders of magnitude. The data agree where they can
 be checked. For air2_10m, the 128-rows-per-world gear runs and the 512-per-world big runs of the same loadout differ by
 about 1 point (Tsunami 95.7 vs 96.8, no gear 87.9 vs 88.2), as the simulation predicts for 128 rows. The sets at risk
 are the height sets `_h*` (24–64 rows per world on eval_01/02), the gap sets `_j*g*` (16–66), the hook sets `_k*`
