@@ -137,3 +137,23 @@ asymmetric actor-critic (Pinto et al., RSS 2018); HIRO (Nachum et al., NeurIPS 2
 Tovey (Artificial Intelligence 2003); D* Lite (Koenig and Likhachev, AAAI 2002). PointGoal navigation: Habitat (Savva
 et al., ICCV 2019), SPL (Anderson et al. 2018), DD-PPO (Wijmans et al., ICLR 2020). Platformer planning: the Mario AI
 competition's A* agent (Togelius, Karakovskiy and Baumgarten, CEC 2010).
+
+## Changelog
+
+### v1 -> v2 (Nov 3, five ad hoc reviewers, before the plan-review protocol existed)
+Unchanged core: the two questions; E2 honest map + E1 scripted follower as the answer; privileged-guidance framing;
+Navigate frozen, controller next.
+CORE (2): the honest-map result is a matched pair of fine-tunes (honest vs true field) with zero-shot as a diagnostic
+only; from-scratch seeds, 3 with and 3 without waypoints, as the RL population and the waypoint's value.
+CORRECTION (7, all unchecked facts of the author's v1): unseen tiles as Platform (lets routes climb unseen columns, safe
+unseen falls, hooks on unseen tiles) -> Air; "fine-tune only if it drops >5" (outcome-dependent, confounded); "E2 = world
+memory" (about a third of it: no landmarks, no persistence across subgoals); "~1 ms per build" (that is per decision,
+averaged; a build is ~5-15 ms, more with hooks); the seen mask over the whole 120x68 view (must match `exposed`); the
+true-tile line-of-sight cut of the far waypoint (missed leak); D* Lite cited for the free-space assumption (Koenig,
+Smirnov and Tovey 2003).
+DETAIL (many): E1's 12 rules, state and tuning budget; equivalence margin ±2; noise-based thresholds; waypoint-difference
+share; E3 dose list; cheap diagnostics; citations added; schedule.
+JUDGMENT (2): physics-replay upper bound deferred (framing wanted it, priorities cut it: deferred until E1 shows planning
+is competitive); E1 split in two stages (priorities) instead of 3 days up front.
+Status: not final under `.claude/skills/plan-review` (round 1 accepted CORE changes): round 2 with the methodology and
+priorities lenses on the two CORE changes, then freeze and pre-register.
