@@ -75,6 +75,7 @@ namespace FirstMod_Sp.Common.Automation
             ["inventory"] = Inventory,
             ["select"] = Select,
             ["craft"] = Craft,
+            ["landmarks"] = Landmarks,
             ["spawn_npc"] = SpawnNpc,
             ["set_time"] = r => {
                 if (r.Args["time"] != null) Main.time = r.Args.Value<double>("time");
@@ -484,6 +485,45 @@ namespace FirstMod_Sp.Common.Automation
                 Main.myPlayer = me;
                 Main.guideItem = guide;
             }
+        }
+
+        /// <summary>World memory v0 (docs/Controller Plan.md): the nearest known sources of a kind, by straight-line distance
+        /// (Navigate finds the route). Known = in the bot's seen tiles (SeenBits, kept for the whole task in task mode with
+        /// -envhonest); without them, the tiles within the bot's view (ObservationConfig.ViewW x ViewH), labelled in the
+        /// reply. Kinds: tree (the lowest trunk tile of a forest tree: Trees on grass, plain Wood), stone, copper_ore,
+        /// tin_ore (exposed: next to a non-solid tile), work_bench, furnace (placed stations).</summary>
+        private static void Landmarks(BridgeRequest r) {
+            Player player = Target(r);
+            string kind = r.Args.Value<string>("kind") ?? "tree";
+            int n = Int(r, "n", 5), radius = Int(r, "radius", 150);
+            ulong[] seen = player.GetModPlayer<Observation.ObservationPlayer>().SeenBits;
+            int cx = (int)(player.Center.X / 16f), cy = (int)(player.Center.Y / 16f);
+            int rx = seen != null ? radius : Observation.ObservationConfig.ViewW / 2, ry = seen != null ? radius : Observation.ObservationConfig.ViewH / 2;
+            bool Solid(int x, int y) => WorldGen.InWorld(x, y) && Main.tile[x, y].HasTile && Main.tileSolid[Main.tile[x, y].TileType] && !Main.tileSolidTop[Main.tile[x, y].TileType];
+            bool Exposed(int x, int y) => !Solid(x - 1, y) || !Solid(x + 1, y) || !Solid(x, y - 1) || !Solid(x, y + 1);
+            bool Is(int x, int y, int type) => WorldGen.InWorld(x, y) && Main.tile[x, y].HasTile && Main.tile[x, y].TileType == type;
+            var found = new List<(int x, int y, double d)>();
+            for (int x = cx - rx; x <= cx + rx; x++) {
+                for (int y = cy - ry; y <= cy + ry; y++) {
+                    if (!WorldGen.InWorld(x, y, 2)) continue;
+                    if (seen != null && !Observation.ObservationBuilder.Seen(seen, x, y)) continue;
+                    bool hit = kind switch {
+                        "tree" => Is(x, y, TileID.Trees) && Is(x, y + 1, TileID.Grass) && !Is(x, y + 1, TileID.Trees),
+                        "stone" => Is(x, y, TileID.Stone) && Exposed(x, y),
+                        "copper_ore" => Is(x, y, TileID.Copper) && Exposed(x, y),
+                        "tin_ore" => Is(x, y, TileID.Tin) && Exposed(x, y),
+                        "work_bench" => Is(x, y, TileID.WorkBenches),
+                        "furnace" => Is(x, y, TileID.Furnaces),
+                        _ => throw new ArgumentException($"unknown kind '{kind}' (tree, stone, copper_ore, tin_ore, work_bench, furnace)"),
+                    };
+                    if (hit) found.Add((x, y, Math.Sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy))));
+                }
+            }
+            r.Reply(new {
+                player = player.whoAmI, kind, known = seen != null ? "seen tiles" : "the current view only (no seen tiles: -envhonest off)",
+                count = found.Count,
+                nearest = found.OrderBy(f => f.d).Take(n).Select(f => new { x = f.x, y = f.y, distance = Math.Round(f.d, 1) }).ToList(),
+            });
         }
 
         private static void SpawnNpc(BridgeRequest r) {
