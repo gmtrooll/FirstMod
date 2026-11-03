@@ -1,0 +1,108 @@
+air2_10m vs navigate_v7
+PASS  3 trained air loadouts pooled >= REF + 10            89.0 vs 62.5 (+26.6) episodes 1351
+        air_featherfall                 85.8 vs  49.8 (+36.0) n 458
+        air_featherfall_tsunami         95.6 vs  81.8 (+13.8) n 435
+        air_gravitation                 86.0 vs  56.8 (+29.3) n 458
+PASS  none of the trained air loadouts more than 3 below REF below: []
+PASS  3 held-out air loadouts pooled >= REF + 5            89.7 vs 61.4 (+28.3) episodes 1354
+        air_featherfall_hermes          86.2 vs  48.9 (+37.3) n 458
+        air_featherfall_cloud           93.4 vs  75.3 (+18.0) n 438
+        air_gravity_globe               89.7 vs  60.7 (+29.0) n 458
+PASS  5 trained water loadouts, 4 runs, pooled >= REF + 10 86.9 vs 71.7 (+15.1) episodes 3836
+        flipper                         93.5 vs  93.2 ( +0.3) n 644
+        neptune                         89.4 vs  83.3 ( +6.1) n 640
+        flipper_tsunami                 61.8 vs  57.5 ( +4.3) n 492
+        water_walking_boots             91.6 vs  59.1 (+32.4) n 864
+        lava_waders                     88.9 vs  69.0 (+19.9) n 1196
+PASS  none of the trained water loadouts more than 3 below REF (4 runs) below: []
+PASS  6 held-out water loadouts pooled >= REF + 5          87.0 vs 73.8 (+13.2) episodes 1111
+        air_w_diving_gear               93.2 vs  93.2 ( +0.0) n 161
+        air_w_frog_flipper              95.4 vs  96.0 ( -0.7) n 151
+        air_w_neptune_tsunami           52.0 vs  53.7 ( -1.6) n 123
+        air_w_flipper_potion            93.8 vs  93.2 ( +0.6) n 161
+        air_w_water_walking_potion      86.6 vs  60.9 (+25.8) n 299
+        air_w_obsidian_ww_boots         92.1 vs  58.8 (+33.3) n 216
+PASS  no gear on gym_09 (air_w_base) within 3              78.1 vs 73.0 (+5.1) episodes 215
+PASS  15 tagged special sets pooled >= REF - 1.5           76.6 vs 72.6 (+4.1) episodes 4773
+        air_t_tsunami                   69.9 vs  65.5 ( +4.4) n 316
+        air_t_sandstorm                 89.2 vs  86.3 ( +2.9) n 315
+        air_t_wings                     81.9 vs  74.1 ( +7.8) n 320
+        air_t_rocket                    88.5 vs  88.2 ( +0.3) n 313
+        air_t_carpet                    95.5 vs  91.8 ( +3.6) n 330
+        air_t_horseshoe                 76.6 vs  70.7 ( +5.9) n 273
+        air_t_tabi                      50.6 vs  25.5 (+25.2) n 330
+        air_t_claws                     63.1 vs  59.9 ( +3.2) n 317
+        air_t_hook                      63.4 vs  52.9 (+10.6) n 331
+        air_t_frogleg                   54.9 vs  55.6 ( -0.6) n 315
+        air_t_bundle                    94.5 vs  92.9 ( +1.6) n 309
+        air_t_spectre                   93.0 vs  86.6 ( +6.4) n 313
+        air_t_tiger                     63.1 vs  62.5 ( +0.6) n 317
+        air_t_angel                     93.9 vs  86.5 ( +7.4) n 312
+        air_t_hook_carpet               73.8 vs  89.8 (-16.0) n 362
+PASS  horseshoe tagged special, 4 runs pooled >= REF       76.3 vs 70.5 (+5.8) episodes 1092
+        air_t_horseshoe                 76.6 vs  70.7 ( +5.9) n 273
+        air_t_horseshoe_r2              76.9 vs  68.9 ( +8.1) n 273
+        air_t_horseshoe_r3              75.1 vs  70.3 ( +4.8) n 273
+        air_t_horseshoe_r4              76.6 vs  72.2 ( +4.4) n 273
+PASS  Tabi tagged special >= REF + 15 or >= 50             50.6 vs 25.5 (+25.2) episodes 330
+PASS  16 gap sets mean within 2                            80.6 vs 77.1 (+3.5) over 16 sets
+        air_g_tsunami                   79.0 vs  68.2 (+10.8)
+        air_g_sandstorm                 94.5 vs  89.3 ( +5.2)
+        air_g_tsunami_hermes            78.6 vs  69.6 ( +9.0)
+        air_g_balloon_hermes            47.1 vs  36.7 (+10.4)
+        air_g_blizzard                  81.6 vs  77.1 ( +4.5)
+        air_g_frogleg                   36.0 vs  45.3 ( -9.3)
+        air_g_bundle                    99.4 vs  97.9 ( +1.5)
+        air_g_sandstorm_balloon_hermes  97.2 vs  96.2 ( +0.9)
+        air_g_blizzard_balloon          90.1 vs  80.1 ( +9.9)
+        air_g_rocket                    87.5 vs  82.4 ( +5.1)
+        air_g_spectre                   90.9 vs  86.3 ( +4.6)
+        air_g_wings                     86.9 vs  81.4 ( +5.5)
+        air_g_carpet                    97.5 vs  96.4 ( +1.1)
+        air_g_carpet_cloud              92.0 vs  93.5 ( -1.5)
+        air_g_tsunami_rocket            93.4 vs  89.6 ( +3.8)
+        air_g_aglet_anklet              38.6 vs  43.5 ( -4.9)
+PASS  air_big within 1.5                                   96.8 vs 96.5 (+0.3) episodes 1024
+PASS  air_bignone within 1.5                               88.2 vs 87.8 (+0.4) episodes 1024
+PASS  air_bend within 1.5                                  96.0 vs 95.4 (+0.6) episodes 1136
+PASS  18 gear sets mean within 2                           94.2 vs 93.8 (+0.4) over 18 sets
+        air_gear_tsunami                95.7 vs  94.1 ( +1.6)
+        air_gear_none                   87.9 vs  86.3 ( +1.6)
+        air_gear_sandstorm              98.0 vs  97.3 ( +0.8)
+        air_gear_bundle                 99.2 vs  98.8 ( +0.4)
+        air_gear_frogleg                90.6 vs  90.6 ( +0.0)
+        air_gear_rocket                 98.0 vs  97.3 ( +0.8)
+        air_gear_wings                  98.0 vs  98.0 ( +0.0)
+        air_gear_carpet                 97.7 vs  96.1 ( +1.6)
+        air_gear_tsunami_rocket         98.8 vs  98.8 ( +0.0)
+        air_gear_horseshoe              87.5 vs  88.3 ( -0.8)
+        air_gear_aglet_anklet           89.5 vs  88.7 ( +0.8)
+        air_gear_tabi                   92.2 vs  87.9 ( +4.3)
+        air_gear_claws                  88.7 vs  88.7 ( +0.0)
+        air_gear_claws_tsunami          95.3 vs  95.7 ( -0.4)
+        air_gear_spectre                97.3 vs  98.0 ( -0.8)
+        air_gear_carpet_cloud           97.7 vs  98.8 ( -1.2)
+        air_gear_tiger                  87.1 vs  89.1 ( -2.0)
+        air_gear_tiger_cloud            96.1 vs  95.7 ( +0.4)
+PASS  11 height sets mean within 3                         93.9 vs 91.8 (+2.1) over 11 sets
+        air_h_blizzard                  95.5 vs  95.5 ( +0.0)
+        air_h_fart                      92.1 vs  89.9 ( +2.2)
+        air_h_cloud_balloon             84.9 vs  80.4 ( +4.5)
+        air_h_sandstorm                 93.2 vs  91.4 ( +1.8)
+        air_h_blizzard_balloon          92.2 vs  90.6 ( +1.7)
+        air_h_sandstorm_balloon_hermes  90.7 vs  90.1 ( +0.5)
+        air_h_bundle                    97.7 vs  94.1 ( +3.7)
+        air_h_wings                    100.0 vs  93.9 ( +6.1)
+        air_h_rocket                    94.4 vs  94.4 ( +0.0)
+        air_h_spectre                   95.6 vs  94.4 ( +1.1)
+        air_h_tsunami_rocket            96.2 vs  94.5 ( +1.6)
+PASS  hook _q mean within 2                                81.7 vs 73.3 (+8.4) over 4 sets
+        air_k_hook_q                    77.0 vs  66.5 (+10.6)
+        air_k_hook_tsunami_q            90.6 vs  84.1 ( +6.6)
+        air_k_topaz_hook_q              74.2 vs  63.9 (+10.3)
+        air_k_sapphire_tsunami_q        85.1 vs  78.9 ( +6.2)
+FAIL  carpet chasm 28-72, 4 runs, pooled >= 0.85, no width < 0.5 303/448 = 0.676 min 0.55
+        28:50/64 32:35/64 40:44/64 48:36/64 56:51/64 64:38/64 72:49/64
+PASS  wings chasm 20+24, 4 runs, pooled >= 0.6             0.99
+      (navigate_v7: carpet 0.955 min 0.91, wings 20+24 1.00)
+DO NOT PROMOTE air2_10m

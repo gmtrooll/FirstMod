@@ -52,3 +52,17 @@ steps, 03:38). Resumed as the air_10m hang was on Nov 2: the checkpoint and logs
 resumed from it for 753,280 steps (Adam and curriculum reset; the learning rate is constant), then the queue's
 evaluations and decision unchanged. Change to the queue: `INIT` and `STEPS` overridable (defaults unchanged). The build
 pin still holds (2026-11-02 09:39).
+
+## Decision (Nov 3 12:49) and user override (13:20)
+
+The rule's result: DO NOT PROMOTE (results/training/air2_decision.txt): 18 of 19 bars pass; the carpet chasm 28-72 over
+4 runs fails, 303/448 = 0.676 (bar 0.85; navigate_v7 0.955, air_10m 0.882). Results review (skill, results mode):
+the decision follows from the raw files; no unsound runs; the fallback names navigate_v7. Diagnostic (asked by the
+user before deciding): the pre-power-cut checkpoint air2_10m_part1 (9.25M) has carpet 28-72 0.585 over 2 runs, so the
+drop comes from the recipe (carpet weight 16 on gym_07), not the resume.
+
+**User override:** "if a model is better in 4 ways by a lot but worse in one its pretty obvious that it should be
+promoted". air2_10m is promoted to navigate_v8 (results/training/navigate_v8, a copy of air2_10m) against the
+pre-registered fallback. Its known costs, stated with it: carpet chasm 0.676 (vs 0.955), hook + carpet tagged routes
+73.8 (vs 89.8), frogleg gap set -9.3. Its gains over navigate_v7: trained air +26.6, held-out air +28.3, trained water
++15.1, held-out water +13.2, tagged +4.1 (Tabi +25.2), horseshoe +5.8, hook _q +8.4, the regression sets level.

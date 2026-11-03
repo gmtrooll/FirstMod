@@ -282,3 +282,6 @@
 20:31 done air retest
 01:00 air2: start air2_10m (from air_10m, judged against navigate_v7)
 11:06 air2_10m: power cut at 03:42 (9.86M of 10M; last checkpoint 9,246,720): resuming from air2_10m_part1 for 753,280 steps
+11:06 air2: start air2_10m (from air2_10m_part1, judged against navigate_v7)
+11:13 air2: evaluations
+12:49 done air2: DO NOT PROMOTE air2_10m
