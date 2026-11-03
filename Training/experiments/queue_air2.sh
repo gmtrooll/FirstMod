@@ -25,7 +25,7 @@ OUT=../results/training
 log() { echo "$(date +%H:%M) $*" >> $OUT/queue.log; }
 PY=${PY:-/c/Python312/python}
 source experiments/guard.sh
-RUN=air2_10m REF=navigate_v7 INIT=air_10m
+RUN=air2_10m REF=navigate_v7 INIT=${INIT:-air_10m}  # deviation 1 (power cut Nov 3 03:42): INIT and STEPS to resume
 BUILD="C:/Users/User/Documents/My Games/Terraria/tModLoader-Train/Mods/FirstMod_Sp.tmod"
 wait_ram() { until [ "$(awk '/MemFree/ {print $2}' /proc/meminfo)" -gt ${1:-2500000} ]; do sleep 30; done; }
 TRAIN="none,tsunami,cloud,sandstorm,fart,balloon,cloud_balloon,hermes,tsunami_hermes,balloon_hermes,cloud_fart,sandstorm_cloud,tsunami_fart_cloud,balloon_tsunami_sandstorm_cloud,rocket,wings,carpet,tsunami_rocket,horseshoe,aglet_anklet,tabi,claws,claws_tsunami,hook,hook_tsunami"
@@ -41,7 +41,7 @@ WG="$(for l in $WATER_TRAIN; do printf '%s:0.2,' $l; done)"
 [ "$(date -r "$BUILD" +%Y-%m-%d.%H:%M)" = "2026-11-02.09:39" ] || { log "air2: the build changed since the REF results (see $BUILD)"; exit 1; }
 log "air2: start $RUN (from $INIT, judged against $REF)"
 wait_ram 6000000  # 15 training servers fill the 16 GB
-guarded_train $RUN 10000000 $INIT --worlds train_01 train_02 train_03 train_04 train_05 train_06 train_07 train_08 train_09 \
+guarded_train $RUN ${STEPS:-10000000} $INIT --worlds train_01 train_02 train_03 train_04 train_05 train_06 train_07 train_08 train_09 \
     train_10 gym_08 gym_01 gym_05 gym_07 gym_07 --bots 16 --seed 13 --bf16 --overlap --micro-batch 2048 --target-kl 0.03 \
     --recurrent --obs grid=fovea,visibility=exposed,near=1,los=1,gear=1,hook=1,water=1 --hook --special 0.3 --special-world gym_07:0.9 gym_08:0.6 \
     --detour 0.3 --categories 0.3 --category-gear --tags --planner-gear --planner-safe-ground --planner-body \

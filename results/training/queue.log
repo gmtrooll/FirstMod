@@ -280,3 +280,5 @@
 19:50 done air evals (diagnostic)
 19:58 air retest: start
 20:31 done air retest
+01:00 air2: start air2_10m (from air_10m, judged against navigate_v7)
+11:06 air2_10m: power cut at 03:42 (9.86M of 10M; last checkpoint 9,246,720): resuming from air2_10m_part1 for 753,280 steps

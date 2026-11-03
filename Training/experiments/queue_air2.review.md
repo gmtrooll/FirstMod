@@ -44,3 +44,11 @@ exits "air2_10m failed"), not corrupting; wait_ram has no deadline.
 Not applied: the optional details (the queue is running; editing it needs a restart for no gain).
 
 Status: final (no accepted CORE or CORRECTION in round 2). Frozen.
+
+## Deviation 1 (Nov 3 11:10): power cut
+
+A power cut at 03:42 rebooted the PC with air2_10m at 9.86M of 10M steps (it 320; last checkpoint it 301, 9,246,720
+steps, 03:38). Resumed as the air_10m hang was on Nov 2: the checkpoint and logs kept as air2_10m_part1, training
+resumed from it for 753,280 steps (Adam and curriculum reset; the learning rate is constant), then the queue's
+evaluations and decision unchanged. Change to the queue: `INIT` and `STEPS` overridable (defaults unchanged). The build
+pin still holds (2026-11-02 09:39).
