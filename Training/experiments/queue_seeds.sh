@@ -36,6 +36,24 @@ night() {  # last-start hour (exclusive)
 BUILD="C:/Users/User/Documents/My Games/Terraria/tModLoader-Train/Mods/FirstMod_Sp.tmod"
 PIN=2026-11-02.09:39
 pinned() { [ "$(date -r "$BUILD" +%Y-%m-%d.%H:%M)" = "$PIN" ] || { log "seeds: the build changed ($BUILD is not $PIN): stopping"; exit 1; }; }
+# the servers' install, fixed (review Q3-2: they use TML_TRAIN_SAVE_DIR, the pin checks this one)
+export TML_TRAIN_SAVE_DIR="C:/Users/User/Documents/My Games/Terraria/tModLoader-Train"
+# every launch waits until the night window, no PAUSE and enough RAM hold at the same moment (review Q3-3), then checks
+# the pin right before it (review Q3-1: an arm's evaluations can span two evenings, and a daytime build into this install
+# must not change them unnoticed)
+ready() {  # last-start hour, RAM kB
+    local said=0
+    while :; do
+        local h=$((10#$(date +%H))) ok=1
+        [ "${NIGHT:-1}" != 0 ] && ! { [ $h -ge 20 ] || [ $h -lt $1 ]; } && ok=0
+        [ -f $OUT/PAUSE ] && ok=0
+        [ "$(awk '/MemFree/ {print $2}' /proc/meminfo)" -gt $2 ] || ok=0
+        [ $ok = 1 ] && break
+        [ $said = 0 ] && { log "seeds: waiting (night window from 20:00, PAUSE or RAM)"; said=1; }
+        sleep 60
+    done
+    pinned
+}
 WATER_TRAIN="flipper neptune flipper_tsunami water_walking_boots lava_waders"
 WATER_TEST="diving_gear frog_flipper neptune_tsunami flipper_potion water_walking_potion obsidian_ww_boots"
 AIR_TRAIN="featherfall featherfall_tsunami gravitation"
@@ -46,9 +64,7 @@ ev() {  # run checkpoint tag args...; a failed run is retried once; a tag with r
     local r=$1 ck=$2 tag=$3 try; shift 3
     [ -f $OUT/$r/eval_$tag.json ] && return 0
     for try in 1 2; do
-        night 9
-        pause
-        wait_ram
+        ready 9 2500000
         guarded $OUT/${r}_seed.log "$PY" -m navigate.evaluate --run $r --checkpoint $ck --tag $tag --planner-body --port 5784 "$@" \
             >> $OUT/${r}_seed.log 2>&1 && return 0
         log "$r $tag failed (try $try)"
@@ -69,9 +85,7 @@ full() {  # run: the air2 scorecard on model.pt, tags f_*
     for x in "" _r2 _r3 _r4; do
         [ -f $OUT/$r/chasm_f16$x.json ] && continue
         for try in 1 2; do
-            night 9
-            pause
-            wait_ram
+            ready 9 2500000
             guarded $OUT/${r}_chasm$x.log "$PY" -m navigate.chasm --run $r --planner-gear --planner-safe-ground --planner-body \
                 --tag f16$x --repeats 16 --port 5787 --loadouts rocket wings carpet spectre > $OUT/${r}_chasm$x.log 2>&1 && break
             log "$r chasm$x failed (try $try)"
@@ -105,10 +119,7 @@ train_arm() {  # run seed change: train (two attempts) unless already trained; 0
     mapfile -t A < <("$PY" -m navigate.recipe $FROZEN --seed $s --obs-set "$change" | tr -d '\r')  # review: CRs from Windows pipes
     [ ${#A[@]} -gt 10 ] || { log "seeds: recipe of $FROZEN failed"; exit 1; }
     for try in 1 2; do
-        night 6
-        pause
-        pinned
-        wait_ram 6000000
+        ready 6 6000000
         log "seeds: train $run (try $try)"
         rm -rf $OUT/$run $OUT/${run}_part*  # a fresh run: no checkpoint of an earlier try is reused
         guarded_train $run $STEPS "" "${A[@]}" --port 5694 && { touch $OUT/$run/.trained; return 0; }

@@ -721,15 +721,6 @@ namespace FirstMod_Sp.Common.Env
                 b.Next = null;
             }
             SendStep(done, flags, terminalDistance, terminalObs);
-            // Task mode: the controller's bridge commands (craft, inventory, ...) are answered between decisions, also while
-            // the server waits for the next command (a call made after the step arrived would otherwise wait a decision).
-            if (TaskMode) {
-                BridgeSystem.Pump();
-                while (client.Available < 1 && client.Connected) {
-                    System.Threading.Thread.Sleep(1);
-                    BridgeSystem.Pump();
-                }
-            }
             long waitStart = System.Diagnostics.Stopwatch.GetTimestamp();
             ReadCommands();
             long end = System.Diagnostics.Stopwatch.GetTimestamp();
@@ -771,6 +762,16 @@ namespace FirstMod_Sp.Common.Env
         }
 
         private static void ReadCommands() {
+            // Task mode: the controller's bridge commands (craft, inventory, ...) are answered between decisions, also
+            // while the server waits for the next command (else a call made after a step would wait a whole frame, and
+            // one made before the first command would never be answered).
+            if (TaskMode) {
+                BridgeSystem.Pump();
+                while (client.Available < 1 && client.Connected) {
+                    System.Threading.Thread.Sleep(1);
+                    BridgeSystem.Pump();
+                }
+            }
             foreach (BotEnv b in bots) {
                 b.Horizontal = reader.ReadByte();
                 b.Vertical = reader.ReadByte();

@@ -51,3 +51,16 @@ controller test and the user's day. Change: `night()` before each training run (
 by ~10:00) and each evaluation or chasm run (start 20:00-08:59); `NIGHT=0` turns it off. Operational only: no arm,
 seed, set, outcome or threshold changes. `bash -n`, LF, and the hour parsing (`10#` for 08/09) checked. To be reviewed
 with the merge into main (one queue-mode round on the diff).
+
+## Round 3 (Nov 3 ~13:35, queue mode: deviation 1 and the merge into main; verdict: approve with changes)
+
+- CORRECTION Q3-1 (checked: `pinned` ran once per arm, before evaluations that the night window can now split over
+  two evenings; the MCP builds into tModLoader-Train by default): `ready()` checks the pin right before every launch.
+- DETAIL Q3-2: TML_TRAIN_SAVE_DIR exported to tModLoader-Train in the queue (the servers' install is the pinned one).
+- DETAIL Q3-3: night window, PAUSE and RAM checked together in one loop (`ready`), so none of them can let a run start
+  in the daytime after another check passed.
+- JUDGMENT Q3-4: one "waiting" line in queue.log while it waits; the queue is launched detached (survives the session).
+- Checked, no change: the window logic, run length (~3.7 h at 3,026 steps/s), the guard over long waits, the "done
+  air2" wait, --steps-done, the navigate_v8 recipe (77 arguments, 0 CRs), the frozen model identical to air2_10m,
+  protocol 3 rejected, the pin (09:39), the pre-registration grep, LF.
+Status: final (no CORE; one mechanical CORRECTION). Launched.
