@@ -25,6 +25,8 @@ REASONS = ("no path", "timed out", "died", "not in reach", "missing ingredient",
 TREE, WORK_BENCH, FURNACE = 5, 18, 17          # tile ids
 SOURCE_KIND = {"tree": "tree", "stone": "stone", "copper_ore": "copper_ore", "tin_ore": "tin_ore"}
 PLACED_TILE = {36: WORK_BENCH, 33: FURNACE}     # item -> the tile it places
+STATION_ITEM = {v: k for k, v in PLACED_TILE.items()}
+STATION_KIND = {WORK_BENCH: "work_bench", FURNACE: "furnace"}  # landmark kinds
 PLACED_WIDTH = {36: 2, 33: 3}                   # tiles wide (Work Bench 2x1 origin (0,0); Furnace 3x2: FS)
 PLACED_ORIGIN = {36: 0, 33: 1}                  # the column aimed at, from the left edge (origin x)
 CHOP_DECISIONS = 140                            # ~560 ticks per trunk tile attempt (13 hits x 21 ticks: ~273, FS)
@@ -88,7 +90,8 @@ class Controller:
     def goto(self, x, y, attempt=1) -> Call:
         r = self.env.goto(x, y, self.policy, self.goto_decisions)
         reason = {"reached": "", "died": "died", "timed out": "timed out"}[r["result"]]
-        return self.record(Call("goto", f"({x},{y})", r["result"] == "reached", reason, r["decisions"], attempt))
+        return self.record(Call("goto", f"({x},{y})", r["result"] == "reached", reason, r["decisions"], attempt,
+                                {"feet": self.feet(), "distance_left": round(r["distance_left"], 1)}))
 
     def idle(self, n=1, **action):
         for _ in range(n):
@@ -109,7 +112,9 @@ class Controller:
             self.idle(10, use=1, slot=axe, aim=(x, y))
             n += 10
         if self.tile(x, y) == TREE:
-            return self.record(Call("chop", f"({x},{y})", False, "not in reach", n, attempt))
+            around = {dx: self.env.bridge("tile", x=x + dx, y=y)["type"] for dx in (-1, 0, 1)}
+            return self.record(Call("chop", f"({x},{y})", False, "not in reach", n, attempt,
+                                    {"feet": self.feet(), "row": around, "above": self.tile(x, y - 1)}))
         # pick up: walk over the fallen wood (grab range 42 px) on both sides of the trunk
         for h, k in ((2, 6), (0, 12), (2, 6)):
             self.idle(k, h=h)
@@ -152,7 +157,25 @@ class Controller:
         return self.record(Call("gather", f"{step.name} x{step.count}", have >= want, "" if have >= want else "no known source",
                                 0, attempt, {"have": have, "want": want}))
 
+    def to_station(self, tile) -> Call:
+        """Stand next to the nearest known station: crafting needs it within the player's adjacency range (FS:
+        AdjTiles, ~4 tiles across, 3 up and down); the pickup walk after a chop can leave the bot ~9 tiles away."""
+        near = self.landmarks(STATION_KIND[tile], 6)
+        if not near:
+            return self.record(Call("goto", STATION_KIND[tile], False, "no known source"))
+        m = near[0]
+        if m["distance"] <= 3:
+            return Call("goto", STATION_KIND[tile], True)
+        y = max(k["y"] for k in near if abs(k["x"] - m["x"]) <= 2)  # the station's bottom row: a feet row beside it
+        c = self.goto(m["x"] - 1, y)
+        return c if c.ok else self.goto(m["x"] + PLACED_WIDTH[STATION_ITEM[tile]], y, attempt=2)
+
     def craft(self, step: Step) -> Call:
+        for tile in self.planner.by_item[step.item][0]["tiles"]:
+            if tile in STATION_KIND:
+                c = self.to_station(tile)
+                if not c.ok:
+                    return self.record(Call("craft", step.name, False, c.reason, c.decisions, 1, {"why": "station not reached"}))
         before = self.inventory().get(step.item, 0)
         for k in range(step.count):
             try:
