@@ -415,9 +415,13 @@ namespace FirstMod_Sp.Common.Automation
         /// <summary>The recipe table (the planner's graph): result, ingredients (with the recipe groups that also accept
         /// other items, e.g. any wood), stations. Optional `item`: only recipes making it.</summary>
         private static void Recipes(BridgeRequest r) {
+            // paged: JsonOut caps a list at 2,000 items (the game has ~2,900 recipes); `offset` is a recipe index, the reply
+            // says where the next page starts (null at the end)
             int only = r.Args["item"] != null ? ResolveId(r.Args["item"], ItemID.Search, "Item") : -1;
+            int offset = Math.Max(0, Int(r, "offset", 0)), limit = Math.Clamp(Int(r, "limit", 1000), 1, 1500);
             var list = new List<object>();
-            for (int i = 0; i < Recipe.numRecipes; i++) {
+            int i;
+            for (i = offset; i < Recipe.numRecipes && list.Count < limit; i++) {
                 Recipe recipe = Main.recipe[i];
                 if (recipe.createItem.type == ItemID.None || recipe.Disabled || (only >= 0 && recipe.createItem.type != only)) continue;
                 list.Add(new {
@@ -428,7 +432,7 @@ namespace FirstMod_Sp.Common.Automation
                 });
             }
             var groups = RecipeGroup.recipeGroups.ToDictionary(g => g.Key.ToString(), g => new { name = g.Value.GetText(), items = g.Value.ValidItems.ToList() });
-            r.Reply(new { count = list.Count, recipes = list, groups });
+            r.Reply(new { count = list.Count, total = Recipe.numRecipes, next = i < Recipe.numRecipes ? i : (int?)null, recipes = list, groups });
         }
 
         /// <summary>Every non-empty inventory slot (0-57: hotbar, main, coins, ammo) and the selected slot.</summary>

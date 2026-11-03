@@ -50,6 +50,16 @@ class Planner:
                 self.names[ing["item"]] = ing["name"]
         self.groups = {int(k): set(v["items"]) for k, v in self.export.get("groups", {}).items()}
 
+    @classmethod
+    def from_bridge(cls, call) -> "Planner":
+        """The whole recipe table from the bridge, page by page (call: e.g. TaskEnv.bridge)."""
+        page = call("recipes")
+        export = {"recipes": list(page["recipes"]), "groups": page["groups"]}
+        while page.get("next") is not None:
+            page = call("recipes", offset=page["next"])
+            export["recipes"] += page["recipes"]
+        return cls(export)
+
     def item_id(self, item) -> int:
         if isinstance(item, int):
             return item

@@ -5,7 +5,7 @@ and reason code. Macros act through player inputs only (protocol v3: movement, u
 bridge's abstract `craft` (the game's own recipe checks).
 
     env = TaskEnv("dev_01", obs=config["obs"], extra_args=planner_args(True, True, True) + ["-envhonest", "8"])
-    ctl = Controller(env, policy, Planner(env.bridge("recipes")["result"]))
+    ctl = Controller(env, policy, Planner(env.bridge("recipes")))
     ctl.run("Work Bench")   # -> {"success": bool, "calls": [...], "decisions": n}
 """
 
@@ -14,6 +14,7 @@ import time
 from dataclasses import dataclass, field
 
 from navigate.planner import Planner, Step
+from terraria_mcp.bridge import BridgeError  # navigate.task_env puts tools/ on the path
 
 REASONS = ("no path", "timed out", "died", "not in reach", "missing ingredient", "inventory full", "no known source",
            "undetected", "not placed")
@@ -48,7 +49,7 @@ class Controller:
     # ---------- state ----------
 
     def state(self) -> dict:
-        return self.env.bridge("state", bot=0)["result"]
+        return self.env.bridge("state", bot=0)
 
     def feet(self):
         s = self.state()
@@ -56,21 +57,21 @@ class Controller:
 
     def inventory(self) -> dict:
         inv = {}
-        for s in self.env.bridge("inventory", bot=0)["result"]["slots"]:
+        for s in self.env.bridge("inventory", bot=0)["slots"]:
             inv[s["item"]] = inv.get(s["item"], 0) + s["stack"]
         return inv
 
     def slot_of(self, item: int):
-        for s in self.env.bridge("inventory", bot=0)["result"]["slots"]:
+        for s in self.env.bridge("inventory", bot=0)["slots"]:
             if s["item"] == item:
                 return s["slot"]
         return None
 
     def tile(self, x, y) -> int:
-        return self.env.bridge("tile", x=x, y=y)["result"]["type"]
+        return self.env.bridge("tile", x=x, y=y)["type"]
 
     def landmarks(self, kind, n=5):
-        return self.env.bridge("landmarks", bot=0, kind=kind, n=n)["result"]["nearest"]
+        return self.env.bridge("landmarks", bot=0, kind=kind, n=n)["nearest"]
 
     def record(self, call: Call) -> Call:
         self.calls.append(call)
@@ -150,9 +151,10 @@ class Controller:
     def craft(self, step: Step) -> Call:
         before = self.inventory().get(step.item, 0)
         for k in range(step.count):
-            r = self.env.bridge("craft", bot=0, item=step.item)
-            if not r.get("ok", True) or "error" in r:
-                return self.record(Call("craft", step.name, False, "missing ingredient", 0, 1, {"error": r.get("error")}))
+            try:
+                self.env.bridge("craft", bot=0, item=step.item)
+            except BridgeError as e:  # the game's checks refused: missing ingredient or station
+                return self.record(Call("craft", step.name, False, "missing ingredient", 0, 1, {"error": str(e)}))
         after = self.inventory().get(step.item, 0)
         ok = after > before
         return self.record(Call("craft", f"{step.name} x{step.count}", ok, "" if ok else "undetected"))
