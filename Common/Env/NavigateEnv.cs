@@ -34,6 +34,10 @@ namespace FirstMod_Sp.Common.Env
     ///   the first one of it).
     /// Learner to server: per bot: horizontal u8 (0 left, 1 none, 2 right), vertical u8 (0 up, 1 none, 2 down),
     ///   jump u8 (0/1), has_next u8, next scenario 6 x i32 (read always, used when has_next = 1).
+    ///   Version 3 (task mode, -envtask only; docs/Controller Plan.md): after the four action bytes, use u8 (hold the
+    ///   selected item's use), slot u8 (hotbar 0-9 to select when the item is not in use; 255 = unchanged), two padding
+    ///   bytes, aim x i32 and aim y i32 (a world tile to aim at, the cursor recomputed every tick; -1 = none); then the
+    ///   scenario. Idle scenarios (target x = IdleTarget) have no target, win or timeout (macro time).
     /// When an episode ends the bot is moved to its queued next scenario in the same tick, so the learner must
     /// always keep one queued per bot.
     ///
@@ -45,9 +49,8 @@ namespace FirstMod_Sp.Common.Env
     public class NavigateEnv : ModSystem
     {
         public const uint Magic = 0x31564E54;  // "TNV1"
-        public const int Version = 2;
+        public static int Version => TaskMode ? 3 : 2;
         public const int ScenarioInts = 6;
-        public const int CommandBytes = 4 + ScenarioInts * 4;
         public const byte Done = 1, Win = 2, Died = 4, Timeout = 8, NewEpisode = 16, DeadEnd = 32;
         public const int FieldRadius = 130, MaxJumpTiles = 13, MaxAirGapTiles = 5, MaxSafeFallTiles = 25;
         public const int LoadoutNone = 0, LoadoutTsunami = 1;
@@ -129,6 +132,8 @@ namespace FirstMod_Sp.Common.Env
             public PathDistanceField Field;
             public PathDistanceField Honest;  // -envhonest: the observed route, from the tiles this bot has seen
             public int HonestAge, HonestDecisions, HonestDiffer;
+            public bool Use;                        // protocol v3 (task mode): hold use
+            public int AimX = -1, AimY = -1;        // protocol v3: the tile aimed at (-1 = none)
             public Planning.PhysicsField Physics;  // null without -envgraph (or no graph for this loadout)
             public float LastPhysics;
             public int Steps;
@@ -198,6 +203,13 @@ namespace FirstMod_Sp.Common.Env
                 bool fire = hook >= 1 && hook <= 8 && tickInDecision == 0 && Loadouts.Get(b.Current.Loadout).HookItem != 0;
                 data.ControlHook = fire;
                 data.AimDirection = fire ? new Vector2(PathDistanceField.HookDirX[hook - 1], PathDistanceField.HookDirY[hook - 1]) * 300f : Vector2.Zero;
+                if (TaskMode) {  // protocol v3: use the selected item at a tile, the cursor following the bot's movement
+                    data.ControlUseItem = b.Use;
+                    if (!fire && b.AimX >= 0) {
+                        Vector2 d = new Vector2(b.AimX * 16f + 8f, b.AimY * 16f + 8f) - Main.player[b.Slot].Center;
+                        data.AimDirection = d == Vector2.Zero ? new Vector2(0.01f, 0f) : d;  // zero means "no aim" to BotManagerSystem
+                    }
+                }
             }
         }
 
@@ -756,6 +768,15 @@ namespace FirstMod_Sp.Common.Env
                 b.Vertical = reader.ReadByte();
                 b.Jump = reader.ReadByte();
                 bool hasNext = reader.ReadByte() != 0;
+                if (Version >= 3) {
+                    b.Use = reader.ReadByte() != 0;
+                    byte slot = reader.ReadByte();
+                    reader.ReadUInt16();  // padding
+                    b.AimX = reader.ReadInt32();
+                    b.AimY = reader.ReadInt32();
+                    Player p = Main.player[b.Slot];
+                    if (slot <= 9 && p.itemAnimation == 0) p.selectedItem = slot;  // never mid-swing (controller review L2-5)
+                }
                 Scenario next = ReadScenario();
                 if (hasNext) b.Next = next;
             }
