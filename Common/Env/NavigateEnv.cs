@@ -103,6 +103,10 @@ namespace FirstMod_Sp.Common.Env
         /// map). Unseen tiles are air (passable, never ground or a hook anchor; a fall into them is unsafe) with no
         /// hazards. Reward, win test, time limit and dead-ends stay on the true field.</summary>
         public static readonly int HonestEvery = Program.LaunchParameters.TryGetValue("-envhonest", out string he) ? int.Parse(he) : 0;
+        /// <summary>-envtask: task mode (docs/Controller Plan.md): the world changes for real (WorldIntegrity.Restores off:
+        /// drops on, no tile restoring or item clearing; still never saved). The task-mode episode handling comes with
+        /// the single-bot task driver.</summary>
+        public static readonly bool TaskMode = Program.LaunchParameters.ContainsKey("-envtask");
         /// <summary>-envhonestlog PREFIX: with -envhonest, one JSON line per episode to PREFIX_world.jsonl: its scenario, the
         /// decisions, and those where the honest near waypoint differed from the true one (the plan's "routes where the
         /// waypoints differ").</summary>
@@ -628,6 +632,7 @@ namespace FirstMod_Sp.Common.Env
                 b.Next = null;
             }
             SendStep(done, flags, terminalDistance, terminalObs);
+            if (TaskMode) BridgeSystem.Pump();  // the controller's bridge commands (craft, inventory) answered between decisions
             long waitStart = System.Diagnostics.Stopwatch.GetTimestamp();
             ReadCommands();
             long end = System.Diagnostics.Stopwatch.GetTimestamp();

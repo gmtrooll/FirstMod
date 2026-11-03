@@ -190,7 +190,9 @@ namespace FirstMod_Sp.Common.Automation
             public int count;
         }
 
-        private static void Pump() {
+        /// <summary>Runs queued bridge commands on the game thread. Once per frame here; NavigateEnv also calls it before every
+        /// decision in task mode, since an env frame can run up to MaxTicksPerFrame ticks (controller review L2-2).</summary>
+        internal static void Pump() {
             int budget = 64;
             while (budget-- > 0 && BridgeServer.Pending.TryDequeue(out BridgeRequest request)) {
                 BridgeCommands.Dispatch(request);
