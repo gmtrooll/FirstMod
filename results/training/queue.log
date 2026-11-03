@@ -285,3 +285,30 @@
 11:06 air2: start air2_10m (from air2_10m_part1, judged against navigate_v7)
 11:13 air2: evaluations
 12:49 done air2: DO NOT PROMOTE air2_10m
+13:17 seeds: start (recipe of navigate_v8, seeds 21 22 23, 40M each, with and without waypoints)
+13:17 seeds: waiting (night window from 20:00, PAUSE or RAM)
+13:26 l2 worlds: generating 55 (Hooks install)
+13:48 l2 worlds: exit 0 (56 lines)
+14:00 e2 measure: e2m_h0 (400000 steps)
+14:04 e2 measure: e2m_h0 exit 0 (430080,2281.8)
+14:05 e2 measure: e2m_h4 (400000 steps)
+14:15 e2 measure: e2m_h4 exit 0 (430080,1044.0)
+14:15 e2 measure: e2m_h8 (400000 steps)
+14:23 e2 measure: e2m_h8 exit 0 (430080,1378.4)
+14:23 e2 measure: e2m_h16 (400000 steps)
+14:29 e2 measure: e2m_h16 exit 0 (430080,1608.8)
+14:30 e2 measure: done
+14:31 e2 diagnostic: navigate_v8 zero-shot on the honest field (N=16) and the true field, Hooks build
+14:32 e2 diagnostic: hk_honest16_big exit 0
+14:35 e2 diagnostic: hk_honest16_bend exit 0
+14:36 e2 diagnostic: hk_true_big exit 0
+14:37 e2 diagnostic: hk_true_bend exit 0
+14:37 e2 diagnostic: done
+14:37 e2 diagnostic: reference zero-shot of navigate_v8, honest N=8, 3 repeats, E2 install (sha 49f1cc6e)
+14:40 e2 diagnostic: e2ref_h8_big_r1 exit 0
+14:42 e2 diagnostic: e2ref_h8_bend_r1 exit 0
+14:45 e2 diagnostic: e2ref_h8_big_r2 exit 0
+14:47 e2 diagnostic: e2ref_h8_bend_r2 exit 0
+14:50 e2 diagnostic: e2ref_h8_big_r3 exit 0
+14:52 e2 diagnostic: e2ref_h8_bend_r3 exit 0
+14:52 e2 diagnostic: reference done

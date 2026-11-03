@@ -1,0 +1,19 @@
+{
+ "7880": {
+  "active": true,
+  "bots": 16,
+  "decisions": 1500,
+  "field_builds": 270,
+  "cached_fields": 270,
+  "honest_builds": 1158,
+  "ms_per_honest_build": 25.47,
+  "ms_per_decision": {
+   "fields": 4.091,
+   "honest": 19.666,
+   "observations": 17.078,
+   "send": 0.131,
+   "wait_for_learner": 138.648,
+   "total_in_env": 164.351
+  }
+ }
+}

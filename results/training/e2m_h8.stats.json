@@ -1,0 +1,36 @@
+{
+ "7878": {
+  "active": true,
+  "bots": 16,
+  "decisions": 1000,
+  "field_builds": 216,
+  "cached_fields": 216,
+  "honest_builds": 1336,
+  "ms_per_honest_build": 26.02,
+  "ms_per_decision": {
+   "fields": 5.298,
+   "honest": 34.756,
+   "observations": 31.302,
+   "send": 0.139,
+   "wait_for_learner": 168.23,
+   "total_in_env": 210.303
+  }
+ },
+ "7882": {
+  "active": true,
+  "bots": 16,
+  "decisions": 1500,
+  "field_builds": 266,
+  "cached_fields": 266,
+  "honest_builds": 1744,
+  "ms_per_honest_build": 25.96,
+  "ms_per_decision": {
+   "fields": 4.342,
+   "honest": 30.186,
+   "observations": 27.437,
+   "send": 0.131,
+   "wait_for_learner": 170.332,
+   "total_in_env": 206.979
+  }
+ }
+}
