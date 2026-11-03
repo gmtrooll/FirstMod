@@ -1,7 +1,7 @@
-# Oracle Plan (v2, Nov 3 2026, after five reviews)
+# Oracle Plan (v3, final, Nov 3 2026: two review rounds)
 
 Two questions a thesis examiner will ask about Navigate, and the experiments that answer them. Context: Navigate is
-frozen after `air2_10m` (direction review, Nov 3: the any-equipment rule is dropped, mounts later). Writing starts
+frozen after the `air2_10m` decision (direction review, Nov 3: the any-equipment rule is dropped, mounts later). Writing starts
 around March 2027. The next big block is the controller and short multi-step tasks (L2) with scripted pieces. Day
 work builds the controller; the oracle experiments run mostly at night (Mine has no environment yet, so nights are free).
 
@@ -52,16 +52,26 @@ Implementation (feasibility review):
   first: estimated 5-15 ms per build without hooks, tens of ms with hooks, 3-6 MB short-lived arrays.
 - Check honest routes with `render_map` before any evaluation.
 
-Design (methodology review):
-- A zero-shot run of navigate_v7 on the honest field is a diagnostic only (it mixes reliance on hidden information with
+Design (methodology review, rounds 1 and 2):
+- **The base model is the frozen Navigate**: the model the air2 decision leaves as best (air2_10m if promoted, else
+  navigate_v7), named with its checkpoint in the pre-registration. It is also the thesis headline model and, with
+  `init_from` removed, the from-scratch recipe below.
+- A zero-shot run of the base on the honest field is a diagnostic only (it mixes reliance on hidden information with
   out-of-distribution waypoints).
-- The decisive result is a matched pair of fine-tunes from navigate_v7, same steps, seed and sets: **honest arm** and
-  **true-field control**. Honest vs true is then judged on the paired scenarios.
-- Log the share of decisions where honest and true waypoints differ; report the gap on the scenarios where they
-  differ, not only overall (short routes are fully visible and dilute it).
-- "Honest costs nothing" needs an equivalence test: the 90% CI of the paired difference within ±2 points (margin fixed
-  now). Thresholds elsewhere from measured noise: ~0.5 points run to run on the 1,024 sets, 5-12 on gym flight sets
-  (Navigate Progress.md:359, 1029); chasm and flight sets get at least 3 evaluation repeats.
+- The decisive result: fine-tunes from the base, 10M steps each, **2 seeds per arm, the same seeds in both arms**:
+  **honest arm** (-envhonest) and **true-field control**. Primary comparison: honest arm on the honest field vs control
+  on the true field. Secondary: the honest arm on the true field; the base zero-shot on the honest field.
+- Equivalence ("honest costs nothing") only if the 90% CI of the mean per-seed paired difference is within ±2 points
+  AND the two control seeds differ by less than 2; otherwise "unresolved", with the gap reported. Judged on the pooled
+  main + bend + cavern sets, restricted to the scenarios where honest and true waypoints differ (the overall number
+  reported too); flight and chasm sets descriptive only, 3 evaluation repeats. Sampled actions primary, deterministic
+  secondary.
+- Log the share of decisions where honest and true waypoints differ.
+- Thresholds from measured noise: ~0.5 points run to run on the 1,024 sets, 5-12 on gym flight sets (Navigate
+  Progress.md:359, 1029). Paired scenarios capture evaluation noise, not training noise: hence 2 seeds per arm.
+- The rebuild rate N is fixed in the pre-registration after measuring build time and the honest arm's steps/s.
+- Action per outcome: within ±2 -> the honest fine-tune is the controller's Navigate; worse -> report the gap, and the
+  controller still uses the honest field (the deployed agent cannot use the true map).
 
 ### E1: scripted waypoint follower (day work ~3 days, in two stages)
 
@@ -85,13 +95,24 @@ Design (methodology review):
 
 ### Seeds and the waypoint's value (night compute)
 
-- navigate_v7's lineage (~80M steps over changing recipes) cannot be reproduced; every RL claim rests on one run.
-- From scratch with v7's final config: 3 seeds **with** waypoints and 3 **without** (no near, los or route hook
-  inputs; the reward still uses the true planner, so this measures the waypoint as an input). Fixed budget (20-40M,
-  set before launch), evaluated at 10/20(/40)M. Reported on bend, cavern, 60-120-tile and gear sets (the 1,024 set's
-  ceiling at ~97% squeezes the gap).
-- The 3 with-waypoint seeds are the RL population for E1 and E2 comparisons. Seed is the unit: per-seed paired
-  differences, IQM or mean with stratified bootstrap 95% CIs (Architecture and Plan.md:150).
+- The frozen model's lineage (~80M+ steps over changing recipes) cannot be reproduced; every RL claim rests on one run.
+- From scratch with the frozen model's final config: 3 seeds **with** waypoints and 3 **without**
+  (`waypoint=0,near=0,los=0`; `near` is a separate switch and would leak otherwise, NavigateEnv.cs UpdateWaypoint;
+  `hook=1,gear=1,water=1` and the GRU kept: `hook=1` carries no route information). The reward still uses the true
+  planner, so the result is labelled "the waypoint as an input, given route-shaped reward"; the hyperparameters were
+  tuned for the waypoint arm (a bias against the other). No compensating map input.
+- Fixed budget **40M** steps per seed (the from-scratch precedent: navigate_v6cand, 40M, Navigate Progress.md:856),
+  checkpoints at 10/20/40M; targeted sets (bend, cavern, 60-120-tile, gear) at 10 and 20M, the full scorecard at 40M
+  (the 1,024 set's ceiling at ~97% squeezes the gap). Seed numbers and the exact observation strings in the
+  pre-registration.
+- Roles: the frozen model is the system (headline numbers, E2's base); the with-waypoint seeds show the recipe's spread
+  (report where the frozen model falls relative to it: above means the long chain mattered); E1 is compared with both,
+  per seed. Seed is the unit: per-seed paired differences, IQM or mean with stratified bootstrap 95% CIs (Architecture
+  and Plan.md:150).
+- Cost (measured: 20M of training ~1.8 h; a full scorecard 2.3-2.8 h): 6 x 40M ~23 h of training plus ~18 h of
+  evaluations; E2 ~4 h of training plus 8-10 h of evaluations; ~55 h in all, about 6-7 nights. Nights Nov 3-30 have
+  ~250 h, so the seeds start as soon as the frozen model is decided, not on Nov 17. Cut order if short: the
+  optional E2 replication from the seeds first; never below 3 seeds per arm.
 
 ### Cheap diagnostics
 
@@ -118,10 +139,10 @@ the action for each outcome (this project's practice).
 
 | Week | Day | Night |
 | --- | --- | --- |
-| Nov 3-9 | controller skeleton (behaviour tree, subgoal success/failure with reasons); macros chop, pick up, craft; world memory v0 = persistent seen mask + landmark index + honest field (E2 code) | air2_10m; E2 build-time measurement and zero-shot diagnostic |
-| Nov 10-16 | E1 stage 1 (wired in as a Navigate = script switch); first L2 task "20 wood -> workbench" | honest and true-field fine-tunes (pre-registered) |
-| Nov 17-23 | "furnace + 10 copper bars"; L2 harness (RL vs script, true vs honest memory); E1 stage 2 (capped) | E1 full evaluations; from-scratch seeds with/without waypoint begin |
-| Nov 24- | Mine environment; one-page oracle results section, oracle work closed | remaining seeds, then Mine training |
+| Nov 3-9 | controller skeleton (behaviour tree, subgoal success/failure with reasons); macros chop, pick up, craft; world memory v0 = persistent seen mask + landmark index + honest field (E2 code) | air2_10m and the decision; pre-registration; seed pairs 1-3 (40M each); E2 build-time and steps/s measurement, zero-shot diagnostic |
+| Nov 10-16 | E1 stage 1 (wired in as a Navigate = script switch); first L2 task "20 wood -> workbench" | E2 fine-tunes (2 seeds per arm) and their evaluations; seed evaluations |
+| Nov 17-23 | "furnace + 10 copper bars"; L2 harness (RL vs script, true vs honest memory); E1 stage 2 (capped) | E1 full evaluations (true and honest fields, perturbed variant); E3 reduced; loadout-blind diagnostic |
+| Nov 24- | Mine environment; one-page oracle results section, oracle work closed | buffer, then Mine training |
 
 Caveat: world memory needs more than E2 (memory across subgoals, landmarks, inventory and chests); E1 stage 1 is
 what L2 surface tasks use, stage 2 is an L1 research baseline. On L2 tasks without gear a simple walker may match RL:
@@ -155,5 +176,23 @@ DETAIL (many): E1's 12 rules, state and tuning budget; equivalence margin ±2; n
 share; E3 dose list; cheap diagnostics; citations added; schedule.
 JUDGMENT (2): physics-replay upper bound deferred (framing wanted it, priorities cut it: deferred until E1 shows planning
 is competitive); E1 split in two stages (priorities) instead of 3 days up front.
-Status: not final under `.claude/skills/plan-review` (round 1 accepted CORE changes): round 2 with the methodology and
-priorities lenses on the two CORE changes, then freeze and pre-register.
+Status after round 1: not final (CORE changes) -> round 2.
+
+### v2 -> v3 (Nov 3 ~03:10, plan-review round 2: methodology and priorities lenses, scoped to the two CORE changes)
+Unchanged core: the two questions; E2 as matched fine-tunes; from-scratch seeds with and without waypoints.
+CORE (0).
+CORRECTION (4, all checked against the code and docs before accepting): the base model and the seed recipe named
+navigate_v7 although Navigate freezes after the air2 decision -> "the frozen Navigate" (L1-1); E2 contradicted
+itself (seeds as its population vs fine-tunes from v7: n = 1) and one fine-tune per arm cannot support a ±2 claim ->
+2 seeds per arm, same seeds across arms, equivalence also requiring the control seeds within 2 (L1-2, L4-3); a 20M
+budget is below the only from-scratch precedent (navigate_v6cand 40M, Navigate Progress.md:856, checked) -> 40M
+(L1-4); the no-waypoint arm leaked through `near` (a separate switch, ObservationConfig.cs:103, checked) and "route
+hook inputs" do not exist (`hook=1` writes range, pull, flying only, ObservationBuilder.cs:150-154, checked) ->
+`waypoint=0,near=0,los=0` (L1-5).
+DETAIL (5): the pre-registration list (L1-3); roles of the frozen model and the seeds (L1-7); exact observation
+strings (L4-4); measure the honest arm's steps/s before launch (L4-5); costs from queue.log (L4).
+JUDGMENT (3): no compensating map input for the no-waypoint arm, labelled instead (L1-6, accepted); start the seeds on
+the free nights from Nov 3 instead of Nov 17 (L4-1, accepted: ~250 night-hours vs ~55 needed); the no-waypoint arm is
+worth its cost (L4-6, kept).
+Status: **final** (round 2 accepted no CORE change). Frozen; the pre-registration (a dated commit) follows the air2
+decision, which fixes the base model.
