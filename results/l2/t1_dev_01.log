@@ -1,0 +1,7 @@
+plan for Work Bench x1: gather Wood x10 (tree) | craft Work Bench
+  goto   (2096,214)             ok (1 decisions, attempt 1)
+  chop   (2098,214)             ok (94 decisions, attempt 1)
+  gather Wood x10               ok (0 decisions, attempt 2)
+  craft  Work Bench x1          ok (0 decisions, attempt 1)
+  place  Work Bench             ok (8 decisions, attempt 1)
+dev_01 seed 1: success True (no failure, 104 decisions, 10.1 s)

@@ -5,6 +5,44 @@ Progress reports while the user is away or busy, newest first. Every report has 
 
 ---
 
+## Nov 3, 14:05
+
+**Status:** good progress. The 55 L2 worlds exist and are frozen; T1 and two of the three held-out goals work on the
+dev worlds after two controller fixes. **One question for you** (below): T1 as written barely uses Navigate.
+
+**Done since 13:40**
+- **Worlds:** the seed list was committed first (dev_01-05 = seeds 7001-7005, test_01-50 = 8001-8050, disjoint from
+  every earlier world), then the 55 worlds were generated (~24 s each), copied to worlds/l2 (Git LFS) and their
+  checksums written into Training/l2_worlds.json.
+- **T1 runner** `navigate.t1`: one JSON line per attempt (world, seed, arm, success, every call with its reason
+  code). Arms: `--movement rl|scripted` (the scripted arm is the E1 follower; it needed no new code) and
+  `--no-recovery`. It also runs the plan's held-out goals (`--goal`) and reports benches already in the world.
+- **Dev pilot** (5 dev worlds x 2 seeds x 2 arms): 8 of 10 per arm at first. dev_04 failed to place: small rock piles
+  (tile 185) sat by every cell. Fix: on a retry the bot steps away and looks again. dev_04 now passes.
+- **Held-out goals** (dev worlds, one seed): 3 Torches 5/5. The Wooden Table failed on 4/5: the walk to pick up the
+  wood leaves the bot ~9 tiles from its bench, outside crafting range (~4 tiles). Fix: walk back to the station before
+  crafting. Retested on 2 worlds: both pass. The Wooden Sword failed 4/5 for the same reason; its retest is in the
+  next pilot. Still open: on dev_05 some chops fail "not in reach" (the bot stands 2 tiles from a trunk and the tree
+  does not fall); goto and failed chops now log positions and tiles to find out why.
+
+**Running now:** E2 throughput measurement (4 short fine-tunes: true field, honest N = 4, 8, 16), ~25 min, guarded.
+It fixes the honest map's rebuild rate in the E2 pre-registration (draft in results/training/e2_prereg.md).
+
+**Next:** finish the E2 pre-registration and review it; the honest zero-shot diagnostic of navigate_v8; the full dev
+pilot again with both fixes (all goals, both arms, 2 seeds); the time budgets (3x the dev median). The seeds queue
+starts training at 20:00.
+
+**Needs you (one question, no rush; work continues meanwhile):**
+On all 5 dev worlds the nearest tree is a few tiles from the spawn point, so each goto takes 1-6 decisions. The RL
+and scripted movement arms gave **identical** runs, and so did the two seeds. With the spawn start fixed in the plan,
+T1 measures the macros and the controller, not Navigate.
+- **A (my recommendation):** add a pre-registered **far start** condition to T1: the bot starts at a surface point
+  60-120 path tiles from spawn (from the existing scenario generator), with an empty seen map. Then it has to travel
+  and explore, and RL vs scripted movement can differ. The spawn start stays as a second condition.
+- **B:** keep T1 as written; the movement comparison waits for T2 (December, underground, real travel).
+
+---
+
 ## Nov 3, 13:40
 
 **Status:** good day. **T1 works end to end** (smoke run), navigate_v8 is promoted and frozen, the seeds queue is
