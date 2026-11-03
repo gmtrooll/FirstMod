@@ -71,6 +71,10 @@ namespace FirstMod_Sp.Common.Automation
                 r.Reply(PlayerInfo(player));
             },
             ["give"] = Give,
+            ["recipes"] = Recipes,
+            ["inventory"] = Inventory,
+            ["select"] = Select,
+            ["craft"] = Craft,
             ["spawn_npc"] = SpawnNpc,
             ["set_time"] = r => {
                 if (r.Args["time"] != null) Main.time = r.Args.Value<double>("time");
@@ -395,6 +399,91 @@ namespace FirstMod_Sp.Common.Automation
                 return;
             }
             r.Fail("inventory is full");
+        }
+
+        // ---------- controller commands (docs/Controller Plan.md; facts: docs/Controller Facts.md) ----------
+
+        /// <summary>The recipe table (the planner's graph): result, ingredients (with the recipe groups that also accept
+        /// other items, e.g. any wood), stations. Optional `item`: only recipes making it.</summary>
+        private static void Recipes(BridgeRequest r) {
+            int only = r.Args["item"] != null ? ResolveId(r.Args["item"], ItemID.Search, "Item") : -1;
+            var list = new List<object>();
+            for (int i = 0; i < Recipe.numRecipes; i++) {
+                Recipe recipe = Main.recipe[i];
+                if (recipe.createItem.type == ItemID.None || recipe.Disabled || (only >= 0 && recipe.createItem.type != only)) continue;
+                list.Add(new {
+                    index = i, item = recipe.createItem.type, name = recipe.createItem.Name, stack = recipe.createItem.stack,
+                    ingredients = recipe.requiredItem.Select(x => new { item = x.type, name = x.Name, stack = x.stack }).ToList(),
+                    groups = recipe.acceptedGroups.ToList(),
+                    tiles = recipe.requiredTile.ToList(),
+                });
+            }
+            var groups = RecipeGroup.recipeGroups.ToDictionary(g => g.Key.ToString(), g => new { name = g.Value.GetText(), items = g.Value.ValidItems.ToList() });
+            r.Reply(new { count = list.Count, recipes = list, groups });
+        }
+
+        /// <summary>Every non-empty inventory slot (0-57: hotbar, main, coins, ammo) and the selected slot.</summary>
+        private static void Inventory(BridgeRequest r) {
+            Player player = Target(r);
+            var slots = new List<object>();
+            for (int slot = 0; slot < 58; slot++) {
+                Item item = player.inventory[slot];
+                if (!item.IsAir) slots.Add(new { slot, item = item.type, name = item.Name, stack = item.stack });
+            }
+            r.Reply(new { player = player.whoAmI, selected = player.selectedItem, slots });
+        }
+
+        /// <summary>Selects a hotbar slot (0-9); refused while the current item is being used (a swing would change items).</summary>
+        private static void Select(BridgeRequest r) {
+            Player player = Target(r);
+            int slot = Int(r, "slot", -1);
+            if (slot < 0 || slot > 9) { r.Fail("slot must be 0-9 (the hotbar)"); return; }
+            if (player.itemAnimation > 0) { r.Fail("the current item is in use"); return; }
+            player.selectedItem = slot;
+            r.Reply(new { player = player.whoAmI, selected = slot, item = player.inventory[slot].Name });
+        }
+
+        /// <summary>Crafts one recipe for the target as the game's crafting menu would: an abstract action under the game's
+        /// own checks. With the target as the local player, AdjTiles() (the stations within reach; refreshed by the game only
+        /// with the inventory open, Player.cs:24317) and Recipe.FindRecipes (stations, conditions, ingredients incl. recipe
+        /// groups); then Recipe.Create() (consumes from the local player's inventory, Recipe.cs:245) and the result into the
+        /// target's inventory (GetItem). `item`: the result to make (the first available recipe for it), or `index`.</summary>
+        private static void Craft(BridgeRequest r) {
+            Player player = Target(r);
+            int want = r.Args["item"] != null ? ResolveId(r.Args["item"], ItemID.Search, "Item") : -1;
+            int index = Int(r, "index", -1);
+            int me = Main.myPlayer;
+            Item guide = Main.guideItem;
+            try {
+                Main.myPlayer = player.whoAmI;
+                Main.guideItem = new Item();  // FindRecipes lists the guide's recipes instead when it holds an item
+                player.AdjTiles();
+                Recipe.FindRecipes();
+                Recipe chosen = null;
+                for (int k = 0; k < Main.numAvailableRecipes; k++) {
+                    Recipe recipe = Main.recipe[Main.availableRecipe[k]];
+                    if ((index >= 0 && Main.availableRecipe[k] == index) || (index < 0 && recipe.createItem.type == want)) {
+                        chosen = recipe;
+                        break;
+                    }
+                }
+                if (chosen == null) {
+                    var stations = new List<int>();
+                    for (int t = 0; t < player.adjTile.Length; t++) if (player.adjTile[t]) stations.Add(t);
+                    r.Fail($"not craftable now (missing ingredient or station); stations in reach: [{string.Join(",", stations)}]");
+                    return;
+                }
+                Item result = chosen.createItem.Clone();
+                chosen.Create();
+                Item left = player.GetItem(player.whoAmI, result, GetItemSettings.InventoryEntityToPlayerInventorySettings);
+                if (!left.IsAir)  // no room: dropped at the player, as the game does when the cursor cannot hold it
+                    player.QuickSpawnItem(new EntitySource_DebugCommand("craft"), left.type, left.stack);
+                r.Reply(new { player = player.whoAmI, crafted = result.Name, item = result.type, stack = result.stack, dropped = left.IsAir ? 0 : left.stack });
+            }
+            finally {
+                Main.myPlayer = me;
+                Main.guideItem = guide;
+            }
         }
 
         private static void SpawnNpc(BridgeRequest r) {
