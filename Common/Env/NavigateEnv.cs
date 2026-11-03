@@ -273,9 +273,11 @@ namespace FirstMod_Sp.Common.Env
             }
 
             // Navigate scenarios run without enemies (a scenario choice, not a fidelity switch): clear them once;
-            // the learner launches servers with npc_spawns off.
-            BenchIsolation.ClearWorld();
+            // the learner launches servers with npc_spawns off. Tasks keep the world's NPCs (enemies as the task's
+            // conditions say: docs/Controller Plan.md) and start from the game's new-character kit.
+            if (!TaskMode) BenchIsolation.ClearWorld();
             WorldIntegrity.Snapshot();
+            if (TaskMode) foreach (BotEnv b in bots) SetTaskKit(Main.player[b.Slot]);
             foreach (BotEnv b in bots) StartEpisode(b, b.Current);
 
             int obsBytes = ObservationBuilder.TotalBytes;
@@ -303,7 +305,77 @@ namespace FirstMod_Sp.Common.Env
 
         // ---------- episodes ----------
 
+        /// <summary>Task mode: a scenario with this target x is idle (no target, no win, no timeout: macro time).</summary>
+        public const int IdleTarget = -2;
+
+        /// <summary>The 1.4.4 new-character kit (UICharacterCreation.cs:1350-1355: Copper Shortsword, Pickaxe, Axe), in place
+        /// of the training bots' Iron Broadsword, Iron Pickaxe, Grappling Hook (inventory 4 and the hook slot) and Tsunami in
+        /// a Bottle (BotManagerSystem.SpawnBot).</summary>
+        private static void SetTaskKit(Player p) {
+            p.RemoveAllGrapplingHooks();
+            foreach (Item item in p.inventory) item.TurnToAir();
+            foreach (Item item in p.armor) item.TurnToAir();
+            foreach (Item item in p.miscEquips) item.TurnToAir();
+            p.inventory[0].SetDefaults(ItemID.CopperShortsword);
+            p.inventory[1].SetDefaults(ItemID.CopperPickaxe);
+            p.inventory[2].SetDefaults(ItemID.CopperAxe);
+            p.selectedItem = 0;
+        }
+
+        /// <summary>Task mode (-envtask): a new "episode" is the controller's next call on the same running task. The bot
+        /// keeps its life, breath, inventory, equipment and seen tiles; StartX = -1 keeps it where it is; a target makes it a
+        /// goto (fields rebuilt: the world changes during a task), IdleTarget makes it idle. A dead bot respawns as the game
+        /// would (at the spawn point).</summary>
+        private static void StartTaskEpisode(BotEnv b, Scenario s) {
+            Player p = Main.player[b.Slot];
+            if (p.dead) {
+                p.dead = false;
+                p.Spawn(PlayerSpawnContext.ReviveFromDeath);
+            }
+            if (s.StartX >= 0) {
+                p.position = new Vector2(s.StartX * 16 + 8 - p.width / 2f, (s.StartY + 1) * 16 - p.height);
+                p.velocity = Vector2.Zero;
+                p.fallStart = p.fallStart2 = (int)(p.position.Y / 16f);
+            }
+            var op = p.GetModPlayer<ObservationPlayer>();
+            op.Waypoint = null;
+            op.NearWaypoint = null;
+            op.BlockedDecisions = 0;
+            op.CoarseCache = null;
+            op.GearFeatures = Loadouts.Get(s.Loadout).Features;
+            op.HookRangeTiles = Loadouts.Get(s.Loadout).HookRangeTiles;
+            op.HookPull = Loadouts.Get(s.Loadout).HookPull;
+            b.Current = s;
+            b.Trajectory.Clear();
+            b.Honest = null;
+            b.HonestDecisions = b.HonestDiffer = 0;
+            b.Physics = null;
+            if (s.TargetX >= 0) {
+                fields.Clear();  // the cache is keyed by target and loadout, not by terrain (controller review L2-6)
+                op.Target = new Vector2((s.TargetX + 0.5f) * 16f, (s.TargetY - 0.3f) * 16f);
+                b.Field = GetLoadoutField(s.TargetX, s.TargetY, s.Loadout);
+                if (HonestEvery > 0) {
+                    ObservationBuilder.RecordSeen = true;
+                    if (op.SeenBits == null) ObservationBuilder.SeedSeen(p);
+                    BuildHonest(b);
+                }
+            }
+            else {  // idle
+                op.Target = null;
+                b.Field = null;
+            }
+            b.Steps = 0;
+            b.DeadEndSteps = 0;
+            b.Horizontal = 1;
+            b.Vertical = 1;
+            b.Jump = 0;
+        }
+
         private static void StartEpisode(BotEnv b, Scenario s) {
+            if (TaskMode) {
+                StartTaskEpisode(b, s);
+                return;
+            }
             Player p = Main.player[b.Slot];
             if (p.dead) {
                 p.dead = false;
@@ -482,6 +554,7 @@ namespace FirstMod_Sp.Common.Env
         /// <summary>Progress distance sent to the learner: the physics route distance from the bot's standing spot,
         /// held at its last value while the bot is in the air or off the graph; the grid distance without a graph.</summary>
         private static float RewardDistance(BotEnv b) {
+            if (b.Field == null) return 0f;  // task mode idle: no target
             if (b.Physics == null) return PathDistance(b);
             Player p = Main.player[b.Slot];
             if (p.velocity.Y == 0f) {
@@ -546,6 +619,10 @@ namespace FirstMod_Sp.Common.Env
             var op = p.GetModPlayer<ObservationPlayer>();
             if (b.Honest != null && ++b.HonestAge >= HonestEvery && op.NewlySeen > 0) BuildHonest(b);
             PathDistanceField route = b.Honest ?? b.Field;
+            if (route == null) {  // task mode idle: no target, no waypoints
+                op.Waypoint = op.NearWaypoint = null;
+                return;
+            }
             int tx = (int)(p.Center.X / 16f), ty = (int)((p.Bottom.Y - 1f) / 16f);
             op.Waypoint = !ObservationConfig.Waypoint ? null
                 : ObservationConfig.WaypointLos ? WaypointInSight(b, route, p, tx, ty)
@@ -580,7 +657,7 @@ namespace FirstMod_Sp.Common.Env
             for (int i = 0; i < n; i++) {
                 BotEnv b = bots[i];
                 b.Steps++;
-                if (b.Current.TargetX < 0) UpdateFollowTarget(b);
+                if (b.Current.TargetX < 0 && !TaskMode) UpdateFollowTarget(b);
                 Player p = Main.player[b.Slot];
                 bool faulted = BotManagerSystem.Faulted.Remove(b.Slot) || !InsideWorld(p);
                 if (faulted) {
@@ -595,7 +672,7 @@ namespace FirstMod_Sp.Common.Env
                 }
                 WorldIntegrity.MarkAround(p);
                 if (RecordPath != null) b.Trajectory.Add(new[] { (int)(p.Center.X / 16f), (int)((p.Bottom.Y - 1f) / 16f) });
-                float dist = PathDistance(b);
+                float dist = b.Field != null ? PathDistance(b) : float.MaxValue;  // idle (task mode): never a win
                 b.DeadEndSteps = DeadEndDecisions > 0 && InDeadEnd(b) ? b.DeadEndSteps + 1 : 0;
                 byte f = 0;
                 if (p.dead || faulted) f |= Died;
@@ -607,7 +684,7 @@ namespace FirstMod_Sp.Common.Env
                 else if ((f & Died) != 0) b.Deaths++;
                 else b.Timeouts++;
                 b.LastResult = (f & Win) != 0 ? "reached" : (f & Died) != 0 ? "died" : (f & DeadEnd) != 0 ? "dead end" : "timed out";
-                if (RecordPath != null && (f & Win) == 0) Record(b, b.LastResult);
+                if (RecordPath != null && (f & Win) == 0 && b.Field != null) Record(b, b.LastResult);
                 if (b.Honest != null && HonestLogPath != null) LogHonest(b);
                 done[i] = true;
                 flags[i] = (byte)(f | Done | NewEpisode);
