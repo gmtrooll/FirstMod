@@ -54,7 +54,8 @@ def main():
     p.add_argument("--obs-set", default="", help="observation changes, e.g. waypoint=0,near=0,los=0")
     a = p.parse_args()
     config = json.loads((RESULTS / a.run / "config.json").read_text())
-    sys.stdout.write("\n".join(train_args(config, a.seed, a.obs_set)) + "\n")
+    # bytes with LF only: Windows text mode writes CRLF to a pipe, and bash's mapfile keeps the CR in every argument
+    sys.stdout.buffer.write(("\n".join(train_args(config, a.seed, a.obs_set)) + "\n").encode())
 
 
 if __name__ == "__main__":

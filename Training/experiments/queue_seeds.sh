@@ -81,14 +81,14 @@ full() {  # run: the air2 scorecard on model.pt, tags f_*
     done
 }
 
-grep -q "Frozen Navigate\*\*: $FROZEN," $OUT/oracle_prereg.md || { log "seeds: the pre-registration does not name $FROZEN as the frozen Navigate"; exit 1; }
+grep -q "Frozen Navigate\*\*: $FROZEN[ ,]" $OUT/oracle_prereg.md || { log "seeds: the pre-registration does not name $FROZEN as the frozen Navigate"; exit 1; }
 until grep -q "^[0-9:]* done air2" $OUT/queue.log; do sleep 60; done  # same ports as queue_air2.sh
 pinned
 log "seeds: start (recipe of $FROZEN, seeds $SEEDS, 40M each, with and without waypoints)"
 train_arm() {  # run seed change: train (two attempts) unless already trained; 0 = trained
     local run=$1 s=$2 change=$3 try
     [ -f $OUT/$run/.trained ] && { log "seeds: $run already trained"; return 0; }
-    mapfile -t A < <("$PY" -m navigate.recipe $FROZEN --seed $s --obs-set "$change")
+    mapfile -t A < <("$PY" -m navigate.recipe $FROZEN --seed $s --obs-set "$change" | tr -d '\r')  # review: CRs from Windows pipes
     [ ${#A[@]} -gt 10 ] || { log "seeds: recipe of $FROZEN failed"; exit 1; }
     for try in 1 2; do
         pause
@@ -112,6 +112,7 @@ while [ $i -lt ${#LIST[@]} ]; do
     train_arm seed${s}_wp $s "" || ok=0
     [ $ok = 1 ] && { train_arm seed${s}_nowp $s waypoint=0,near=0,los=0 || ok=0; }
     if [ $ok = 0 ]; then
+        [ $SPARE -gt 25 ] && { log "seeds: seed $s failed twice and both spares (24, 25) are used: stopping"; exit 1; }
         log "seeds: seed $s failed twice: replaced by seed $SPARE (prereg)"
         LIST+=($SPARE)
         SPARE=$((SPARE + 1))
