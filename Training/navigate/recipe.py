@@ -1,6 +1,6 @@
 """A run's recipe as navigate.train arguments, from its config.json: to retrain a model's final recipe from scratch
 (docs/Oracle Plan.md: the from-scratch seeds), with only the seed and observation switches changed. Prints one argument
-per line, without --run, --steps, --init-from and --port (the queue's guarded_train adds those).
+per line, without --run, --steps, --steps-done, --init-from and --port (the queue's guarded_train adds those).
 
     mapfile -t A < <(python -m navigate.recipe air2_10m --seed 21 --obs-set waypoint=0,near=0,los=0)
     guarded_train seed21_nowp 40000000 "" "${A[@]}" --port 5694
@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 RESULTS = Path(__file__).resolve().parents[2] / "results" / "training"
-LEFT_OUT = ("run", "steps", "init_from", "port")
+LEFT_OUT = ("run", "steps", "steps_done", "init_from", "port")
 
 
 def set_obs(obs: str, changes: str) -> str:
