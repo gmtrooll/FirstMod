@@ -43,3 +43,11 @@ assert stopped it before anything was written); redone with the Edit tool.
 
 Status: final (round 2 accepted no CORE; the corrections are mechanical and touch no arm, seed or outcome; at most 2
 rounds). Frozen. Launch after the air2 decision, the merge into main, and the pre-registration commit.
+
+## Deviation 1 (Nov 3 ~03:20): night window
+
+Why: the controller plan's priorities review (L4-2) found that a ~35 h seeds queue run straight blocks every in-game
+controller test and the user's day. Change: `night()` before each training run (start 20:00-05:59, so a ~4 h run ends
+by ~10:00) and each evaluation or chasm run (start 20:00-08:59); `NIGHT=0` turns it off. Operational only: no arm,
+seed, set, outcome or threshold changes. `bash -n`, LF, and the hour parsing (`10#` for 08/09) checked. To be reviewed
+with the merge into main (one queue-mode round on the diff).

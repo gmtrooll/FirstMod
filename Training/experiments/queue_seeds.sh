@@ -19,6 +19,18 @@ SEEDS=${SEEDS:-21 22 23}
 STEPS=40000000
 wait_ram() { until [ "$(awk '/MemFree/ {print $2}' /proc/meminfo)" -gt ${1:-2500000} ]; do sleep 30; done; }
 pause() { while [ -f $OUT/PAUSE ]; do sleep 60; done; }
+# night window (controller plan review L4-2): the day stays free for the user and for in-game controller tests. A
+# training run (~4 h) starts only from 20:00 to 05:59, so it ends by ~10:00; an evaluation (minutes) only from 20:00
+# to 08:59. NIGHT=0 turns the window off.
+night() {  # last-start hour (exclusive)
+    local until=$1 h
+    [ "${NIGHT:-1}" = 0 ] && return 0
+    while :; do
+        h=$((10#$(date +%H)))
+        { [ $h -ge 20 ] || [ $h -lt $until ]; } && return 0
+        sleep 300
+    done
+}
 # the build every reference result came from (queue_air2.sh's pin): checked before each training run and each arm's
 # evaluations (E2 C# work goes on meanwhile and must build elsewhere)
 BUILD="C:/Users/User/Documents/My Games/Terraria/tModLoader-Train/Mods/FirstMod_Sp.tmod"
@@ -34,6 +46,7 @@ ev() {  # run checkpoint tag args...; a failed run is retried once; a tag with r
     local r=$1 ck=$2 tag=$3 try; shift 3
     [ -f $OUT/$r/eval_$tag.json ] && return 0
     for try in 1 2; do
+        night 9
         pause
         wait_ram
         guarded $OUT/${r}_seed.log "$PY" -m navigate.evaluate --run $r --checkpoint $ck --tag $tag --planner-body --port 5784 "$@" \
@@ -56,6 +69,7 @@ full() {  # run: the air2 scorecard on model.pt, tags f_*
     for x in "" _r2 _r3 _r4; do
         [ -f $OUT/$r/chasm_f16$x.json ] && continue
         for try in 1 2; do
+            night 9
             pause
             wait_ram
             guarded $OUT/${r}_chasm$x.log "$PY" -m navigate.chasm --run $r --planner-gear --planner-safe-ground --planner-body \
@@ -91,6 +105,7 @@ train_arm() {  # run seed change: train (two attempts) unless already trained; 0
     mapfile -t A < <("$PY" -m navigate.recipe $FROZEN --seed $s --obs-set "$change" | tr -d '\r')  # review: CRs from Windows pipes
     [ ${#A[@]} -gt 10 ] || { log "seeds: recipe of $FROZEN failed"; exit 1; }
     for try in 1 2; do
+        night 6
         pause
         pinned
         wait_ram 6000000
