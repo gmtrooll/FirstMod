@@ -171,18 +171,22 @@ class Controller:
             return self.record(Call("place", step.name, False, "not in reach", 0, attempt, {"why": f"item in slot {slot}, not the hotbar"}))
         tile = PLACED_TILE[step.item]
         width = PLACED_WIDTH[step.item]
+        if attempt > 1:  # recovery: no valid cell where the bot stood; walk a few tiles (alternating sides) and look again
+            self.idle(8, h=2 if attempt % 2 == 0 else 0, jump=0)
         for _ in range(30):  # the feet row is only right on the ground
             if self.state()["on_ground"]:
                 break
             self.idle(1)
         fx, fy = self.feet()
         # a cell whose columns all have solid ground below and nothing but cuttable plants in the way (FS: TileObjectData)
-        tried = 0
+        tried, skipped = 0, {}
         for dx in (1, 2, -2, -3, 3, -4, 4):
             x = fx + dx
             cols = [self.env.bridge("tile", x=x + k, y=fy) for k in range(width)]
             under = [self.env.bridge("tile", x=x + k, y=fy + 1) for k in range(width)]
             if not all(u["solid"] for u in under) or any(c["has"] and not c["cut"] for c in cols):
+                skipped[dx] = {"under": [u["type"] if u["has"] else -1 for u in under],
+                               "in_way": [c["type"] for c in cols if c["has"] and not c["cut"]]}
                 continue
             tried += 1
             self.idle(6, use=1, slot=slot, aim=(x + PLACED_ORIGIN[step.item], fy))  # the furnace aims at its bottom middle
@@ -191,7 +195,8 @@ class Controller:
                 self.placed.add(tile)
                 return self.record(Call("place", step.name, True, "", 8 * tried, attempt, {"at": (x, fy)}))
         reason = "not placed" if tried else "not in reach"  # no valid cell within reach of where the bot stands
-        return self.record(Call("place", step.name, False, reason, 8 * tried, attempt, {"cells_tried": tried}))
+        return self.record(Call("place", step.name, False, reason, 8 * tried, attempt,
+                                {"cells_tried": tried, "feet": (fx, fy), "skipped": skipped}))
 
     # ---------- the task ----------
 
@@ -208,7 +213,8 @@ class Controller:
             if not c.ok:
                 if not self.recovery:
                     break
-                c = {"gather": self.gather, "craft": self.craft, "place": self.place}[step.kind](step)  # one retry
+                c = (self.place(step, attempt=2) if step.kind == "place"  # one retry
+                     else {"gather": self.gather, "craft": self.craft}[step.kind](step))
                 if not c.ok:
                     break
         success = self.inventory().get(self.planner.item_id(goal), 0) >= n or PLACED_TILE.get(self.planner.item_id(goal)) in self.placed
