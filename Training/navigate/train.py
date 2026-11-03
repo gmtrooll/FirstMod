@@ -147,6 +147,7 @@ def main():
     p.add_argument("--loadouts", default="tsunami", help="equipment variants, comma-separated: tsunami, none, or names from Training/loadouts.json")
     p.add_argument("--target-kl", type=float, default=0.0, help="stop an update early when the policy moves too far (0 = off)")
     p.add_argument("--physics-reward", action="store_true", help="progress reward from the physics movement graphs (option C)")
+    p.add_argument("--honest", type=int, default=0, help="observed waypoints from a route field of the tiles each bot has seen, rebuilt at most every N decisions (-envhonest N; docs/Oracle Plan.md E2); 0 = the true map")
     p.add_argument("--port", type=int, default=5600)
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--checkpoint-every", type=int, default=50, help="iterations")
@@ -170,7 +171,8 @@ def main():
                          loadouts=args.loadouts.split(","), height=args.height, gap=args.gap, category_gear=args.category_gear,
                          loadout_weights={k: float(v) for k, v in (w.split(":") for w in args.loadout_weights.split(",") if w)} or None,
                          extra_args=planner_args(args.planner_gear, args.planner_safe_ground, args.planner_body, args.planner_lift)
-                         + (["-envdeadend", str(args.dead_end)] if args.dead_end else []),
+                         + (["-envdeadend", str(args.dead_end)] if args.dead_end else [])
+                         + (["-envhonest", str(args.honest)] if args.honest else []),
                          graph_dir=str(Path(__file__).resolve().parents[1] / "movegraphs") if args.physics_reward else None)
     log = ProgressLog(run_dir, env)
     try:

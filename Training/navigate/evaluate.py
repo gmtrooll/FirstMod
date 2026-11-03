@@ -159,6 +159,7 @@ def main():
                    "also when the run trained without it")
     p.add_argument("--planner-lift", action="store_true", help="rising flight crosses wide gaps from higher up (-plannerlift), "
                    "also for runs trained without it")
+    p.add_argument("--honest", type=int, default=0, help="observed waypoints from a route field of the tiles each bot has seen, rebuilt at most every N decisions (-envhonest N; docs/Oracle Plan.md E2); 0 = the true map")
     p.add_argument("--record", action="store_true", help="servers write failed episodes (path + planned route) to failures_<world>.jsonl")
     args = p.parse_args()
 
@@ -181,6 +182,8 @@ def main():
             old.unlink()
         extra = ["-envrecord", str(run_dir / "failures")]
     extra += run_planner_args(config, args.planner_gear, args.planner_safe_ground, args.planner_body, args.planner_lift)
+    if args.honest:
+        extra += ["-envhonest", str(args.honest)]
     env = NavigateVecEnv(args.worlds, bots_per_server=args.bots, port=args.port, obs=obs_spec,
                          curriculum=Curriculum(fixed=True), fixed_scenarios=lists, extra_args=extra,
                          frame_skip=config.get("frame_skip", 4), loadouts=[args.loadout])
