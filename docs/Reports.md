@@ -5,6 +5,41 @@ Progress reports while the user is away or busy, newest first. Every report has 
 
 ---
 
+## Nov 3, 13:40
+
+**Status:** good day. **T1 works end to end** (smoke run), navigate_v8 is promoted and frozen, the seeds queue is
+launched and waits for 20:00. Nothing needs you.
+
+**Done since 12:10**
+- **air2 decision:** the rule said DO NOT PROMOTE (carpet chasm 0.676 vs 0.85; every other bar passed, many by a lot).
+  Results review: the computation and the runs are sound. Diagnostic: the pre-power-cut checkpoint is even worse on
+  carpet (0.585), so the drop is the recipe, not the resume. **Your override:** air2_10m is now **navigate_v8**, the
+  frozen Navigate (costs stated with it: carpet chasm 0.676, hook + carpet routes 73.8 vs 89.8). Your principle is saved
+  for future rules: an overall judgement with a floor for catastrophic regressions, not every bar a veto.
+- **Bot item use, first test in the game:** chop (an 8-tile tree fell), pickup (13 Wood), craft (10 Wood -> Work Bench).
+  Placing first failed: the spawn point was among trees and the "ground" under the tried cells was tree trunks and grass
+  plants. Fixed: the place macro waits for the ground and picks a cell with solid ground under both columns.
+- **T1 end to end** (train_01, smoke, not an evaluation): plan "gather 10 Wood -> craft Work Bench" from the game's
+  2,945 exported recipes; the controller walked to the nearest seen tree, chopped it (94 decisions), crafted and placed
+  the bench, every call checked. Fixes found on the way: the recipe export was cut at 2,000 items (now paged), the first
+  bridge call waited forever (the server now answers bridge calls while it waits), a fix left uncommitted in the
+  worktree before the merge (ported; the worktree is retired, all work is in main now).
+- **Merged** branch `oracle` into main; 330 tests pass.
+- **Seeds queue** (3 + 3 from-scratch seeds of navigate_v8's recipe, with and without waypoints, 40M each): review
+  round 3 (one correction: the build pin is now checked right before every launch); launched detached at 13:17; it
+  trains only from 20:00 to ~10:00, so your days stay free. To hold it: create an empty file `PAUSE` in
+  results/training.
+
+**Running now:** nothing heavy (the seeds queue is waiting for 20:00).
+
+**Next (today, daytime):** generate the dev (5) and test (50) worlds and register their seeds; check the honest map in
+the game (routes, build time) and run the honest zero-shot diagnostic; T1 on the dev worlds; the scripted-movement arm
+(E1) as goto.
+
+**Needs you:** nothing. If you'd rather freeze air_10m instead of air2_10m, say so before 20:00.
+
+---
+
 ## Nov 3, 12:10
 
 **Status:** on track. The `air2_10m` evaluations are at 63 of ~106 sets (healthy, last write 12:06); done around
