@@ -721,7 +721,15 @@ namespace FirstMod_Sp.Common.Env
                 b.Next = null;
             }
             SendStep(done, flags, terminalDistance, terminalObs);
-            if (TaskMode) BridgeSystem.Pump();  // the controller's bridge commands (craft, inventory) answered between decisions
+            // Task mode: the controller's bridge commands (craft, inventory, ...) are answered between decisions, also while
+            // the server waits for the next command (a call made after the step arrived would otherwise wait a decision).
+            if (TaskMode) {
+                BridgeSystem.Pump();
+                while (client.Available < 1 && client.Connected) {
+                    System.Threading.Thread.Sleep(1);
+                    BridgeSystem.Pump();
+                }
+            }
             long waitStart = System.Diagnostics.Stopwatch.GetTimestamp();
             ReadCommands();
             long end = System.Diagnostics.Stopwatch.GetTimestamp();
