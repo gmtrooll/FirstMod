@@ -103,6 +103,11 @@ namespace FirstMod_Sp.Common.Env
         /// map). Unseen tiles are air (passable, never ground or a hook anchor; a fall into them is unsafe) with no
         /// hazards. Reward, win test, time limit and dead-ends stay on the true field.</summary>
         public static readonly int HonestEvery = Program.LaunchParameters.TryGetValue("-envhonest", out string he) ? int.Parse(he) : 0;
+        /// <summary>-envhonestlog PREFIX: with -envhonest, one JSON line per episode to PREFIX_world.jsonl: its scenario, the
+        /// decisions, and those where the honest near waypoint differed from the true one (the plan's "routes where the
+        /// waypoints differ").</summary>
+        public static readonly string HonestLogPath = Program.LaunchParameters.TryGetValue("-envhonestlog", out string hl) ? hl : null;
+        private static StreamWriter honestWriter;
         private static readonly Dictionary<int, Planning.MoveGraph> graphs = new Dictionary<int, Planning.MoveGraph>();
         private static readonly Dictionary<long, Planning.PhysicsField> physicsFields = new Dictionary<long, Planning.PhysicsField>();
         private static StreamWriter recordWriter;
@@ -119,7 +124,7 @@ namespace FirstMod_Sp.Common.Env
             public Scenario Current, Next;
             public PathDistanceField Field;
             public PathDistanceField Honest;  // -envhonest: the observed route, from the tiles this bot has seen
-            public int HonestAge;
+            public int HonestAge, HonestDecisions, HonestDiffer;
             public Planning.PhysicsField Physics;  // null without -envgraph (or no graph for this loadout)
             public float LastPhysics;
             public int Steps;
@@ -330,6 +335,7 @@ namespace FirstMod_Sp.Common.Env
                 op.Target = new Vector2((s.TargetX + 0.5f) * 16f, (s.TargetY - 0.3f) * 16f);
                 b.Field = GetLoadoutField(s.TargetX, s.TargetY, s.Loadout);
                 b.Honest = null;
+                b.HonestDecisions = b.HonestDiffer = 0;
                 if (HonestEvery > 0) {
                     ObservationBuilder.RecordSeen = true;
                     ObservationBuilder.SeedSeen(p);  // the start view, as the first observation sees it
@@ -542,6 +548,20 @@ namespace FirstMod_Sp.Common.Env
                 : route.Waypoint(tx, ty, WaypointSteps, out int wx, out int wy) ? RoutePoint(wx, wy) : null;
             op.NearWaypoint = ObservationConfig.NearWaypoint && route.Waypoint(tx, ty, NearWaypointSteps, out int nx, out int ny)
                 ? new Vector2((nx + 0.5f) * 16f, (ny - 0.3f) * 16f) : null;
+            if (b.Honest != null) {  // how often the honest route points elsewhere than the true one (near waypoint)
+                bool h = b.Honest.Waypoint(tx, ty, NearWaypointSteps, out int hx, out int hy);
+                bool t = b.Field.Waypoint(tx, ty, NearWaypointSteps, out int qx, out int qy);
+                b.HonestDecisions++;
+                if (h != t || hx != qx || hy != qy) b.HonestDiffer++;
+            }
+        }
+
+        private static void LogHonest(BotEnv b) {
+            honestWriter ??= new StreamWriter($"{HonestLogPath}_{Main.worldName}.jsonl", append: true) { AutoFlush = true };
+            honestWriter.WriteLine(JsonConvert.SerializeObject(new {
+                start = new[] { b.Current.StartX, b.Current.StartY }, target = new[] { b.Current.TargetX, b.Current.TargetY },
+                loadout = b.Current.Loadout, result = b.LastResult, decisions = b.HonestDecisions, differ = b.HonestDiffer,
+            }));
         }
 
         private static void Decide() {
@@ -584,6 +604,7 @@ namespace FirstMod_Sp.Common.Env
                 else b.Timeouts++;
                 b.LastResult = (f & Win) != 0 ? "reached" : (f & Died) != 0 ? "died" : (f & DeadEnd) != 0 ? "dead end" : "timed out";
                 if (RecordPath != null && (f & Win) == 0) Record(b, b.LastResult);
+                if (b.Honest != null && HonestLogPath != null) LogHonest(b);
                 done[i] = true;
                 flags[i] = (byte)(f | Done | NewEpisode);
                 terminalDistance[i] = RewardDistance(b);

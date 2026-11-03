@@ -182,8 +182,11 @@ def main():
             old.unlink()
         extra = ["-envrecord", str(run_dir / "failures")]
     extra += run_planner_args(config, args.planner_gear, args.planner_safe_ground, args.planner_body, args.planner_lift)
-    if args.honest:
-        extra += ["-envhonest", str(args.honest)]
+    if args.honest:  # per-episode log of how often the honest waypoint differed: honest_<tag>_<world>.jsonl
+        run_dir.mkdir(parents=True, exist_ok=True)
+        for old in run_dir.glob(f"honest_{args.tag or 'eval'}_*.jsonl"):
+            old.unlink()
+        extra += ["-envhonest", str(args.honest), "-envhonestlog", str(run_dir / f"honest_{args.tag or 'eval'}")]
     env = NavigateVecEnv(args.worlds, bots_per_server=args.bots, port=args.port, obs=obs_spec,
                          curriculum=Curriculum(fixed=True), fixed_scenarios=lists, extra_args=extra,
                          frame_skip=config.get("frame_skip", 4), loadouts=[args.loadout])
