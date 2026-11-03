@@ -1,6 +1,6 @@
-# E2 pre-registration: honest-map fine-tunes (docs/Oracle Plan.md v3, E2), v2
+# E2 pre-registration: honest-map fine-tunes (docs/Oracle Plan.md v3, E2), v3
 
-Nov 3 2026, after one queue-mode review round (plan-review skill; changelog at the end). Not final until the seed
+Nov 3 2026, after two queue-mode review rounds (plan-review skill; changelog at the end). Not final until the seed
 question below is answered, and committed as final before any E2 fine-tune starts. Changes after the final commit are
 recorded below as deviations, with the date and the reason.
 
@@ -33,9 +33,9 @@ engineering, not done now.
 ## Build (pinned, L1-6)
 
 The install `tModLoader-E2` (a copy of tModLoader-Hooks made Nov 3 14:37, the dev and test worlds removed): its
-`BuildStage/Mods/FirstMod_Sp.tmod` has sha256 `49f1cc6ea457a7b9a8850e789e8abc4d6fa6cefb95349c8941dab10423d06f41`
+`Mods/FirstMod_Sp.tmod` (the file the servers load) and its `BuildStage/Mods/FirstMod_Sp.tmod` have sha256 `49f1cc6ea457a7b9a8850e789e8abc4d6fa6cefb95349c8941dab10423d06f41`
 (built 13:18, the build of the diagnostic). Every E2 run and evaluation uses `TML_TRAIN_SAVE_DIR=...\tModLoader-E2`;
-the queue checks the hash before every run and evaluation. No builds into it. Same-build check: on the true field the
+the queue checks the hash of both files before every run and evaluation. No builds into it. Same-build check: on the true field the
 Hooks build gives the base 96.5 (main) and 95.5 (bend) against 96.8 and 96.0 on the pinned Train build (eval_air_big,
 eval_air_bend), within the ~0.5-point run-to-run spread.
 
@@ -55,7 +55,9 @@ The primary outcome is restricted to routes where the honest field changes the w
 for every arm and seed, it comes from the base, not from the arms: the base's zero-shot on the honest field at N = 8,
 3 repeats on the E2 build (tags `e2ref_h8_big_r1..r3`, `e2ref_h8_bend_r1..r3`; their honest logs
 `honest_e2ref_h8_*_eval_0*.jsonl`). A route key (world, start, target, loadout) is in the subset if its log shows
-differ > 0 in at least 2 of the 3 repeats. The key list is written to `results/training/e2_subset.json` and committed
+differ > 0 in at least 2 of the 3 repeats (within one repeat: in any of the key's log lines). Votes per key (0/1/2/3
+repeats): main 583/12/9/367, bend 572/43/47/474, so the cut moves at most ~6% of keys. The base on the subset:
+68.0/68.0/70.1 (main), 61.4/62.0/60.8 (bend). The key list is written to `results/training/e2_subset.json` and committed
 before any fine-tune starts.
 
 ## Evaluations
@@ -67,14 +69,22 @@ before any fine-tune starts.
   on the true field. Diagnostic: the base zero-shot on the honest field (the reference runs above).
 - Sampled actions for all of the above (primary). Deterministic secondary: one repeat of main + bend for each of the
   four fine-tunes, in their primary field (honest arm honest, control true).
-- Flight and chasm sets: descriptive only (one repeat, honest arm on the honest field, control on the true field).
+- **Gear sets** (the floor sets, also descriptive): `--loadout none|tsunami|wings|hook --per-band 32` on the evaluation
+  worlds (the seeds pre-registration's targeted gear sets), 3 repeats each, every repeat its own tag: the honest arm
+  and the base on the honest field, the control on the true field. The base's honest runs are reference runs (tags
+  `e2ref_h8_gear_<l>_r1..r3`), made before any fine-tune.
+- Chasm sets: not run in E2 (deviation: navigate/chasm.py has no honest mode).
 
 ## Pairing (L1-2)
 
-evaluate.py writes episode ids `<world>:<scenario index>`; the honest log has no id. Both are keyed by (world, start,
-target, loadout) through the scenario files (Training/scenarios/<world>.jsonl, <world>_bend.jsonl). Episodes sharing a
-key are merged (their wins averaged); the 3 repeats of an arm are averaged per key. The log's `result` is checked
-against the evaluation's `win` per key; any mismatch is reported.
+evaluate.py writes episode ids `<scenario file>:<index>` (`eval_01:881`, `eval_01_bend:12`); the honest log has no
+id. Both are keyed by (world, start, target, loadout) through the scenario files (Training/scenarios/<world>.jsonl,
+<world>_bend.jsonl); the loadout comes from the evaluation's `--loadout` (main and bend: the default, code 1), not
+from the scenario files. Main: 1,024 episodes, 971 keys (48 keys duplicated in the scenario files); bend: 1,136 and
+1,136. Episodes sharing a key are merged (their wins averaged); the 3 repeats of an arm are averaged per key.
+**Success comes from the evaluation's `win`**, never from the log (the log also holds the extra episodes of bots still
+cycling after evaluate.py has its first finished episode per id). The log's `result` against the evaluation's `win`
+(majority per key) is reported as a mismatch rate, not a pass/fail check.
 
 ## Primary outcome
 
@@ -87,16 +97,17 @@ their mean and its 90% CI (t over the seeds; per-seed values are the evidence).
 - Otherwise **"unresolved"**, with the gap reported.
 - **Reachability (stated now, L1-3):** with 2 seeds, t(0.95, 1) = 6.31 and the CI half-width is 3.16 |d1 - d2|, so
   "costs nothing" needs the two seeds' differences within ~0.6 points of each other even when their mean is 0. The
-  evaluation spread alone is ~0.5 points (docs/Navigate Progress.md:359), so with 2 seeds the test returns in practice
+  evaluation spread alone is 0.3 points sd on main and 0.8 on bend (docs/Navigate Progress.md:358-359), so with 2 seeds the test returns in practice
   "costs X" or "unresolved". With 3 seeds, t(0.95, 2) = 2.92 (half-width 1.69 s, s the seeds' standard deviation).
 
 ## Which model the controller uses (L1-5)
 
 The controller always uses the honest field (the deployed agent cannot use the true map). Its Navigate is the honest
-fine-tune of the seed with the higher subset success on the honest field if that seed beats the base's zero-shot on
-the honest field (the reference runs) by more than 1 point on main + bend over all keys, and no descriptive flight or
-chasm set falls more than 10 points below the base on the honest field (the catastrophe floor, as in the promotion
-principle). Otherwise the base stays.
+fine-tune of the seed with the higher subset success on the honest field (a tie: seed 41) if that seed beats the
+base's zero-shot on the honest field (the reference runs) by more than 1 point on main + bend over all keys, and none
+of the 4 gear sets falls more than 15 points below the base on the honest field, both as 3-repeat means (the
+catastrophe floor, as in the promotion principle; single flight-set runs vary by 5-12 points, Oracle Plan:103, so 15 on
+3-repeat means is above the noise). Otherwise the base stays.
 
 ## Also reported (L1-8)
 
@@ -132,3 +143,15 @@ DETAIL (3): L1-7 (what the author had seen), L1-8 (shares, near waypoint, deviat
 repeats), L1-9 (both spares used; a retry is a fine-tune from navigate_v8).
 JUDGMENT (1): N = 8 vs 16 (L1-4): the author chose 8 (matches deployment; +1 h); the third seed goes to the user.
 Rejected (0).
+
+### v2 -> v3 (Nov 3, queue review round 2)
+Unchanged core: as v2.
+CORE (0).
+CORRECTION (2, checked): L1-1 the catastrophe floor had no named sets and no base runs to compare against: now the 4
+gear sets, 3 repeats, base reference runs, a 15-point floor on 3-repeat means, the seed tie-break; chasm dropped from E2
+(chasm.py has no honest mode: checked, no `honest` in it). L1-2 the pin now hashes Mods/FirstMod_Sp.tmod (the loaded
+file) and the BuildStage copy (same sha256 today).
+DETAIL (4): L1-3 pairing specifics (bend ids, loadout source, success from `win`, mismatch rate); L1-4 the OR within a
+repeat and the vote counts; L1-5 the noise citation (0.3 / 0.8, :358-359) and the subset noise; L1-6 the repeat count
+(3 repeats for the gear sets now; chasm not run).
+Rejected (0). Round 2 had no CORE: by the stopping rule this is final once the seed question is answered.
