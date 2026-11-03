@@ -147,6 +147,9 @@ def main():
     p.add_argument("--loadouts", default="tsunami", help="equipment variants, comma-separated: tsunami, none, or names from Training/loadouts.json")
     p.add_argument("--target-kl", type=float, default=0.0, help="stop an update early when the policy moves too far (0 = off)")
     p.add_argument("--physics-reward", action="store_true", help="progress reward from the physics movement graphs (option C)")
+    p.add_argument("--honest", type=int, default=0, help="observed waypoints from a route field of the tiles each bot has seen, rebuilt at most every N decisions (-envhonest N; docs/Oracle Plan.md E2); 0 = the true map")
+    p.add_argument("--steps-done", type=int, default=0, help="steps a resumed run already did (experiments/guard.sh): milestone "
+                   "checkpoints model_<N>M.pt are named by the run's total steps")
     p.add_argument("--port", type=int, default=5600)
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--checkpoint-every", type=int, default=50, help="iterations")
@@ -170,7 +173,8 @@ def main():
                          loadouts=args.loadouts.split(","), height=args.height, gap=args.gap, category_gear=args.category_gear,
                          loadout_weights={k: float(v) for k, v in (w.split(":") for w in args.loadout_weights.split(",") if w)} or None,
                          extra_args=planner_args(args.planner_gear, args.planner_safe_ground, args.planner_body, args.planner_lift)
-                         + (["-envdeadend", str(args.dead_end)] if args.dead_end else []),
+                         + (["-envdeadend", str(args.dead_end)] if args.dead_end else [])
+                         + (["-envhonest", str(args.honest)] if args.honest else []),
                          graph_dir=str(Path(__file__).resolve().parents[1] / "movegraphs") if args.physics_reward else None)
     log = ProgressLog(run_dir, env)
     try:
@@ -187,13 +191,14 @@ def main():
                             micro_batch=args.micro_batch, target_kl=args.target_kl)
             ppo = PPO(env, model, cfg)
 
-            milestone = [10_000_000]
+            # milestones count the run's total steps: a resumed part (experiments/guard.sh) passes the steps already done
+            milestone = [(args.steps_done // 10_000_000 + 1) * 10_000_000]
 
             def on_iteration(stats, episodes):
                 log.write(ppo.num_timesteps, stats, episodes)
                 if log.iteration % args.checkpoint_every == 0:
                     ppo.save(run_dir / "model.pt")
-                if ppo.num_timesteps >= milestone[0]:  # a kept copy every 10M steps, for comparisons at equal training
+                if args.steps_done + ppo.num_timesteps >= milestone[0]:  # a kept copy every 10M steps, for comparisons at equal training
                     ppo.save(run_dir / f"model_{milestone[0] // 1_000_000}M.pt")
                     milestone[0] += 10_000_000
 

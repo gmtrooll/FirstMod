@@ -34,6 +34,10 @@ namespace FirstMod_Sp.Common.Env
     ///   the first one of it).
     /// Learner to server: per bot: horizontal u8 (0 left, 1 none, 2 right), vertical u8 (0 up, 1 none, 2 down),
     ///   jump u8 (0/1), has_next u8, next scenario 6 x i32 (read always, used when has_next = 1).
+    ///   Version 3 (task mode, -envtask only; docs/Controller Plan.md): after the four action bytes, use u8 (hold the
+    ///   selected item's use), slot u8 (hotbar 0-9 to select when the item is not in use; 255 = unchanged), two padding
+    ///   bytes, aim x i32 and aim y i32 (a world tile to aim at, the cursor recomputed every tick; -1 = none); then the
+    ///   scenario. Idle scenarios (target x = IdleTarget) have no target, win or timeout (macro time).
     /// When an episode ends the bot is moved to its queued next scenario in the same tick, so the learner must
     /// always keep one queued per bot.
     ///
@@ -45,9 +49,8 @@ namespace FirstMod_Sp.Common.Env
     public class NavigateEnv : ModSystem
     {
         public const uint Magic = 0x31564E54;  // "TNV1"
-        public const int Version = 2;
+        public static int Version => TaskMode ? 3 : 2;
         public const int ScenarioInts = 6;
-        public const int CommandBytes = 4 + ScenarioInts * 4;
         public const byte Done = 1, Win = 2, Died = 4, Timeout = 8, NewEpisode = 16, DeadEnd = 32;
         public const int FieldRadius = 130, MaxJumpTiles = 13, MaxAirGapTiles = 5, MaxSafeFallTiles = 25;
         public const int LoadoutNone = 0, LoadoutTsunami = 1;
@@ -98,6 +101,20 @@ namespace FirstMod_Sp.Common.Env
         /// distance sent to the learner is the physics route distance (option C, docs/Physics Planner Design.md); the
         /// waypoints and the win test stay on the grid planner.</summary>
         public static readonly string GraphDir = Program.LaunchParameters.TryGetValue("-envgraph", out string gd) ? gd : null;
+        /// <summary>-envhonest N: the observed waypoints come from a route field of the tiles this bot has seen
+        /// (docs/Oracle Plan.md, E2), rebuilt at most every N decisions when it has seen new tiles; 0 = off (the true
+        /// map). Unseen tiles are air (passable, never ground or a hook anchor; a fall into them is unsafe) with no
+        /// hazards. Reward, win test, time limit and dead-ends stay on the true field.</summary>
+        public static readonly int HonestEvery = Program.LaunchParameters.TryGetValue("-envhonest", out string he) ? int.Parse(he) : 0;
+        /// <summary>-envtask: task mode (docs/Controller Plan.md): the world changes for real (WorldIntegrity.Restores off:
+        /// drops on, no tile restoring or item clearing; still never saved). The task-mode episode handling comes with
+        /// the single-bot task driver.</summary>
+        public static readonly bool TaskMode = Program.LaunchParameters.ContainsKey("-envtask");
+        /// <summary>-envhonestlog PREFIX: with -envhonest, one JSON line per episode to PREFIX_world.jsonl: its scenario, the
+        /// decisions, and those where the honest near waypoint differed from the true one (the plan's "routes where the
+        /// waypoints differ").</summary>
+        public static readonly string HonestLogPath = Program.LaunchParameters.TryGetValue("-envhonestlog", out string hl) ? hl : null;
+        private static StreamWriter honestWriter;
         private static readonly Dictionary<int, Planning.MoveGraph> graphs = new Dictionary<int, Planning.MoveGraph>();
         private static readonly Dictionary<long, Planning.PhysicsField> physicsFields = new Dictionary<long, Planning.PhysicsField>();
         private static StreamWriter recordWriter;
@@ -113,6 +130,10 @@ namespace FirstMod_Sp.Common.Env
             public int Slot;
             public Scenario Current, Next;
             public PathDistanceField Field;
+            public PathDistanceField Honest;  // -envhonest: the observed route, from the tiles this bot has seen
+            public int HonestAge, HonestDecisions, HonestDiffer;
+            public bool Use;                        // protocol v3 (task mode): hold use
+            public int AimX = -1, AimY = -1;        // protocol v3: the tile aimed at (-1 = none)
             public Planning.PhysicsField Physics;  // null without -envgraph (or no graph for this loadout)
             public float LastPhysics;
             public int Steps;
@@ -133,15 +154,16 @@ namespace FirstMod_Sp.Common.Env
         private static int tickInDecision;
 
         // Time per decision, in Stopwatch ticks (env_stats bridge command).
-        private static long timeFields, timeObservations, timeSend, timeWait, timeTotal, decisions, fieldBuilds;
+        private static long timeFields, timeObservations, timeSend, timeWait, timeTotal, decisions, fieldBuilds, timeHonest, honestBuilds;
         private static int connectCooldown;
 
         public override void Load() {
             if (AutomationArgs.Enabled) BridgeCommands.Register("env_stats", r => {
                 double Ms(long t) => decisions > 0 ? Math.Round(t * 1000.0 / System.Diagnostics.Stopwatch.Frequency / decisions, 3) : 0;
                 r.Reply(new { active = Active, bots = bots.Length, decisions, field_builds = fieldBuilds, cached_fields = fields.Count,
-                    ms_per_decision = new { fields = Ms(timeFields), observations = Ms(timeObservations), send = Ms(timeSend), wait_for_learner = Ms(timeWait), total_in_env = Ms(timeTotal) } });
-                if (r.Args.Value<bool?>("reset") == true) timeFields = timeObservations = timeSend = timeWait = timeTotal = decisions = fieldBuilds = 0;
+                    honest_builds = honestBuilds, ms_per_honest_build = honestBuilds > 0 ? Math.Round(timeHonest * 1000.0 / System.Diagnostics.Stopwatch.Frequency / honestBuilds, 2) : 0,
+                    ms_per_decision = new { fields = Ms(timeFields), honest = Ms(timeHonest), observations = Ms(timeObservations), send = Ms(timeSend), wait_for_learner = Ms(timeWait), total_in_env = Ms(timeTotal) } });
+                if (r.Args.Value<bool?>("reset") == true) timeFields = timeObservations = timeSend = timeWait = timeTotal = decisions = fieldBuilds = timeHonest = honestBuilds = 0;
             });
         }
 
@@ -181,6 +203,13 @@ namespace FirstMod_Sp.Common.Env
                 bool fire = hook >= 1 && hook <= 8 && tickInDecision == 0 && Loadouts.Get(b.Current.Loadout).HookItem != 0;
                 data.ControlHook = fire;
                 data.AimDirection = fire ? new Vector2(PathDistanceField.HookDirX[hook - 1], PathDistanceField.HookDirY[hook - 1]) * 300f : Vector2.Zero;
+                if (TaskMode) {  // protocol v3: use the selected item at a tile, the cursor following the bot's movement
+                    data.ControlUseItem = b.Use;
+                    if (!fire && b.AimX >= 0) {
+                        Vector2 d = new Vector2(b.AimX * 16f + 8f, b.AimY * 16f + 8f) - Main.player[b.Slot].Center;
+                        data.AimDirection = d == Vector2.Zero ? new Vector2(0.01f, 0f) : d;  // zero means "no aim" to BotManagerSystem
+                    }
+                }
             }
         }
 
@@ -256,9 +285,11 @@ namespace FirstMod_Sp.Common.Env
             }
 
             // Navigate scenarios run without enemies (a scenario choice, not a fidelity switch): clear them once;
-            // the learner launches servers with npc_spawns off.
-            BenchIsolation.ClearWorld();
+            // the learner launches servers with npc_spawns off. Tasks keep the world's NPCs (enemies as the task's
+            // conditions say: docs/Controller Plan.md) and start from the game's new-character kit.
+            if (!TaskMode) BenchIsolation.ClearWorld();
             WorldIntegrity.Snapshot();
+            if (TaskMode) foreach (BotEnv b in bots) SetTaskKit(Main.player[b.Slot]);
             foreach (BotEnv b in bots) StartEpisode(b, b.Current);
 
             int obsBytes = ObservationBuilder.TotalBytes;
@@ -286,7 +317,77 @@ namespace FirstMod_Sp.Common.Env
 
         // ---------- episodes ----------
 
+        /// <summary>Task mode: a scenario with this target x is idle (no target, no win, no timeout: macro time).</summary>
+        public const int IdleTarget = -2;
+
+        /// <summary>The 1.4.4 new-character kit (UICharacterCreation.cs:1350-1355: Copper Shortsword, Pickaxe, Axe), in place
+        /// of the training bots' Iron Broadsword, Iron Pickaxe, Grappling Hook (inventory 4 and the hook slot) and Tsunami in
+        /// a Bottle (BotManagerSystem.SpawnBot).</summary>
+        private static void SetTaskKit(Player p) {
+            p.RemoveAllGrapplingHooks();
+            foreach (Item item in p.inventory) item.TurnToAir();
+            foreach (Item item in p.armor) item.TurnToAir();
+            foreach (Item item in p.miscEquips) item.TurnToAir();
+            p.inventory[0].SetDefaults(ItemID.CopperShortsword);
+            p.inventory[1].SetDefaults(ItemID.CopperPickaxe);
+            p.inventory[2].SetDefaults(ItemID.CopperAxe);
+            p.selectedItem = 0;
+        }
+
+        /// <summary>Task mode (-envtask): a new "episode" is the controller's next call on the same running task. The bot
+        /// keeps its life, breath, inventory, equipment and seen tiles; StartX = -1 keeps it where it is; a target makes it a
+        /// goto (fields rebuilt: the world changes during a task), IdleTarget makes it idle. A dead bot respawns as the game
+        /// would (at the spawn point).</summary>
+        private static void StartTaskEpisode(BotEnv b, Scenario s) {
+            Player p = Main.player[b.Slot];
+            if (p.dead) {
+                p.dead = false;
+                p.Spawn(PlayerSpawnContext.ReviveFromDeath);
+            }
+            if (s.StartX >= 0) {
+                p.position = new Vector2(s.StartX * 16 + 8 - p.width / 2f, (s.StartY + 1) * 16 - p.height);
+                p.velocity = Vector2.Zero;
+                p.fallStart = p.fallStart2 = (int)(p.position.Y / 16f);
+            }
+            var op = p.GetModPlayer<ObservationPlayer>();
+            op.Waypoint = null;
+            op.NearWaypoint = null;
+            op.BlockedDecisions = 0;
+            op.CoarseCache = null;
+            op.GearFeatures = Loadouts.Get(s.Loadout).Features;
+            op.HookRangeTiles = Loadouts.Get(s.Loadout).HookRangeTiles;
+            op.HookPull = Loadouts.Get(s.Loadout).HookPull;
+            b.Current = s;
+            b.Trajectory.Clear();
+            b.Honest = null;
+            b.HonestDecisions = b.HonestDiffer = 0;
+            b.Physics = null;
+            if (s.TargetX >= 0) {
+                fields.Clear();  // the cache is keyed by target and loadout, not by terrain (controller review L2-6)
+                op.Target = new Vector2((s.TargetX + 0.5f) * 16f, (s.TargetY - 0.3f) * 16f);
+                b.Field = GetLoadoutField(s.TargetX, s.TargetY, s.Loadout);
+                if (HonestEvery > 0) {
+                    ObservationBuilder.RecordSeen = true;
+                    if (op.SeenBits == null) ObservationBuilder.SeedSeen(p);
+                    BuildHonest(b);
+                }
+            }
+            else {  // idle
+                op.Target = null;
+                b.Field = null;
+            }
+            b.Steps = 0;
+            b.DeadEndSteps = 0;
+            b.Horizontal = 1;
+            b.Vertical = 1;
+            b.Jump = 0;
+        }
+
         private static void StartEpisode(BotEnv b, Scenario s) {
+            if (TaskMode) {
+                StartTaskEpisode(b, s);
+                return;
+            }
             Player p = Main.player[b.Slot];
             if (p.dead) {
                 p.dead = false;
@@ -321,6 +422,13 @@ namespace FirstMod_Sp.Common.Env
             if (s.TargetX >= 0) {
                 op.Target = new Vector2((s.TargetX + 0.5f) * 16f, (s.TargetY - 0.3f) * 16f);
                 b.Field = GetLoadoutField(s.TargetX, s.TargetY, s.Loadout);
+                b.Honest = null;
+                b.HonestDecisions = b.HonestDiffer = 0;
+                if (HonestEvery > 0) {
+                    ObservationBuilder.RecordSeen = true;
+                    ObservationBuilder.SeedSeen(p);  // the start view, as the first observation sees it
+                    BuildHonest(b);
+                }
                 b.Physics = GetPhysicsField(s.TargetX, s.TargetY, s.Loadout);
                 b.LastPhysics = b.Physics?.Distance(s.StartX, s.StartY) ?? -1f;
                 if (b.LastPhysics < 0) b.Physics = null;  // start off the graph: grid distance for this episode
@@ -377,6 +485,39 @@ namespace FirstMod_Sp.Common.Env
             GetClimbField(tx, ty, JumpTilesFor(loadout), AirGapTilesFor(loadout), SafeFallTilesFor(loadout), ClimbFor(loadout), LiftFor(loadout),
                 HookFor(loadout), SwimFor(loadout), WaterWalkFor(loadout), GlideFor(loadout));
 
+        /// <summary>-envhonest: (re)builds the bot's observed route field from the tiles it has seen. Not cached: every bot
+        /// has its own knowledge.</summary>
+        private static void BuildHonest(BotEnv b) {
+            Player p = Main.player[b.Slot];
+            var op = p.GetModPlayer<ObservationPlayer>();
+            ulong[] seen = op.SeenBits;
+            int loadout = b.Current.Loadout;
+            long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+            b.Honest = PathDistanceField.Build(
+                (x, y) => ObservationBuilder.Seen(seen, x, y) ? GridSensors.ClassifyPathTile(x, y) : PathTile.Air,
+                b.Current.TargetX + 0.5f, b.Current.TargetY - 0.3f, FieldRadius, JumpTilesFor(loadout), GoalRadiusTiles,
+                AirGapTilesFor(loadout), (x, y) => ObservationBuilder.Seen(seen, x, y) ? GridSensors.PathInfo(x, y) : (ushort)0,
+                SafeFallTilesFor(loadout), ConsistentBody, SafeGround, StrictGap, ClimbFor(loadout), LiftFor(loadout), MaxAirGapTiles,
+                HookFor(loadout), SwimFor(loadout), WaterWalkFor(loadout), GlideFor(loadout));
+            timeHonest += System.Diagnostics.Stopwatch.GetTimestamp() - t0;
+            honestBuilds++;
+            b.HonestAge = 0;
+            op.NewlySeen = 0;
+        }
+
+        /// <summary>Line of sight on the tiles the bot has seen (unseen tiles are open), for the honest far waypoint:
+        /// the true-tile raycast (Collision.CanHitLine) would leak unseen walls. Samples the segment every quarter tile.</summary>
+        private static bool HonestLine(ulong[] seen, Vector2 from, Vector2 to) {
+            Vector2 d = to - from;
+            int steps = Math.Max(1, (int)(d.Length() / 4f));
+            for (int k = 0; k <= steps; k++) {
+                Vector2 q = from + d * (k / (float)steps);
+                int x = (int)(q.X / 16f), y = (int)(q.Y / 16f);
+                if (ObservationBuilder.Seen(seen, x, y) && GridSensors.ClassifyPathTile(x, y) == PathTile.Solid) return false;
+            }
+            return true;
+        }
+
         /// <summary>The planner field for a jump height and the default air gap and safe fall (called by reflection from
         /// navigate.reach_sets and navigate.height_sets).</summary>
         private static PathDistanceField GetField(int tx, int ty, int jumpTiles) => GetMoveField(tx, ty, jumpTiles, MaxAirGapTiles, MaxSafeFallTiles);
@@ -425,6 +566,7 @@ namespace FirstMod_Sp.Common.Env
         /// <summary>Progress distance sent to the learner: the physics route distance from the bot's standing spot,
         /// held at its last value while the bot is in the air or off the graph; the grid distance without a graph.</summary>
         private static float RewardDistance(BotEnv b) {
+            if (b.Field == null) return 0f;  // task mode idle: no target
             if (b.Physics == null) return PathDistance(b);
             Player p = Main.player[b.Slot];
             if (p.velocity.Y == 0f) {
@@ -465,14 +607,16 @@ namespace FirstMod_Sp.Common.Env
         private static Vector2 RoutePoint(int x, int y) => new Vector2((x + 0.5f) * 16f, (y - 0.3f) * 16f);
 
         /// <summary>The furthest route point, up to WaypointSteps ahead, such that every route point up to it is in
-        /// line of sight from the bot's centre (the game's tile raycast, Collision.CanHitLine).</summary>
-        private static Vector2? WaypointInSight(BotEnv b, Player p, int tx, int ty) {
+        /// line of sight from the bot's centre (the game's tile raycast, Collision.CanHitLine; on the seen tiles with
+        /// -envhonest).</summary>
+        private static Vector2? WaypointInSight(BotEnv b, PathDistanceField route, Player p, int tx, int ty) {
             Vector2? best = null;
             int px = int.MinValue, py = int.MinValue;
+            ulong[] seen = b.Honest != null ? p.GetModPlayer<ObservationPlayer>().SeenBits : null;
             for (int k = 1; k <= WaypointSteps; k++) {
-                if (!b.Field.Waypoint(tx, ty, k, out int wx, out int wy) || (wx == px && wy == py)) break;  // end of the route
+                if (!route.Waypoint(tx, ty, k, out int wx, out int wy) || (wx == px && wy == py)) break;  // end of the route
                 Vector2 pt = RoutePoint(wx, wy);
-                if (best != null && !Collision.CanHitLine(p.Center, 0, 0, pt, 0, 0)) break;
+                if (best != null && !(seen != null ? HonestLine(seen, p.Center, pt) : Collision.CanHitLine(p.Center, 0, 0, pt, 0, 0))) break;
                 best = pt;
                 px = wx;
                 py = wy;
@@ -480,16 +624,37 @@ namespace FirstMod_Sp.Common.Env
             return best;
         }
 
-        /// <summary>Sets the bot's observation waypoint from its route (the planner's distance field).</summary>
+        /// <summary>Sets the bot's observation waypoint from its route (the planner's distance field; with -envhonest the
+        /// field of the tiles it has seen, rebuilt at most every HonestEvery decisions when it has seen new tiles).</summary>
         private static void UpdateWaypoint(BotEnv b) {
             Player p = Main.player[b.Slot];
             var op = p.GetModPlayer<ObservationPlayer>();
+            if (b.Honest != null && ++b.HonestAge >= HonestEvery && op.NewlySeen > 0) BuildHonest(b);
+            PathDistanceField route = b.Honest ?? b.Field;
+            if (route == null) {  // task mode idle: no target, no waypoints
+                op.Waypoint = op.NearWaypoint = null;
+                return;
+            }
             int tx = (int)(p.Center.X / 16f), ty = (int)((p.Bottom.Y - 1f) / 16f);
             op.Waypoint = !ObservationConfig.Waypoint ? null
-                : ObservationConfig.WaypointLos ? WaypointInSight(b, p, tx, ty)
-                : b.Field.Waypoint(tx, ty, WaypointSteps, out int wx, out int wy) ? RoutePoint(wx, wy) : null;
-            op.NearWaypoint = ObservationConfig.NearWaypoint && b.Field.Waypoint(tx, ty, NearWaypointSteps, out int nx, out int ny)
+                : ObservationConfig.WaypointLos ? WaypointInSight(b, route, p, tx, ty)
+                : route.Waypoint(tx, ty, WaypointSteps, out int wx, out int wy) ? RoutePoint(wx, wy) : null;
+            op.NearWaypoint = ObservationConfig.NearWaypoint && route.Waypoint(tx, ty, NearWaypointSteps, out int nx, out int ny)
                 ? new Vector2((nx + 0.5f) * 16f, (ny - 0.3f) * 16f) : null;
+            if (b.Honest != null) {  // how often the honest route points elsewhere than the true one (near waypoint)
+                bool h = b.Honest.Waypoint(tx, ty, NearWaypointSteps, out int hx, out int hy);
+                bool t = b.Field.Waypoint(tx, ty, NearWaypointSteps, out int qx, out int qy);
+                b.HonestDecisions++;
+                if (h != t || hx != qx || hy != qy) b.HonestDiffer++;
+            }
+        }
+
+        private static void LogHonest(BotEnv b) {
+            honestWriter ??= new StreamWriter($"{HonestLogPath}_{Main.worldName}.jsonl", append: true) { AutoFlush = true };
+            honestWriter.WriteLine(JsonConvert.SerializeObject(new {
+                start = new[] { b.Current.StartX, b.Current.StartY }, target = new[] { b.Current.TargetX, b.Current.TargetY },
+                loadout = b.Current.Loadout, result = b.LastResult, decisions = b.HonestDecisions, differ = b.HonestDiffer,
+            }));
         }
 
         private static void Decide() {
@@ -504,7 +669,7 @@ namespace FirstMod_Sp.Common.Env
             for (int i = 0; i < n; i++) {
                 BotEnv b = bots[i];
                 b.Steps++;
-                if (b.Current.TargetX < 0) UpdateFollowTarget(b);
+                if (b.Current.TargetX < 0 && !TaskMode) UpdateFollowTarget(b);
                 Player p = Main.player[b.Slot];
                 bool faulted = BotManagerSystem.Faulted.Remove(b.Slot) || !InsideWorld(p);
                 if (faulted) {
@@ -519,7 +684,7 @@ namespace FirstMod_Sp.Common.Env
                 }
                 WorldIntegrity.MarkAround(p);
                 if (RecordPath != null) b.Trajectory.Add(new[] { (int)(p.Center.X / 16f), (int)((p.Bottom.Y - 1f) / 16f) });
-                float dist = PathDistance(b);
+                float dist = b.Field != null ? PathDistance(b) : float.MaxValue;  // idle (task mode): never a win
                 b.DeadEndSteps = DeadEndDecisions > 0 && InDeadEnd(b) ? b.DeadEndSteps + 1 : 0;
                 byte f = 0;
                 if (p.dead || faulted) f |= Died;
@@ -531,7 +696,8 @@ namespace FirstMod_Sp.Common.Env
                 else if ((f & Died) != 0) b.Deaths++;
                 else b.Timeouts++;
                 b.LastResult = (f & Win) != 0 ? "reached" : (f & Died) != 0 ? "died" : (f & DeadEnd) != 0 ? "dead end" : "timed out";
-                if (RecordPath != null && (f & Win) == 0) Record(b, b.LastResult);
+                if (RecordPath != null && (f & Win) == 0 && b.Field != null) Record(b, b.LastResult);
+                if (b.Honest != null && HonestLogPath != null) LogHonest(b);
                 done[i] = true;
                 flags[i] = (byte)(f | Done | NewEpisode);
                 terminalDistance[i] = RewardDistance(b);
@@ -555,6 +721,15 @@ namespace FirstMod_Sp.Common.Env
                 b.Next = null;
             }
             SendStep(done, flags, terminalDistance, terminalObs);
+            // Task mode: the controller's bridge commands (craft, inventory, ...) are answered between decisions, also while
+            // the server waits for the next command (a call made after the step arrived would otherwise wait a decision).
+            if (TaskMode) {
+                BridgeSystem.Pump();
+                while (client.Available < 1 && client.Connected) {
+                    System.Threading.Thread.Sleep(1);
+                    BridgeSystem.Pump();
+                }
+            }
             long waitStart = System.Diagnostics.Stopwatch.GetTimestamp();
             ReadCommands();
             long end = System.Diagnostics.Stopwatch.GetTimestamp();
@@ -601,6 +776,15 @@ namespace FirstMod_Sp.Common.Env
                 b.Vertical = reader.ReadByte();
                 b.Jump = reader.ReadByte();
                 bool hasNext = reader.ReadByte() != 0;
+                if (Version >= 3) {
+                    b.Use = reader.ReadByte() != 0;
+                    byte slot = reader.ReadByte();
+                    reader.ReadUInt16();  // padding
+                    b.AimX = reader.ReadInt32();
+                    b.AimY = reader.ReadInt32();
+                    Player p = Main.player[b.Slot];
+                    if (slot <= 9 && p.itemAnimation == 0) p.selectedItem = slot;  // never mid-swing (controller review L2-5)
+                }
                 Scenario next = ReadScenario();
                 if (hasNext) b.Next = next;
             }

@@ -522,6 +522,8 @@ class NavigateVecEnv(VecEnv):
                                 special=self.special_worlds.get(world, self.special), tags=self.tags)
         server = Server(world, conn, bots, obs_bytes, spec, source)
         server.version = version
+        if version not in (1, 2):  # 3 = task mode (-envtask): the controller's task driver speaks it, never training
+            raise ConnectionError(f"server speaks protocol {version}; this learner speaks 1-2 (a task-mode server?)")
         if version < 2 and any(loadout_code(n) != 1 for n in self.loadouts):
             raise ConnectionError(f"server speaks protocol {version}, which has no loadouts; rebuild the mod")
         server.buffer = bytearray(4 + bots * (5 + obs_bytes) * 2 + bots * 4)

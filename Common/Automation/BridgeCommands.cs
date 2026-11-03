@@ -71,6 +71,17 @@ namespace FirstMod_Sp.Common.Automation
                 r.Reply(PlayerInfo(player));
             },
             ["give"] = Give,
+            ["recipes"] = Recipes,
+            ["inventory"] = Inventory,
+            ["select"] = Select,
+            ["craft"] = Craft,
+            ["landmarks"] = Landmarks,
+            ["tile"] = r => {  // one tile's block (the macros' checks: a trunk felled, a station placed)
+                int x = Int(r, "x", 0), y = Int(r, "y", 0);
+                if (!WorldGen.InWorld(x, y)) { r.Fail("outside the world"); return; }
+                Tile t = Main.tile[x, y];
+                r.Reply(new { x, y, has = t.HasTile, type = t.HasTile ? t.TileType : -1, liquid = t.LiquidAmount });
+            },
             ["spawn_npc"] = SpawnNpc,
             ["set_time"] = r => {
                 if (r.Args["time"] != null) Main.time = r.Args.Value<double>("time");
@@ -395,6 +406,130 @@ namespace FirstMod_Sp.Common.Automation
                 return;
             }
             r.Fail("inventory is full");
+        }
+
+        // ---------- controller commands (docs/Controller Plan.md; facts: docs/Controller Facts.md) ----------
+
+        /// <summary>The recipe table (the planner's graph): result, ingredients (with the recipe groups that also accept
+        /// other items, e.g. any wood), stations. Optional `item`: only recipes making it.</summary>
+        private static void Recipes(BridgeRequest r) {
+            int only = r.Args["item"] != null ? ResolveId(r.Args["item"], ItemID.Search, "Item") : -1;
+            var list = new List<object>();
+            for (int i = 0; i < Recipe.numRecipes; i++) {
+                Recipe recipe = Main.recipe[i];
+                if (recipe.createItem.type == ItemID.None || recipe.Disabled || (only >= 0 && recipe.createItem.type != only)) continue;
+                list.Add(new {
+                    index = i, item = recipe.createItem.type, name = recipe.createItem.Name, stack = recipe.createItem.stack,
+                    ingredients = recipe.requiredItem.Select(x => new { item = x.type, name = x.Name, stack = x.stack }).ToList(),
+                    groups = recipe.acceptedGroups.ToList(),
+                    tiles = recipe.requiredTile.ToList(),
+                });
+            }
+            var groups = RecipeGroup.recipeGroups.ToDictionary(g => g.Key.ToString(), g => new { name = g.Value.GetText(), items = g.Value.ValidItems.ToList() });
+            r.Reply(new { count = list.Count, recipes = list, groups });
+        }
+
+        /// <summary>Every non-empty inventory slot (0-57: hotbar, main, coins, ammo) and the selected slot.</summary>
+        private static void Inventory(BridgeRequest r) {
+            Player player = Target(r);
+            var slots = new List<object>();
+            for (int slot = 0; slot < 58; slot++) {
+                Item item = player.inventory[slot];
+                if (!item.IsAir) slots.Add(new { slot, item = item.type, name = item.Name, stack = item.stack });
+            }
+            r.Reply(new { player = player.whoAmI, selected = player.selectedItem, slots });
+        }
+
+        /// <summary>Selects a hotbar slot (0-9); refused while the current item is being used (a swing would change items).</summary>
+        private static void Select(BridgeRequest r) {
+            Player player = Target(r);
+            int slot = Int(r, "slot", -1);
+            if (slot < 0 || slot > 9) { r.Fail("slot must be 0-9 (the hotbar)"); return; }
+            if (player.itemAnimation > 0) { r.Fail("the current item is in use"); return; }
+            player.selectedItem = slot;
+            r.Reply(new { player = player.whoAmI, selected = slot, item = player.inventory[slot].Name });
+        }
+
+        /// <summary>Crafts one recipe for the target as the game's crafting menu would: an abstract action under the game's
+        /// own checks. With the target as the local player, AdjTiles() (the stations within reach; refreshed by the game only
+        /// with the inventory open, Player.cs:24317) and Recipe.FindRecipes (stations, conditions, ingredients incl. recipe
+        /// groups); then Recipe.Create() (consumes from the local player's inventory, Recipe.cs:245) and the result into the
+        /// target's inventory (GetItem). `item`: the result to make (the first available recipe for it), or `index`.</summary>
+        private static void Craft(BridgeRequest r) {
+            Player player = Target(r);
+            int want = r.Args["item"] != null ? ResolveId(r.Args["item"], ItemID.Search, "Item") : -1;
+            int index = Int(r, "index", -1);
+            int me = Main.myPlayer;
+            Item guide = Main.guideItem;
+            try {
+                Main.myPlayer = player.whoAmI;
+                Main.guideItem = new Item();  // FindRecipes lists the guide's recipes instead when it holds an item
+                player.AdjTiles();
+                Recipe.FindRecipes();
+                Recipe chosen = null;
+                for (int k = 0; k < Main.numAvailableRecipes; k++) {
+                    Recipe recipe = Main.recipe[Main.availableRecipe[k]];
+                    if ((index >= 0 && Main.availableRecipe[k] == index) || (index < 0 && recipe.createItem.type == want)) {
+                        chosen = recipe;
+                        break;
+                    }
+                }
+                if (chosen == null) {
+                    var stations = new List<int>();
+                    for (int t = 0; t < player.adjTile.Length; t++) if (player.adjTile[t]) stations.Add(t);
+                    r.Fail($"not craftable now (missing ingredient or station); stations in reach: [{string.Join(",", stations)}]");
+                    return;
+                }
+                Item result = chosen.createItem.Clone();
+                chosen.Create();
+                Item left = player.GetItem(player.whoAmI, result, GetItemSettings.InventoryEntityToPlayerInventorySettings);
+                if (!left.IsAir)  // no room: dropped at the player, as the game does when the cursor cannot hold it
+                    player.QuickSpawnItem(new EntitySource_DebugCommand("craft"), left.type, left.stack);
+                r.Reply(new { player = player.whoAmI, crafted = result.Name, item = result.type, stack = result.stack, dropped = left.IsAir ? 0 : left.stack });
+            }
+            finally {
+                Main.myPlayer = me;
+                Main.guideItem = guide;
+            }
+        }
+
+        /// <summary>World memory v0 (docs/Controller Plan.md): the nearest known sources of a kind, by straight-line distance
+        /// (Navigate finds the route). Known = in the bot's seen tiles (SeenBits, kept for the whole task in task mode with
+        /// -envhonest); without them, the tiles within the bot's view (ObservationConfig.ViewW x ViewH), labelled in the
+        /// reply. Kinds: tree (the lowest trunk tile of a forest tree: Trees on grass, plain Wood), stone, copper_ore,
+        /// tin_ore (exposed: next to a non-solid tile), work_bench, furnace (placed stations).</summary>
+        private static void Landmarks(BridgeRequest r) {
+            Player player = Target(r);
+            string kind = r.Args.Value<string>("kind") ?? "tree";
+            int n = Int(r, "n", 5), radius = Int(r, "radius", 150);
+            ulong[] seen = player.GetModPlayer<Observation.ObservationPlayer>().SeenBits;
+            int cx = (int)(player.Center.X / 16f), cy = (int)(player.Center.Y / 16f);
+            int rx = seen != null ? radius : Observation.ObservationConfig.ViewW / 2, ry = seen != null ? radius : Observation.ObservationConfig.ViewH / 2;
+            bool Solid(int x, int y) => WorldGen.InWorld(x, y) && Main.tile[x, y].HasTile && Main.tileSolid[Main.tile[x, y].TileType] && !Main.tileSolidTop[Main.tile[x, y].TileType];
+            bool Exposed(int x, int y) => !Solid(x - 1, y) || !Solid(x + 1, y) || !Solid(x, y - 1) || !Solid(x, y + 1);
+            bool Is(int x, int y, int type) => WorldGen.InWorld(x, y) && Main.tile[x, y].HasTile && Main.tile[x, y].TileType == type;
+            var found = new List<(int x, int y, double d)>();
+            for (int x = cx - rx; x <= cx + rx; x++) {
+                for (int y = cy - ry; y <= cy + ry; y++) {
+                    if (!WorldGen.InWorld(x, y, 2)) continue;
+                    if (seen != null && !Observation.ObservationBuilder.Seen(seen, x, y)) continue;
+                    bool hit = kind switch {
+                        "tree" => Is(x, y, TileID.Trees) && Is(x, y + 1, TileID.Grass) && !Is(x, y + 1, TileID.Trees),
+                        "stone" => Is(x, y, TileID.Stone) && Exposed(x, y),
+                        "copper_ore" => Is(x, y, TileID.Copper) && Exposed(x, y),
+                        "tin_ore" => Is(x, y, TileID.Tin) && Exposed(x, y),
+                        "work_bench" => Is(x, y, TileID.WorkBenches),
+                        "furnace" => Is(x, y, TileID.Furnaces),
+                        _ => throw new ArgumentException($"unknown kind '{kind}' (tree, stone, copper_ore, tin_ore, work_bench, furnace)"),
+                    };
+                    if (hit) found.Add((x, y, Math.Sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy))));
+                }
+            }
+            r.Reply(new {
+                player = player.whoAmI, kind, known = seen != null ? "seen tiles" : "the current view only (no seen tiles: -envhonest off)",
+                count = found.Count,
+                nearest = found.OrderBy(f => f.d).Take(n).Select(f => new { x = f.x, y = f.y, distance = Math.Round(f.d, 1) }).ToList(),
+            });
         }
 
         private static void SpawnNpc(BridgeRequest r) {

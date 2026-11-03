@@ -24,6 +24,10 @@ namespace FirstMod_Sp.Common.Env
         public const int ChunkSize = 16, RestoreEvery = 60, KeepClearTiles = 4;
 
         public static bool Enabled => NavigateEnv.Port > 0;
+        /// <summary>Restoring tiles, clearing items and hostile projectiles, and blocking drops: environment mode except task
+        /// mode (-envtask, docs/Controller Plan.md: a task changes the world for real: felled trees stay felled, the wood
+        /// drops and is picked up). The world is never saved in either mode.</summary>
+        public static bool Restores => Enabled && !NavigateEnv.TaskMode;
 
         private static TileTypeData[] types;
         private static WallTypeData[] walls;
@@ -96,7 +100,7 @@ namespace FirstMod_Sp.Common.Env
         }
 
         public override void PostUpdateEverything() {
-            if (!Enabled || types == null || !NavigateEnv.Active || ++ticks < RestoreEvery) return;
+            if (!Restores || types == null || !NavigateEnv.Active || ++ticks < RestoreEvery) return;
             ticks = 0;
             Passes++;
             foreach (Item item in Main.item) item.active = false;
@@ -156,9 +160,10 @@ namespace FirstMod_Sp.Common.Env
         }
     }
 
-    /// <summary>No item drops from broken tiles in environment mode (bots would pick up cobwebs and thorns).</summary>
+    /// <summary>No item drops from broken tiles in environment mode (bots would pick up cobwebs and thorns); drops as in
+    /// the game in task mode.</summary>
     public class WorldIntegrityTile : GlobalTile
     {
-        public override bool CanDrop(int i, int j, int type) => !WorldIntegrity.Enabled;
+        public override bool CanDrop(int i, int j, int type) => !WorldIntegrity.Restores;
     }
 }

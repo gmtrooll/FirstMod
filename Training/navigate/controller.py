@@ -1,0 +1,194 @@
+"""Controller v0 and its macros (docs/Controller Plan.md): runs planner v0's subgoals on one bot through the task driver
+(navigate.task_env), checks every call against the game state afterwards, and recovers by retrying (retry from the new
+position, the next landmark, a scripted walk outward when no source is known). Every call is logged with its outcome
+and reason code. Macros act through player inputs only (protocol v3: movement, use, slot, aim); crafting is the
+bridge's abstract `craft` (the game's own recipe checks).
+
+    env = TaskEnv("dev_01", obs=config["obs"], extra_args=planner_args(True, True, True) + ["-envhonest", "8"])
+    ctl = Controller(env, policy, Planner(env.bridge("recipes")["result"]))
+    ctl.run("Work Bench")   # -> {"success": bool, "calls": [...], "decisions": n}
+"""
+
+import math
+import time
+from dataclasses import dataclass, field
+
+from navigate.planner import Planner, Step
+
+REASONS = ("no path", "timed out", "died", "not in reach", "missing ingredient", "inventory full", "no known source",
+           "undetected", "not placed")
+TREE, WORK_BENCH, FURNACE = 5, 18, 17          # tile ids
+SOURCE_KIND = {"tree": "tree", "stone": "stone", "copper_ore": "copper_ore", "tin_ore": "tin_ore"}
+PLACED_TILE = {36: WORK_BENCH, 33: FURNACE}     # item -> the tile it places
+CHOP_DECISIONS = 140                            # ~560 ticks per trunk tile attempt (13 hits x 21 ticks: ~273, FS)
+
+
+@dataclass
+class Call:
+    kind: str
+    target: str
+    ok: bool
+    reason: str = ""
+    decisions: int = 0
+    attempt: int = 1
+    detail: dict = field(default_factory=dict)
+
+
+class Controller:
+    def __init__(self, env, policy, planner: Planner, recovery: bool = True, retries: int = 2, goto_decisions: int = 600,
+                 log=print):
+        self.env, self.policy, self.planner = env, policy, planner
+        self.recovery, self.retries, self.goto_decisions = recovery, retries, goto_decisions
+        self.calls = []
+        self.log = log
+        self.placed = set()  # station tiles placed by this task
+
+    # ---------- state ----------
+
+    def state(self) -> dict:
+        return self.env.bridge("state", bot=0)["result"]
+
+    def feet(self):
+        s = self.state()
+        return int(s["x"]), int(s["y"] + 1.25)  # body centre -> feet cell (42 px body: centre ~1.3 tiles above the feet)
+
+    def inventory(self) -> dict:
+        inv = {}
+        for s in self.env.bridge("inventory", bot=0)["result"]["slots"]:
+            inv[s["item"]] = inv.get(s["item"], 0) + s["stack"]
+        return inv
+
+    def slot_of(self, item: int):
+        for s in self.env.bridge("inventory", bot=0)["result"]["slots"]:
+            if s["item"] == item:
+                return s["slot"]
+        return None
+
+    def tile(self, x, y) -> int:
+        return self.env.bridge("tile", x=x, y=y)["result"]["type"]
+
+    def landmarks(self, kind, n=5):
+        return self.env.bridge("landmarks", bot=0, kind=kind, n=n)["result"]["nearest"]
+
+    def record(self, call: Call) -> Call:
+        self.calls.append(call)
+        self.log(f"  {call.kind:6s} {call.target:22s} {'ok' if call.ok else 'FAIL ' + call.reason}"
+                 f" ({call.decisions} decisions, attempt {call.attempt})")
+        return call
+
+    # ---------- skills and macros ----------
+
+    def goto(self, x, y, attempt=1) -> Call:
+        r = self.env.goto(x, y, self.policy, self.goto_decisions)
+        reason = {"reached": "", "died": "died", "timed out": "timed out"}[r["result"]]
+        return self.record(Call("goto", f"({x},{y})", r["result"] == "reached", reason, r["decisions"], attempt))
+
+    def idle(self, n=1, **action):
+        for _ in range(n):
+            self.env.step(**action)
+
+    def chop(self, x, y, attempt=1) -> Call:
+        """Fell the tree whose lowest trunk tile is (x, y): stand beside it, aim at the trunk, hold use."""
+        axe = self.slot_of(3506)  # Copper Axe (the kit)
+        if axe is None or axe > 9:
+            return self.record(Call("chop", f"({x},{y})", False, "missing ingredient", 0, attempt, {"why": "no axe in the hotbar"}))
+        fx, fy = self.feet()
+        side = -2 if fx <= x else 2
+        stand = self.goto(x + side, y, attempt)
+        if not stand.ok:
+            return self.record(Call("chop", f"({x},{y})", False, stand.reason, stand.decisions, attempt))
+        n = 0
+        while n < CHOP_DECISIONS and self.tile(x, y) == TREE:
+            self.idle(10, use=1, slot=axe, aim=(x, y))
+            n += 10
+        if self.tile(x, y) == TREE:
+            return self.record(Call("chop", f"({x},{y})", False, "not in reach", n, attempt))
+        # pick up: walk over the fallen wood (grab range 42 px) on both sides of the trunk
+        for h, k in ((2, 6), (0, 12), (2, 6)):
+            self.idle(k, h=h)
+        return self.record(Call("chop", f"({x},{y})", True, "", n + 24, attempt))
+
+    def explore(self, attempt) -> Call:
+        """No known source: a scripted walk outward (alternating sides by attempt), then the caller looks again."""
+        h = 2 if attempt % 2 else 0
+        self.idle(60, h=h, jump=0)
+        return self.record(Call("explore", "walk " + ("right" if h == 2 else "left"), True, "", 60, attempt))
+
+    def gather(self, step: Step) -> Call:
+        kind = SOURCE_KIND.get(step.source)
+        start = self.inventory().get(step.item, 0)
+        want = start + step.count
+        if step.source == "given":
+            ok = start >= want
+            return self.record(Call("gather", step.name, ok, "" if ok else "no known source"))
+        tried = set()
+        for attempt in range(1, 1 + (self.retries + 1) * 4):
+            have = self.inventory().get(step.item, 0)
+            if have >= want:
+                return self.record(Call("gather", f"{step.name} x{step.count}", True, "", 0, attempt))
+            known = [m for m in self.landmarks(kind, 8) if (m["x"], m["y"]) not in tried]
+            if not known:
+                if not self.recovery:
+                    return self.record(Call("gather", f"{step.name} x{step.count}", False, "no known source", 0, attempt))
+                self.explore(attempt)
+                continue
+            m = known[0]
+            tried.add((m["x"], m["y"]))
+            if kind == "tree":
+                c = self.chop(m["x"], m["y"], attempt)
+            else:
+                return self.record(Call("gather", f"{step.name} x{step.count}", False, "no known source", 0, attempt,
+                                        {"why": f"no macro for {kind} yet (mine comes with T2)"}))
+            if not c.ok and not self.recovery:
+                return self.record(Call("gather", f"{step.name} x{step.count}", False, c.reason, c.decisions, attempt))
+        have = self.inventory().get(step.item, 0)
+        return self.record(Call("gather", f"{step.name} x{step.count}", have >= want, "" if have >= want else "no known source",
+                                0, attempt, {"have": have, "want": want}))
+
+    def craft(self, step: Step) -> Call:
+        before = self.inventory().get(step.item, 0)
+        for k in range(step.count):
+            r = self.env.bridge("craft", bot=0, item=step.item)
+            if not r.get("ok", True) or "error" in r:
+                return self.record(Call("craft", step.name, False, "missing ingredient", 0, 1, {"error": r.get("error")}))
+        after = self.inventory().get(step.item, 0)
+        ok = after > before
+        return self.record(Call("craft", f"{step.name} x{step.count}", ok, "" if ok else "undetected"))
+
+    def place(self, step: Step, attempt=1) -> Call:
+        slot = self.slot_of(step.item)
+        if slot is None:
+            return self.record(Call("place", step.name, False, "missing ingredient", 0, attempt))
+        if slot > 9:
+            return self.record(Call("place", step.name, False, "not in reach", 0, attempt, {"why": f"item in slot {slot}, not the hotbar"}))
+        tile = PLACED_TILE[step.item]
+        fx, fy = self.feet()
+        for dx in (2, 3, -2, -3, 4, -4):
+            self.idle(6, use=1, slot=slot, aim=(fx + dx, fy))
+            self.idle(2)  # release
+            if any(self.tile(fx + dx + k, fy) == tile for k in (-1, 0, 1)):
+                self.placed.add(tile)
+                return self.record(Call("place", step.name, True, "", 8, attempt, {"at": (fx + dx, fy)}))
+        return self.record(Call("place", step.name, False, "not placed", 48, attempt))
+
+    # ---------- the task ----------
+
+    def run(self, goal, n: int = 1, budget_s: float = 1800) -> dict:
+        t0, d0 = time.time(), self.env.decisions
+        inv = self.inventory()
+        plan = self.planner.obtain(goal, n, inventory=inv, stations=self.placed)
+        self.log(f"plan for {goal} x{n}: " + " | ".join(map(str, plan)))
+        for step in plan:
+            if time.time() - t0 > budget_s:
+                self.record(Call("task", goal, False, "timed out"))
+                break
+            c = {"gather": self.gather, "craft": self.craft, "place": self.place}[step.kind](step)
+            if not c.ok:
+                if not self.recovery:
+                    break
+                c = {"gather": self.gather, "craft": self.craft, "place": self.place}[step.kind](step)  # one retry
+                if not c.ok:
+                    break
+        success = self.inventory().get(self.planner.item_id(goal), 0) >= n or PLACED_TILE.get(self.planner.item_id(goal)) in self.placed
+        return {"goal": goal, "success": bool(success), "decisions": self.env.decisions - d0, "seconds": round(time.time() - t0, 1),
+                "calls": [c.__dict__ for c in self.calls], "plan": [str(s) for s in plan]}

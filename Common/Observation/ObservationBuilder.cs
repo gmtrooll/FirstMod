@@ -295,7 +295,27 @@ namespace FirstMod_Sp.Common.Observation
                 }
             }
 
-            if (ObservationConfig.Visibility == VisibilityMode.ExposedMemory) ApplyMemory(player);
+            if (ObservationConfig.Visibility == VisibilityMode.ExposedMemory) ApplyMemory(player, remember: true);
+            else if (RecordSeen) ApplyMemory(player, remember: false);
+        }
+
+        /// <summary>-envhonest: record the visible tiles in SeenBits (the honest route field's knowledge) without changing
+        /// the observation. Set by NavigateEnv.</summary>
+        public static bool RecordSeen;
+
+        /// <summary>Records what the bot sees from where it stands now (the overview region), as its first observation
+        /// would: the honest route field of a new episode starts from this.</summary>
+        public static void SeedSeen(Player player) {
+            int cx = (int)(player.Center.X / 16f), cy = (int)(player.Center.Y / 16f);
+            ReadRegion(cx - ObservationConfig.ViewW / 2 - 1, cy - ObservationConfig.ViewH / 2 - 1, ObservationConfig.ViewW + 2, ObservationConfig.ViewH + 2, details: false);
+            ComputeVisibility(player, cx, cy);
+        }
+
+        /// <summary>Whether a world tile is in the bot's SeenBits.</summary>
+        public static bool Seen(ulong[] seen, int x, int y) {
+            if (seen == null || x < 0 || y < 0 || x >= Main.maxTilesX || y >= Main.maxTilesY) return false;
+            int bit = y + x * Main.maxTilesY;
+            return (seen[bit >> 6] & (1UL << (bit & 63))) != 0;
         }
 
         /// <summary>Breadth-first flood from the `seeds` queued at queue[0..seeds), marking `bit` in lit, `levels` steps.</summary>
@@ -320,25 +340,30 @@ namespace FirstMod_Sp.Common.Observation
             }
         }
 
-        /// <summary>Mode d: record what is visible now; tiles seen before get visible = 2 (remembered).
-        /// One bit per world tile, index y + x * maxTilesY.</summary>
+        /// <summary>Mode d: record what is visible now; with `remember`, tiles seen before get visible = 2 (remembered).
+        /// One bit per world tile, index y + x * maxTilesY. Counts first sightings in NewlySeen.</summary>
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-        private static void ApplyMemory(Player player) {
+        private static void ApplyMemory(Player player, bool remember) {
             var op = player.GetModPlayer<ObservationPlayer>();
             int worldH = Main.maxTilesY, words = (Main.maxTilesX * worldH + 63) / 64;
             if (op.SeenBits == null || op.SeenBits.Length != words) op.SeenBits = new ulong[words];
             ulong[] seen = op.SeenBits;
             int i0 = Math.Max(1, -rx0), i1 = Math.Min(rw - 1, Main.maxTilesX - rx0);
             int j0 = Math.Max(1, -ry0), j1 = Math.Min(rh - 1, worldH - ry0);
+            int fresh = 0;
             for (int i = i0; i < i1; i++) {
                 int column = (rx0 + i) * worldH + ry0;
                 for (int j = j0; j < j1; j++) {
                     int k = j * rw + i, bit = column + j;
                     ulong mask = 1UL << (bit & 63);
-                    if (visible[k] == 1) seen[bit >> 6] |= mask;
-                    else if ((seen[bit >> 6] & mask) != 0) visible[k] = 2;
+                    if (visible[k] == 1) {
+                        if ((seen[bit >> 6] & mask) == 0) fresh++;
+                        seen[bit >> 6] |= mask;
+                    }
+                    else if (remember && (seen[bit >> 6] & mask) != 0) visible[k] = 2;
                 }
             }
+            op.NewlySeen += fresh;
         }
 
         /// <summary>The route field of the bot being built (NavigateEnv sets it around Build), for the dead-end bit.</summary>
