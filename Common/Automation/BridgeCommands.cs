@@ -76,6 +76,12 @@ namespace FirstMod_Sp.Common.Automation
             ["select"] = Select,
             ["craft"] = Craft,
             ["landmarks"] = Landmarks,
+            ["tile"] = r => {  // one tile's block (the macros' checks: a trunk felled, a station placed)
+                int x = Int(r, "x", 0), y = Int(r, "y", 0);
+                if (!WorldGen.InWorld(x, y)) { r.Fail("outside the world"); return; }
+                Tile t = Main.tile[x, y];
+                r.Reply(new { x, y, has = t.HasTile, type = t.HasTile ? t.TileType : -1, liquid = t.LiquidAmount });
+            },
             ["spawn_npc"] = SpawnNpc,
             ["set_time"] = r => {
                 if (r.Args["time"] != null) Main.time = r.Args.Value<double>("time");
